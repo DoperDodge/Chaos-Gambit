@@ -69,7 +69,7 @@ export const useSession = create<SessionStore>((set, get) => ({
     set({
       local: r.state,
       view,
-      log: [...get().log, ...formatEvents(events, get().names, view)],
+      log: [...get().log, ...formatEvents(events, get().names, view, st.view)],
       error: null,
       ...(st.kind === 'sandbox' ? { history: [...get().history.slice(-60), s], lastEvents: events } : {}),
     });
@@ -133,7 +133,7 @@ export function receiveOnline(view: PlayerView, events: GameEvent[], names?: [st
     kind: 'online',
     view,
     names: nm,
-    log: [...st.log, ...formatEvents(events, nm, view)],
+    log: [...st.log, ...formatEvents(events, nm, view, st.view)],
     error: null,
   });
   pushUpdate(view, events);

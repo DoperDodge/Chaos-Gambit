@@ -274,3 +274,91 @@
 .mark:not(.wall):not(.hole):not(.rubble):not(.burning):not(.water):not(.trapMine):not(.chipHighlight) {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
+
+/* VFX hooks (fx/vfx.ts pieceFx): CSS animations on single pieces. The SVG inside animates so
+   the piece's own translate transform (its square) is untouched. */
+.piece[data-fx] .svg {
+  animation-duration: var(--fx-ms, 600ms);
+  animation-fill-mode: both;
+}
+.piece[data-fx='shake'] .svg {
+  animation-name: fxShake;
+}
+.piece[data-fx='drop'] .svg {
+  animation-name: fxDrop;
+  animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.piece[data-fx='pop'] .svg {
+  animation-name: fxPop;
+}
+.piece[data-fx='spin'] .svg {
+  animation-name: fxSpin;
+  animation-timing-function: ease-in-out;
+}
+.piece[data-fx='glow'] .svg {
+  animation-name: fxGlow;
+}
+@keyframes fxShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8%) rotate(-6deg);
+  }
+  40% {
+    transform: translateX(7%) rotate(5deg);
+  }
+  60% {
+    transform: translateX(-5%) rotate(-3deg);
+  }
+  80% {
+    transform: translateX(3%);
+  }
+}
+@keyframes fxDrop {
+  0% {
+    transform: translateY(-180%) scale(1.15);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes fxPop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes fxSpin {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.15);
+  }
+  to {
+    transform: rotate(360deg) scale(1);
+  }
+}
+@keyframes fxGlow {
+  0%,
+  100% {
+    filter: none;
+  }
+  50% {
+    filter: drop-shadow(0 0 10px #fde68a) brightness(1.25);
+  }
+}

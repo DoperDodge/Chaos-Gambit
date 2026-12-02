@@ -60,7 +60,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
         <h2>Animation</h2>
         <div className={styles.field}>
           <span>
-            Animation speed<small>Reduced replaces motion with fades.</small>
+            Animation speed<small>Reduced replaces motion with fades; Off shows results instantly.</small>
           </span>
           <Seg<AnimSpeed>
             label="Animation speed"
@@ -69,6 +69,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
               ['normal', 'Normal'],
               ['fast', 'Fast'],
               ['reduced', 'Reduced'],
+              ['off', 'Off'],
             ]}
             onChange={(v) => s.set('animSpeed', v)}
           />

@@ -62,6 +62,7 @@ function zoneCard(o: {
   target: 'empty' | 'emptyOwnHalf' | { area: [number, number] };
   long?: string;
   d?: JsonObject;
+  anim?: ReturnType<typeof anim>;
 }) {
   const targets =
     o.target === 'empty'
@@ -90,6 +91,7 @@ function zoneCard(o: {
         ...(o.d ? { d: o.d } : {}),
       });
     },
+    ...(o.anim ? { anim: o.anim } : {}),
     tags: ['zone'],
     wild: true,
   });
@@ -690,7 +692,15 @@ registerEffectKind({
     }
   },
 });
-zoneCard({ id: 'STG-E07', icon: '⚫', kind: 'singularity', n: 3, tick: 'round', target: 'empty' });
+zoneCard({
+  id: 'STG-E07',
+  icon: '⚫',
+  kind: 'singularity',
+  n: 3,
+  tick: 'round',
+  target: 'empty',
+  anim: anim('stage.epic', '⚫', { bespoke: 'singularity' }),
+});
 
 // STG-E08 Bloodsport Arena
 registerEffectKind({

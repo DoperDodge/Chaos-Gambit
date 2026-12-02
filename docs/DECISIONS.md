@@ -290,3 +290,49 @@ scripts` before installing. Verified by building the image and running the two-d
   arrangements that leave either king in check. Wheel of Gods' Echo chains at most 3 extra spins.
 - Round-based hazards (Tornado, Sinkhole Storm, Starfall, Pandemonium, Poltergeist) don't act in
   the round they are cast.
+
+## Animation pass (M6)
+
+- **Layers.** One `<canvas>` overlays the board on screen (main board or realm) and draws in board
+  space; effects addressed to another board are skipped. Flying cards are a DOM layer above it.
+  The announcement banner sits at the top edge (over the header) so neither the card, which
+  lands on the board's centre, nor the board effect is hidden under it.
+- **Card play sequence.** The card flies in from its player's side (Common slides, Rare flips,
+  Epic/Legendary slam), holds, then shrinks into its first target. The class × rarity template
+  starts at 30–40 % of the card beat and the bespoke scene plays on top. Card beats stay
+  650/950/1500/2600 ms (inside §11's budgets); state changes play in the following beats, so the
+  effect lands as the board changes. Traps/counters (set) shrink into their square or token.
+- **No missing animations by construction.** Templates are `Record<CardClass, …>` and scenes
+  `Record<BespokeKey, Scene>` (a card naming a scene that doesn't exist fails to compile); the
+  catalog test requires a bespoke key for every Legendary and signature Epic, and
+  `e2e/fx-sweep.spec.ts` plays all 250 cards and requires each to draw something, error-free.
+- **Scenes look ahead** at the rest of the event batch (walls about to rise, pieces about to
+  spawn, mines about to be laid) rather than the engine emitting presentation-only events.
+- **World Spin:** the engine turns every piece 90° clockwise; the board element starts a
+  quarter-turn back and spins into place while the pieces tumble. **Realms** unfold up out of the
+  table (2D scale anchored on the near edge) and the main board drops back on return. A 3D
+  perspective fold was tried and dropped: 30 fps on a desktop-size board under software
+  compositing.
+- **Camera** (shake ≤ 6 px, push, spin, fold) is a transform on the board element, with
+  `will-change: transform` set only while it moves (unpromoted, every frame repainted the whole
+  board: 30 fps in Dragon's Lair).
+- **Adaptive quality** (§11): under 40 fps for 1 s → half the particles and no shake, for the rest
+  of the page session (no flip-flopping between tiers).
+- **Speeds:** Normal 1, Fast 0.5, Reduced 0.6 as fades (no travel, particles, shake or camera; the
+  wheel doesn't spin), plus an added **Off** (0: no animations, no wheel overlay; a full hand
+  still gets the Swap/Decline dialog). The OS reduce-motion preference turns Normal/Fast into
+  Reduced. e2e runs with Off.
+- **Wheel:** the spin is driven per frame (quartic ease-out, ~3.2 s for my spin, 1.4 s for theirs)
+  so each wedge passing the pointer flicks the flapper and, on my spins, ticks a haptic and a
+  click (at most every 45 ms). iOS has no Vibration API: `haptic()` toggles a hidden native
+  switch (`<input type="checkbox" switch>`, iOS 18+), which gives a light system tick and is
+  ignored elsewhere.
+- **Performance evidence:** no iPad or phone in this container, so Chromium numbers stand in: the
+  heaviest scenes at a 390×844 viewport with the CPU throttled 4×, plus desktop
+  (`e2e/fx.spec.ts` writes `e2e/screenshots/fx/perf.json`). Real-device numbers go in the M8
+  device pass.
+- **Dev hooks:** `window.__cg` (sandbox reset/play/skip, VFX counters) is installed only under
+  `vite dev` (dynamic import behind `import.meta.env.DEV`; absent from the production bundle).
+- The log names a card's targets from the position before the play ("Shove on rook a8"); the
+  realm name moved from a floating title (it collided with the header on short screens) into
+  the status line.

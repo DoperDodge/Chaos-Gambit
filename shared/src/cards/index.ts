@@ -5,6 +5,7 @@ import './defs/index.js';
 installCards();
 
 export * from './types.js';
+export * from './anim.js';
 export * from './catalog.js';
 export * from './classMeta.js';
 export * from './glossary.js';

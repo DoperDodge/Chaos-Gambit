@@ -82,10 +82,23 @@
   Fixed on the way: Marked vs shields/aura, Poison Dart doom, realm-dead attached traps.
 - 5c Attack (37) + Ritual (21): statuses, control, banish, telegraphed Meteor, Snipe (replaces
   the move), Purge, captured-piece revival, Necromancy/Bloodlust/Scapegoat listeners. 72 Attack
-  - 39 Ritual hand-written tests; 500-game wave fuzz and all-card fuzz clean.
+  and 39 Ritual hand-written tests; 500-game wave fuzz and all-card fuzz clean.
 - 5d Realm (11) + Chaos (32): fair random realm layouts, Underworld revival, Dragon AI + slayer
   reward, rule-worlds, Wild Card/Wild Magic via `resolveAs`, Double or Nothing wrapper, blind
   Deck. 20 Realm + 64 Chaos hand-written tests (seed sweeps for random cards).
 - **M5 done:** catalog test green (250 cards, C100/R80/E50/L20, class totals, unique, anim, no
   C/R/E card can target a king); 817 fast tests; 4×500-game wave fuzzes + 500-game all-card fuzz
   with zero invariant/redaction violations; online card e2e plays ~10 random cards per game.
+
+## M6 — Animation pass
+
+- Canvas VFX engine (20 primitives, rAF only while active, particle caps 150 phone / 400 desktop,
+  adaptive quality), class × rarity templates for all 8 classes, 34 bespoke scenes (all 20
+  Legendaries + 14 signature/set-piece Epics), flying cards (play, set, trap flip, Counter stamp,
+  steal swipe), accents for every piece/zone/status event, World Spin turn, realm unfold.
+- Wheel: per-wedge flapper ticks + haptics (iOS switch fallback), landing burst, card flip;
+  reduced motion = fades everywhere; new Off speed.
+- Verified: all 250 cards animate with no errors (e2e sweep); tap-skip, Fast and Off verified;
+  heaviest scenes (Big Bang, Wheel of Gods, Dragon's Lair, Meteor, Labyrinth, Orbital Lance) hold
+  60 fps on desktop and 59–60 fps at 390×844 with a 4× CPU throttle, never dropping quality.
+  Showcase frames reviewed (desktop + phone). Real-device check is on the M8 device list.

@@ -4,6 +4,8 @@ import { Board } from '../board/Board';
 import { useDisplay, skipAnimations } from '../fx/director';
 import '../fx/cardBeats';
 import { BannerLayer } from '../fx/Banner';
+import { CardFxLayer } from '../fx/CardFx';
+import { VfxCanvas } from '../fx/VfxCanvas';
 import { useSession } from '../app/game';
 import { useSettings } from '../app/settings';
 import { computeLayout, useViewport } from '../app/layout';
@@ -220,7 +222,6 @@ export function GameScreen({
 
   const board = (
     <div className={styles.boardWrap} onPointerDownCapture={skip}>
-      {shown.realm && <div className={styles.realmTitle}>{cardDef(shown.realm.card)?.name ?? 'Realm'}</div>}
       <Board
         w={bw}
         h={bh}
@@ -247,7 +248,9 @@ export function GameScreen({
             ? `Realm board, ${cardDef(shown.realm.card)?.name}`
             : `Chess board, ${names[0]} (white) vs ${names[1]} (black)`
         }
-      />
+      >
+        <VfxCanvas board={boardIdx} w={bw} h={bh} orientation={orientation} size={boardSize} />
+      </Board>
     </div>
   );
 
@@ -313,7 +316,7 @@ export function GameScreen({
   const turnText = target.result
     ? 'Game over'
     : target.realm
-      ? `Realm — ${names[target.realm.toMove]} to move`
+      ? `${cardDef(target.realm.card)?.icon ?? '◈'} ${cardDef(target.realm.card)?.name ?? 'Realm'} — ${names[target.realm.toMove]} to move`
       : `${names[target.turn.side]} to move${target.turn.inCheck !== null ? ' — check!' : ''}`;
 
   const menuButton = (
@@ -443,6 +446,7 @@ export function GameScreen({
           }}
         />
       </Sheet>
+      <CardFxLayer />
       <WheelOverlay />
       {!display.busy && <WheelChoice view={target} />}
       <BannerLayer />

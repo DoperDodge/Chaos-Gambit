@@ -394,6 +394,7 @@ function BoardImpl(props: BoardProps) {
           return (
             <div
               key={p.id}
+              data-pid={p.id}
               ref={isDrag ? dragEl : undefined}
               className={[
                 styles.piece,

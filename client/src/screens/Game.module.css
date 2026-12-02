@@ -245,18 +245,6 @@
   border-color: rgba(245, 158, 11, 0.6);
   background: linear-gradient(90deg, rgba(120, 53, 15, 0.5), rgba(49, 27, 4, 0.4));
 }
-.realmTitle {
-  position: absolute;
-  top: -22px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: var(--font-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: 13px;
-  color: #fde68a;
-  white-space: nowrap;
-}
 .boardWrap {
   position: relative;
 }

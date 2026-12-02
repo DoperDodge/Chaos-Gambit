@@ -54,7 +54,8 @@ export function resultText(r: NonNullable<PlayerView['result']>, names: [string,
 const cname = (id: string) => cardDef(id)?.name ?? id;
 
 /** Human description of a card's picks ("on e4–f5", "on the knight at g5"). */
-function describePicks(card: string, picks: Pick[], view: PlayerView): string {
+/** Targets as they stood when the card was played (`before`), falling back to the result. */
+function describePicks(card: string, picks: Pick[], view: PlayerView, before?: PlayerView | null): string {
   const def = cardDef(card);
   const b = { w: 8, h: 8, cells: new Array<number>(64).fill(0) };
   const parts: string[] = [];
@@ -62,7 +63,7 @@ function describePicks(card: string, picks: Pick[], view: PlayerView): string {
     const spec = def?.targets[i];
     switch (p.k) {
       case 'piece': {
-        const pc = view.pieces.find((x) => x.id === p.id);
+        const pc = before?.pieces.find((x) => x.id === p.id) ?? view.pieces.find((x) => x.id === p.id);
         if (pc) parts.push(`${PIECE_NAME[pc.type]} ${sqName(pc.sq)}`);
         break;
       }
@@ -92,7 +93,12 @@ function describePicks(card: string, picks: Pick[], view: PlayerView): string {
   return parts.length ? ` on ${parts.join(', ')}` : '';
 }
 
-export function formatEvents(events: GameEvent[], names: [string, string], view: PlayerView): LogEntry[] {
+export function formatEvents(
+  events: GameEvent[],
+  names: [string, string],
+  view: PlayerView,
+  before?: PlayerView | null,
+): LogEntry[] {
   const out: LogEntry[] = [];
   const w = (board: number) => view.boards[board]?.w ?? 8;
   for (let i = 0; i < events.length; i++) {
@@ -130,7 +136,7 @@ export function formatEvents(events: GameEvent[], names: [string, string], view:
         out.push({
           id: seq++,
           side: ev.side,
-          text: `${names[ev.side]} played ${cname(ev.card)}${describePicks(ev.card, ev.picks, view)}`,
+          text: `${names[ev.side]} played ${cname(ev.card)}${describePicks(ev.card, ev.picks, view, before)}`,
           kind: 'card',
         });
         break;

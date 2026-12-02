@@ -17,7 +17,7 @@ async function device(
   });
   const page = await ctx.newPage();
   await page.goto('/');
-  await setSettings(page, { name, autoFlipLocal: false, animSpeed: 'reduced' });
+  await setSettings(page, { name, autoFlipLocal: false, animSpeed: 'off' });
   await page.reload();
   return { ctx, page };
 }

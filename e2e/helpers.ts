@@ -26,3 +26,18 @@ export async function move(page: Page, board: Locator, from: string, to: string,
 export async function setSettings(page: Page, patch: Record<string, unknown>) {
   await page.evaluate((p) => localStorage.setItem('cg.settings.v1', JSON.stringify(p)), patch);
 }
+
+/** Dev-only sandbox hooks installed by client/src/app/devtools.ts under `vite dev`. */
+export interface DevHooks {
+  reset(o?: { fen?: string; seed?: number; rich?: boolean; moves?: string[] }): string | null;
+  play(id: string, pick?: number): string | null;
+  busy(): boolean;
+  skip(): void;
+  cards(): string[];
+  fx(): { quality: number; particles: number; degraded: number[] | null; drawn: number; cards: number };
+}
+declare global {
+  interface Window {
+    __cg?: DevHooks;
+  }
+}

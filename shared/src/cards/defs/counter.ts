@@ -12,9 +12,15 @@ import { findSequence, randomSequence } from '../targets.js';
 import type { CounterDef } from '../types.js';
 import { discardCard, freeCard } from '../wheel.js';
 import { standable } from '../../engine/ops/pieces.js';
-import { adj, displacementExposes } from './helpers.js';
+import { adj, anim, displacementExposes } from './helpers.js';
 
-function counterCard(id: string, icon: string, counter: CounterDef, long?: string) {
+function counterCard(
+  id: string,
+  icon: string,
+  counter: CounterDef,
+  long?: string,
+  fx?: ReturnType<typeof anim>,
+) {
   defineCard({
     id,
     icon,
@@ -23,6 +29,7 @@ function counterCard(id: string, icon: string, counter: CounterDef, long?: strin
     targets: [],
     counter,
     resolve() {},
+    ...(fx ? { anim: fx } : {}),
     tags: ['hidden', 'counter'],
   });
 }
@@ -173,6 +180,7 @@ counterCard(
     },
   },
   'You choose the stolen card’s targets as if you had played it (no costs). If it has no legal targets for you, or would expose your own king, it is simply cancelled.',
+  anim('counter.legendary', '🔮', { bespoke: 'stolenFate' }),
 );
 registerPrompt({
   k: 'stolenFate',

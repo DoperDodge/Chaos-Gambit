@@ -15,7 +15,7 @@ for (const vp of VIEWPORTS) {
 
     test('home and a local game in progress', async ({ page }) => {
       await page.goto('/');
-      await setSettings(page, { autoFlipLocal: false, name: 'Ulo', animSpeed: 'reduced' });
+      await setSettings(page, { autoFlipLocal: false, name: 'Ulo', animSpeed: 'off' });
       await page.reload();
       await expect(page.getByRole('heading', { name: /chaos gambit/i })).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/${vp.name}-home.png` });
@@ -76,7 +76,7 @@ for (const vp of VIEWPORTS) {
     });
     test('cards, zones and statuses render', async ({ page }) => {
       await page.goto('/');
-      await setSettings(page, { autoFlipLocal: false, animSpeed: 'reduced' });
+      await setSettings(page, { autoFlipLocal: false, animSpeed: 'off' });
       await page.goto('/sandbox');
       for (const [name, side] of [
         ['Graveyard', 'White'],

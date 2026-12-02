@@ -2,6 +2,7 @@
  * Card definition schema (§8.1). Definitions are code (they hold functions); state only ever
  * stores card ids. Rules text comes from `text.ts` (generated from Plan.md Appendix A).
  */
+import type { BespokeKey } from './anim.js';
 import type { Ctx } from '../engine/registry.js';
 import type {
   CardClass,
@@ -167,7 +168,7 @@ export interface AnimSpec {
   palette?: string;
   icon?: string;
   primitives?: string[];
-  bespoke?: string;
+  bespoke?: BespokeKey;
 }
 
 export interface CardDef {

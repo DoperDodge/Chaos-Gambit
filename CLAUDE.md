@@ -81,3 +81,9 @@ docs/            DECISIONS.md PROGRESS.md
 
 Screenshots for the viewport matrix (§10.1) via `npm run e2e` (writes `e2e/screenshots/`).
 Never mark UI work done from reading code — look at the screenshots.
+
+Animations: `e2e/fx.spec.ts` (showcase frames in `e2e/screenshots/fx/`, skip/Fast/Off, frame
+budget -> `perf.json`) and `e2e/fx-sweep.spec.ts` (all 250 cards animate). They drive the sandbox
+through dev-only `window.__cg` (`client/src/app/devtools.ts`). Every card plays its class
+template (`client/src/fx/templates.ts`); a Legendary or signature Epic also needs a `bespoke`
+key (`shared/src/cards/anim.ts`) and a scene in `client/src/fx/scenes.ts`.

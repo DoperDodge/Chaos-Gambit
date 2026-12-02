@@ -2,12 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   allCards,
+  BESPOKE_KEYS,
   catalogInfo,
   createGame,
   enumerateSequences,
   makeConfig,
   playCtx,
   seedFromInt,
+  SIGNATURE_EPICS,
 } from '../src/index.js';
 
 const count = <T extends string>(xs: T[]) =>
@@ -69,5 +71,12 @@ describe('card catalog (§12)', () => {
           ).toBe(false);
         }
     }
+  });
+
+  it('every Legendary and every signature Epic has a bespoke animation (§11)', () => {
+    const need = cards.filter((c) => c.rarity === 'legendary' || SIGNATURE_EPICS.includes(c.id));
+    expect(need.length).toBe(20 + SIGNATURE_EPICS.length);
+    for (const c of need) expect(c.anim.bespoke, c.id).toBeTruthy();
+    for (const c of cards) if (c.anim.bespoke) expect(BESPOKE_KEYS, c.id).toContain(c.anim.bespoke);
   });
 });

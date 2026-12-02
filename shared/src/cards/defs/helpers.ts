@@ -11,6 +11,7 @@ import {
 import { buildPosition, inCheck } from '../../engine/movegen.js';
 import { cloneState } from '../../engine/state.js';
 import type { GameState, Pick, Piece, PieceType, Side } from '../../engine/types.js';
+import type { BespokeKey } from '../anim.js';
 import type { PieceFilter, PlayCtx, ResolveCtx, SquareFilter, TargetSpec } from '../types.js';
 
 type Extra = { prompt?: string; optional?: boolean; role?: 'sacrifice' | 'target' | 'destination' };
@@ -212,7 +213,7 @@ export const ownPieces = (c: { s: GameState; me: Side }, pred: (p: Piece) => boo
 export const anim = (
   template: string,
   icon?: string,
-  extra: Partial<{ bespoke: string; palette: string }> = {},
+  extra: Partial<{ bespoke: BespokeKey; palette: string }> = {},
 ) => ({
   template,
   ...(icon ? { icon } : {}),

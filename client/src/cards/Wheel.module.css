@@ -1,6 +1,7 @@
 .overlay {
   position: fixed;
   z-index: 80;
+  animation: wheelIn 200ms ease-out;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -52,14 +53,6 @@
   border-top: 26px solid #fef3c7;
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6));
   transform-origin: 50% 0;
-}
-.flap {
-  animation: flap 120ms ease-in-out infinite alternate;
-}
-@keyframes flap {
-  to {
-    transform: rotate(-12deg);
-  }
 }
 .result {
   position: relative;
@@ -140,4 +133,9 @@
   gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
+}
+@keyframes wheelIn {
+  from {
+    opacity: 0;
+  }
 }

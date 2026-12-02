@@ -82,7 +82,8 @@
 :root[data-speed='fast'] {
   --speed: 0.5;
 }
-:root[data-speed='reduced'] {
+:root[data-speed='reduced'],
+:root[data-speed='off'] {
   --speed: 0.01;
 }
 @media (prefers-reduced-motion: reduce) {

@@ -7,7 +7,10 @@
 import { create } from 'zustand';
 import type { GameEvent, PieceView, PlayerView } from '@cg/shared';
 import { speedFactor } from '../app/settings';
+import { clearCardFx } from './CardFx';
 import { sfx } from './sfx';
+import * as vfx from './vfx';
+import { clearFx } from './vfx';
 
 export interface Flash {
   id: number;
@@ -58,7 +61,10 @@ interface Draft {
 }
 
 /** Per-event-type beat builders. The card layer adds more in M4/M6 via `registerBeat`. */
-type BeatBuilder = (ev: GameEvent, ctx: { next: GameEvent | undefined }) => Beat | Beat[] | null;
+type BeatBuilder = (
+  ev: GameEvent,
+  ctx: { next: GameEvent | undefined; rest: readonly GameEvent[] },
+) => Beat | Beat[] | null;
 const builders = new Map<string, BeatBuilder>();
 export function registerBeat(type: GameEvent['t'], b: BeatBuilder): void {
   builders.set(type, b);
@@ -125,21 +131,38 @@ registerBeat('PIECE_CAPTURED', (ev) => {
 registerBeat('PIECE_TRANSFORMED', (ev) => {
   if (ev.t !== 'PIECE_TRANSFORMED') return null;
   return {
-    ms: 180,
+    ms: 260,
     start(d) {
       patchPiece(d, ev.pid, { type: ev.to });
       flash(ev.board, [ev.sq], ev.promo ? 'promo' : 'morph', 600);
+      if (ev.board === 0) {
+        vfx.burst(ev.sq, ['#fde68a', '#ffffff', '#c4b5fd'], 14, { speed: 0.5, gravity: -0.3 });
+        vfx.pieceFx(ev.pid, 'pop', 450);
+      }
       sfx('promote');
     },
   };
 });
+const DESTROY_FX: Record<string, string[]> = {
+  sacrifice: ['#e11d48', '#7f1d1d', '#fda4af'],
+  hazard: ['#f97316', '#fbbf24', '#ef4444'],
+  trap: ['#ef4444', '#fecaca', '#ffffff'],
+  timer: ['#a855f7', '#f0abfc', '#ffffff'],
+};
 registerBeat('PIECE_DESTROYED', (ev) => {
   if (ev.t !== 'PIECE_DESTROYED') return null;
   return {
-    ms: 300,
+    ms: 320,
     start(d) {
       d.dying.add(ev.pid);
       flash(ev.board, [ev.sq], 'destroy', 600);
+      if (ev.board === 0) {
+        vfx.burst(ev.sq, DESTROY_FX[ev.cause] ?? ['#e2e8f0', '#94a3b8', '#ffffff'], 22, {
+          spark: true,
+          speed: 1,
+        });
+        vfx.ring(ev.sq, '#f8fafc', 500, 1);
+      }
       sfx('destroy');
     },
     end(d) {
@@ -147,12 +170,17 @@ registerBeat('PIECE_DESTROYED', (ev) => {
     },
   };
 });
-registerBeat('CHECK', () => ({
-  ms: 0,
-  start() {
-    sfx('check');
-  },
-}));
+registerBeat('CHECK', (ev) => {
+  if (ev.t !== 'CHECK') return null;
+  return {
+    ms: 0,
+    start(d) {
+      sfx('check');
+      const k = d.view.pieces.find((p) => p.type === 'K' && p.color === ev.side && p.board === 0);
+      if (k) vfx.ring(k.sq, '#ef4444', 600, 1.3);
+    },
+  };
+});
 registerBeat('GAME_OVER', (ev) => {
   if (ev.t !== 'GAME_OVER') return null;
   return {
@@ -210,7 +238,7 @@ function buildBeats(events: GameEvent[]): Beat[] {
   const out: Beat[] = [];
   for (let i = 0; i < events.length; i++) {
     const ev = events[i]!;
-    const b = builders.get(ev.t)?.(ev, { next: events[i + 1] });
+    const b = builders.get(ev.t)?.(ev, { next: events[i + 1], rest: events.slice(i + 1) });
     if (!b) continue;
     if (Array.isArray(b)) out.push(...b);
     else out.push(b);
@@ -259,8 +287,10 @@ export function pushUpdate(view: PlayerView, events: GameEvent[], opts: { instan
   }
 }
 
-/** Tap-to-skip: jump straight to the authoritative view. */
+/** Tap-to-skip: jump straight to the authoritative view (and drop any VFX in flight). */
 export function skipAnimations(): void {
+  clearFx();
+  clearCardFx();
   if (!running) return;
   if (timer !== null) window.clearTimeout(timer);
   queue = [];
@@ -268,6 +298,8 @@ export function skipAnimations(): void {
 }
 
 export function resetDisplay(view: PlayerView | null): void {
+  clearFx();
+  clearCardFx();
   if (timer !== null) window.clearTimeout(timer);
   queue = [];
   running = false;

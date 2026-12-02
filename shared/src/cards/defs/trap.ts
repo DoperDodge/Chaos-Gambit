@@ -27,6 +27,7 @@ import { openPrompt, registerPrompt } from '../play.js';
 import type { ResolveCtx, TargetSpec, TrapInfo } from '../types.js';
 import { discardCard } from '../wheel.js';
 import {
+  anim,
   backDir,
   boardPieces,
   cheb,
@@ -51,6 +52,7 @@ function squareTrap(o: {
   extra?: TargetSpec[];
   matches?: (p: Piece, rc: ResolveCtx, info: TrapInfo) => boolean;
   fire: (rc: ResolveCtx, intruder: Piece, info: TrapInfo) => void;
+  anim?: ReturnType<typeof anim>;
 }) {
   defineCard({
     id: o.id,
@@ -67,6 +69,7 @@ function squareTrap(o: {
       },
     },
     resolve() {},
+    ...(o.anim ? { anim: o.anim } : {}),
     tags: ['hidden', 'trap'],
   });
 }
@@ -483,6 +486,7 @@ attachedTrap({
 squareTrap({
   id: 'TRP-E05',
   icon: '⏲️',
+  anim: anim('trap.epic', '⏲️', { bespoke: 'timeBomb' }),
   fire: (rc, p) => void addStatus(rc.ctx, p, 'fuse', { n: 3, by: rc.me, src: rc.src }),
 });
 
@@ -490,6 +494,7 @@ squareTrap({
 squareTrap({
   id: 'TRP-E06',
   icon: '🗝️',
+  anim: anim('trap.epic', '🗝️', { bespoke: 'oubliette' }),
   fire: (rc, p) => void banish(rc.ctx, p, 4, rc.me, rc.src, 'firstTwoRanks'),
 });
 
@@ -513,6 +518,7 @@ defineCard({
     },
   },
   resolve() {},
+  anim: anim('trap.legendary', '⚖️', { bespoke: 'divineRetribution' }),
   tags: ['hidden', 'trap'],
 });
 
@@ -556,5 +562,6 @@ defineCard({
     },
   },
   resolve() {},
+  anim: anim('trap.legendary', '☠️', { bespoke: 'noMansLand' }),
   tags: ['hidden', 'trap', 'random'],
 });

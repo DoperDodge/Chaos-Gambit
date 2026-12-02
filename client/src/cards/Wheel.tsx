@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { RARITY_META, WEDGES, type PlayerView, type Rarity } from '@cg/shared';
 import { useSession } from '../app/game';
-import { speedFactor } from '../app/settings';
+import { haptic, reducedMotion, speedFactor } from '../app/settings';
+import { sfx } from '../fx/sfx';
 import { Card } from './Card';
 import { infoOf } from './info';
 import styles from './Wheel.module.css';
@@ -22,9 +23,11 @@ let spinSeq = 1;
 
 /** Called by the director for WHEEL_SPUN (the beat itself waits for the animation). */
 export function playSpin(s: Omit<SpinFx, 'id'>): void {
+  const f = speedFactor();
+  // Animations off: no overlay (a full hand still gets the Swap/Decline dialog).
+  if (f === 0) return;
   const id = spinSeq++;
   useWheelFx.setState({ spin: { ...s, id } });
-  const f = speedFactor();
   const total = s.wheel !== 'normal' ? 1300 : s.mine ? 3900 : 1900;
   window.setTimeout(
     () => {
@@ -82,22 +85,63 @@ function WheelSvg({ size }: { size: number }) {
   );
 }
 
-/** Full-screen wheel animation layer. */
+/** The wedge under the pointer (12 o'clock) when the wheel is turned `angle` degrees clockwise. */
+const wedgeAt = (angle: number) => Math.floor((((360 - (angle % 360)) % 360) / SEG) % WEDGES.length);
+
+/**
+ * Full-screen wheel animation layer (§11): a decelerating ~3.2 s spin driven frame by frame so
+ * every wedge passing the pointer flicks the flapper and (for my own spin) ticks a haptic and a
+ * click; a rarity burst on landing, then the card flips face up. Reduced motion: no spin, the
+ * wheel fades in already on its result.
+ */
 export function WheelOverlay() {
   const spin = useWheelFx((s) => s.spin);
   const [phase, setPhase] = useState<'spin' | 'land' | 'reveal'>('spin');
-  const [angle, setAngle] = useState(0);
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!spin) return;
-    setPhase('spin');
-    setAngle(0);
     const f = speedFactor() || 0.15;
     const turns = spin.mine ? 6 : 3;
     const jitter = ((spin.id * 7) % 9) - 4;
     const target = turns * 360 + (360 - (spin.wedge * SEG + SEG / 2)) + jitter;
-    const raf = requestAnimationFrame(() => setAngle(target));
-    const spinMs = (spin.mine ? 3200 : 1400) * f;
-    const t1 = window.setTimeout(() => setPhase('land'), spinMs);
+    const spinMs = reducedMotion() || spin.wheel !== 'normal' ? 0 : (spin.mine ? 3200 : 1400) * f;
+    setPhase(spinMs ? 'spin' : 'land');
+    let raf = 0;
+    let lastWedge = -1;
+    let lastBuzz = -1e9;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      pointerRef.current?.animate?.([{ transform: 'rotate(-18deg)' }, { transform: 'rotate(0deg)' }], {
+        duration: 110,
+        easing: 'ease-out',
+      });
+      if (spin.mine && now - lastBuzz > 45) {
+        lastBuzz = now;
+        haptic(4);
+        sfx('tick');
+      }
+    };
+    const frame = (now: number) => {
+      const k = Math.min(1, (now - t0) / spinMs);
+      const angle = target * (1 - Math.pow(1 - k, 4));
+      if (wheelRef.current) wheelRef.current.style.transform = `rotate(${angle}deg)`;
+      const under = wedgeAt(angle);
+      if (under !== lastWedge) {
+        if (lastWedge !== -1) tick(now);
+        lastWedge = under;
+      }
+      if (k < 1) raf = requestAnimationFrame(frame);
+    };
+    if (spinMs) raf = requestAnimationFrame(frame);
+    else if (wheelRef.current) wheelRef.current.style.transform = `rotate(${target}deg)`;
+    const t1 = window.setTimeout(() => {
+      setPhase('land');
+      if (spin.mine) {
+        sfx('land');
+        haptic([12, 40, 18]);
+      }
+    }, spinMs);
     const t2 = window.setTimeout(() => setPhase('reveal'), spinMs + 250 * f);
     return () => {
       cancelAnimationFrame(raf);
@@ -106,7 +150,6 @@ export function WheelOverlay() {
     };
   }, [spin]);
   if (!spin) return null;
-  const f = speedFactor() || 0.15;
   const size = spin.mine ? Math.min(300, window.innerWidth * 0.72) : 150;
   const rar = RARITY_META[spin.rarity];
   const special = spin.wheel !== 'normal';
@@ -121,16 +164,10 @@ export function WheelOverlay() {
       </div>
       {!special && (
         <div className={styles.wheelBox} style={{ width: size, height: size }}>
-          <div
-            className={styles.wheel}
-            style={{
-              transform: `rotate(${angle}deg)`,
-              transition: `transform ${(spin.mine ? 3200 : 1400) * f}ms cubic-bezier(0.12, 0.72, 0.16, 1)`,
-            }}
-          >
+          <div ref={wheelRef} className={styles.wheel}>
             <WheelSvg size={size} />
           </div>
-          <div className={`${styles.pointer} ${phase === 'spin' ? styles.flap : ''}`} aria-hidden="true" />
+          <div ref={pointerRef} className={styles.pointer} aria-hidden="true" />
         </div>
       )}
       {(phase !== 'spin' || special) && (
