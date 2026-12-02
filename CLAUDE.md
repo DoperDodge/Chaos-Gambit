@@ -18,7 +18,7 @@ Milestone log: `docs/PROGRESS.md`.
 | `npm start`                            | production server: `node server/dist/index.js` (serves `client/dist`)         |
 | `npm run e2e`                          | Playwright (Chromium only in this container; see DECISIONS)                   |
 | `npm run sim -- --games 5000 --seed 1` | bot simulator -> `reports/balance.md`                                         |
-| `npm run gen:card-tests`               | regenerate card test skeletons                                                |
+| `npm run gen:card-tests`               | regenerate per-card smoke tests (`-- --skeleton` appends `it.todo` blocks)    |
 
 A milestone is done only when its acceptance list passes, `npm test` and `npm run build`
 are green, screenshots were reviewed (UI work) and it is committed.
@@ -64,6 +64,10 @@ docs/            DECISIONS.md PROGRESS.md
 - `PlayerView` (from `projectFor`) is the only thing sent to clients; it is a distinct type.
 - Cards are composed from ops in `shared/src/engine/ops`; add a primitive when >=2 cards
   need it. Card UI is generic (`TargetSpec` picker) — never per-card UI.
+- Every implemented card needs a generated smoke test (`shared/test/cards/gen/`, run
+  `npm run gen:card-tests` after adding cards) and >=2 hand-written tests (core rule + edge
+  case) in `shared/test/cards/<class>.test.ts`; `coverage.test.ts` enforces both. Wave-limited
+  500-game fuzz: `shared/test/botfuzz-waves.slow.test.ts`.
 
 ## Code style
 

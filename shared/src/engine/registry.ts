@@ -11,6 +11,11 @@ export interface Ctx {
   log: EventLog;
   /** True while simulating (rescue search, previews): skip expensive or irrelevant work. */
   sim?: boolean;
+  /**
+   * Simulating with public information only (legal-move filters): hidden cards (traps,
+   * interceptors, attached triggers) and move listeners must not fire, or the result would leak.
+   */
+  visibleOnly?: boolean;
 }
 
 /** Hooks the card layer installs. Every member is optional; pure chess needs none. */
@@ -36,7 +41,7 @@ export interface MoveHooks {
    * or undefined for a normal capture.
    */
   beforeCapture?(ctx: Ctx, capturer: Piece, victim: Piece, m: Move): 'reverse' | 'negate' | undefined;
-  /** After a piece was captured by a chess capture (attached traps, Soulbound...). */
+  /** After a capture (attached traps, Soulbound...); a capturing piece has already landed. */
   afterCapture?(ctx: Ctx, capturer: Piece | null, victim: Piece, sq: number, board: number): void;
   /** After any chess move resolved (zones onLand, traps, haste, sentinel...). */
   afterMove?(ctx: Ctx, mover: Piece, m: Move, info: MoveInfo): void;

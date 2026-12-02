@@ -27,7 +27,10 @@ export function viewToState(view: PlayerView): GameState {
   const players = view.players.map(
     (seat): PlayerState => ({
       side: seat.side,
-      hand: (seat.hand ?? []).map((c) => ({ ...c })),
+      // Hidden hands become placeholders so public counts (Heist, Tithe...) still work client-side.
+      hand: seat.hand
+        ? seat.hand.map((c) => ({ ...c }))
+        : Array.from({ length: seat.handCount }, (_, i) => ({ iid: -100 - i, id: '?', got: 0 })),
       faceDown: seat.faceDown.map((fd) => ({
         iid: fd.iid ?? -1 - fd.slot,
         id: fd.id ?? '',
@@ -54,6 +57,7 @@ export function viewToState(view: PlayerView): GameState {
         ...(w.canReroll ? { canReroll: true } : {}),
       })),
       extraTurns: seat.extraTurns,
+      lastMove: seat.lastMove ? { ...seat.lastMove } : null,
     }),
   ) as [PlayerState, PlayerState];
   const t = view.turn;

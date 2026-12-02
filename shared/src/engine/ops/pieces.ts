@@ -131,10 +131,10 @@ export function displace(
   afterDisplace(ctx, p);
 }
 
-/** Hook point for statuses that care about leaving squares (Sanctum). Filled by the card system. */
-export const DISPLACE_HOOKS: { after?: (ctx: Ctx, p: Piece) => void } = {};
+/** Listeners for pieces moved by card effects (Sanctum leaving, etc.). Filled by card modules. */
+export const DISPLACE_LISTENERS: ((ctx: Ctx, p: Piece) => void)[] = [];
 function afterDisplace(ctx: Ctx, p: Piece): void {
-  DISPLACE_HOOKS.after?.(ctx, p);
+  for (const f of DISPLACE_LISTENERS) f(ctx, p);
 }
 
 /**

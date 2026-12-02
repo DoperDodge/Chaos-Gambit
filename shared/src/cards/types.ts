@@ -34,6 +34,8 @@ export interface ResolveCtx extends PlayCtx {
   ctx: Ctx;
   /** Card id used as `src` on statuses/effects/events. */
   src: string;
+  /** Scratch space shared by cost() and resolve() of one play. */
+  memo: Record<string, unknown>;
 }
 
 export type PieceFilter = (c: PlayCtx, p: Piece, picks: readonly Pick[]) => boolean;
@@ -69,8 +71,18 @@ export type TargetSpec = SpecBase &
         min?: number;
         each?: SquareFilter;
         filter?: (c: PlayCtx, sqs: number[], picks: readonly Pick[]) => boolean;
+        /**
+         * Every valid full selection, when they are few and structured (e.g. straight runs).
+         * Search uses it instead of brute-force combinations and the picker narrows the
+         * highlighted squares to those that can still complete one.
+         */
+        combos?: (c: PlayCtx, picks: readonly Pick[]) => number[][];
       }
-    | { kind: 'pieceType'; allowed: PieceType[] }
+    | {
+        kind: 'pieceType';
+        allowed: PieceType[];
+        filter?: (c: PlayCtx, t: PieceType, picks: readonly Pick[]) => boolean;
+      }
     | { kind: 'heldCard'; filter?: (c: PlayCtx, card: CardInstance) => boolean }
     | { kind: 'capturedPiece'; filter?: (c: PlayCtx, rec: PieceRecord, i: number) => boolean }
     | { kind: 'choice'; options: string[] }

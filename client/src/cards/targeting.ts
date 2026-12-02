@@ -4,10 +4,12 @@
  */
 import { create } from 'zustand';
 import {
+  activateBlockReason,
   areaSquares,
   fileSquares,
   mustCard,
   pickKey,
+  playBlockReason,
   playCtx,
   rankSquares,
   squareCandidates,
@@ -57,6 +59,17 @@ export function currentState(view: PlayerView): GameState {
   if (!cache || cache.v !== view.v || cache.me !== view.me)
     cache = { v: view.v, me: view.me, s: viewToState(view) };
   return cache.s;
+}
+
+/**
+ * Why a hand (or primed) card can't be played: the server's verdict when the view carries one
+ * (computed on the full state), otherwise a local check on the reconstructed state.
+ */
+export function blockReasonFor(view: PlayerView, iid: number, primed = false): string | null {
+  const b = view.players[view.me].blocked;
+  if (b) return b[iid] ?? null;
+  const s = currentState(view);
+  return primed ? activateBlockReason(s, view.me, iid) : playBlockReason(s, view.me, iid);
 }
 
 function ctxFor(view: PlayerView, a: ActiveTargeting) {
@@ -121,7 +134,7 @@ export function targetableSquares(view: PlayerView, a: ActiveTargeting): Set<num
   if (!spec) return out;
   const s = currentState(view);
   if (spec.kind === 'squares') {
-    for (const sq of squareCandidates(ctxFor(view, a), spec, a.picks)) out.add(sq);
+    for (const sq of squareCandidates(ctxFor(view, a), spec, a.picks, a.partial)) out.add(sq);
     return out;
   }
   if (spec.kind === 'line') {
@@ -229,7 +242,7 @@ export const useTargeting = create<Store>((set, get) => ({
     const spec = currentSpec(a);
     if (!spec) return;
     if (spec.kind === 'squares') {
-      const cands = new Set(squareCandidates(ctxFor(view, a), spec, a.picks));
+      const cands = new Set(squareCandidates(ctxFor(view, a), spec, a.picks, a.partial));
       if (!cands.has(sq) && !a.partial.includes(sq)) return;
       const partial = a.partial.includes(sq) ? a.partial.filter((x) => x !== sq) : [...a.partial, sq];
       haptic(5);

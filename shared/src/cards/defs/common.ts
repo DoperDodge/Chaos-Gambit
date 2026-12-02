@@ -21,3 +21,9 @@ LISTENERS.moved.push((ctx, mover, _m, info) => {
     grantExtraMove(ctx, side, { piece: mover.id, noCapture: true, src: 'hasted' });
   }
 });
+
+// Doomed (§8.4): "destroyed at the end of its owner's Nth turn unless it captures first".
+LISTENERS.moved.push((ctx, mover, _m, info) => {
+  if (info.captured && hasStatus(mover, 'doomed'))
+    removeStatus(ctx, mover, (st) => st.k === 'doomed', 'captured');
+});

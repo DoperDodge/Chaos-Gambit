@@ -79,7 +79,15 @@ export function squareCandidates(
   c: PlayCtx,
   spec: Extract<TargetSpec, { kind: 'squares' }>,
   prev: readonly Pick[],
+  partial: readonly number[] = [],
 ): number[] {
+  if (spec.combos) {
+    const set = new Set<number>();
+    for (const combo of spec.combos(c, prev))
+      if (partial.every((q) => combo.includes(q)))
+        for (const q of combo) if (!partial.includes(q)) set.add(q);
+    return [...set].sort((a, b) => a - b);
+  }
   const out: number[] = [];
   const n = c.s.boards[0]!.cells.length;
   for (let sq = 0; sq < n; sq++) if (!spec.each || spec.each(c, sq, prev)) out.push(sq);
@@ -139,7 +147,7 @@ export function stepOptions(c: PlayCtx, spec: TargetSpec, prev: readonly Pick[])
       break;
     }
     case 'pieceType':
-      for (const t of spec.allowed) out.push({ k: 'type', t });
+      for (const t of spec.allowed) if (!spec.filter || spec.filter(c, t, prev)) out.push({ k: 'type', t });
       break;
     case 'heldCard':
       for (const card of s.players[c.me].hand) {
@@ -174,6 +182,10 @@ function validSquaresPick(
   const min = spec.min ?? spec.n;
   if (sqs.length < min || sqs.length > spec.n) return false;
   if (new Set(sqs).size !== sqs.length) return false;
+  if (spec.combos) {
+    if (!spec.combos(c, prev).some((combo) => sqs.every((q) => combo.includes(q)))) return false;
+    return !spec.filter || spec.filter(c, sqs, prev);
+  }
   const cands = new Set(squareCandidates(c, spec, prev));
   if (!sqs.every((q) => cands.has(q))) return false;
   return !spec.filter || spec.filter(c, sqs, prev);
@@ -212,6 +224,15 @@ function squaresCombos(
   budget: number,
   rng?: RngState,
 ): Pick[] {
+  if (spec.combos) {
+    const all = spec.combos(c, prev).filter((sqs) => !spec.filter || spec.filter(c, sqs, prev));
+    if (rng)
+      for (let i = all.length - 1; i > 0; i--) {
+        const j = rngInt(rng, i + 1);
+        [all[i], all[j]] = [all[j]!, all[i]!];
+      }
+    return all.slice(0, budget).map((sqs) => ({ k: 'squares', sqs }));
+  }
   let cands = squareCandidates(c, spec, prev);
   if (rng) {
     const a = cands.slice();

@@ -1,7 +1,7 @@
-import { playBlockReason, activateBlockReason, type PlayerView } from '@cg/shared';
+import type { PlayerView } from '@cg/shared';
 import { Card, CardBack } from './Card';
 import { infoOf } from './info';
-import { currentState } from './targeting';
+import { blockReasonFor } from './targeting';
 import type { SheetTarget } from './CardSheet';
 import styles from './HandArea.module.css';
 
@@ -16,7 +16,6 @@ export interface HandAreaProps {
 /** The viewer's hand, face-down table and primed tray. */
 export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandAreaProps) {
   const me = view.players[view.me];
-  const s = currentState(view);
   const hand = me.hand ?? [];
   const canRedraw =
     interactive && me.redrawTokens > 0 && view.turn.side === view.me && view.turn.phase === 'main';
@@ -31,7 +30,7 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
       <section className={`${styles.wrap} ${styles.compact}`} aria-label="Your cards">
         <div className={styles.row}>
           {hand.map((c) => {
-            const blocked = playBlockReason(s, view.me, c.iid);
+            const blocked = blockReasonFor(view, c.iid);
             return (
               <Card
                 key={c.iid}
@@ -68,7 +67,7 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
               info={infoOf(pr.id)}
               size="mini"
               badge={`⏳${pr.n}`}
-              selected={interactive && activateBlockReason(s, view.me, pr.iid) === null}
+              selected={interactive && blockReasonFor(view, pr.iid, true) === null}
               onClick={() => onOpen({ kind: 'primed', iid: pr.iid, id: pr.id })}
             />
           ))}
@@ -86,7 +85,7 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
       <div className={styles.row}>
         {hand.length === 0 && <span className={styles.empty}>{emptyText}</span>}
         {hand.map((c) => {
-          const blocked = playBlockReason(s, view.me, c.iid);
+          const blocked = blockReasonFor(view, c.iid);
           return (
             <Card
               key={c.iid}
@@ -120,7 +119,7 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
             ),
           )}
           {me.primed.map((pr) => {
-            const ready = interactive && activateBlockReason(s, view.me, pr.iid) === null;
+            const ready = interactive && blockReasonFor(view, pr.iid, true) === null;
             return (
               <Card
                 key={`pr${pr.iid}`}

@@ -17,6 +17,7 @@ export function newPlayer(side: Side, config: GameConfig): PlayerState {
     noCastle: false,
     pendingWheel: [],
     extraTurns: 0,
+    lastMove: null,
   };
 }
 

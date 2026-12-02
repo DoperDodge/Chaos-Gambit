@@ -4,7 +4,10 @@
  */
 import { installCardActions } from '../engine/actions.js';
 import { chebyshev, fileOf, getPiece, neighbours, rankOf } from '../engine/board.js';
-import type { GameEvent } from '../engine/events.js';
+import { EventLog, type GameEvent } from '../engine/events.js';
+import { buildPosition, inCheck } from '../engine/movegen.js';
+import { performMove } from '../engine/moves.js';
+import { cloneState } from '../engine/state.js';
 import {
   EFFECT_KINDS,
   registerPlayerStatusKind,
@@ -29,7 +32,14 @@ import { placePiece } from '../engine/board.js';
 import type { ExtraMove, GameState, Move, Piece, PieceType, Side } from '../engine/types.js';
 import { otherSide } from '../engine/types.js';
 import { cardDef } from './catalog.js';
-import { cardCap, handleCardAction, springTrap, resolveCtx } from './play.js';
+import {
+  activateBlockReason,
+  cardCap,
+  handleCardAction,
+  playBlockReason,
+  resolveCtx,
+  springTrap,
+} from './play.js';
 import { rescuePossible } from './rescue.js';
 import type { TrapInfo } from './types.js';
 import { discardCard, handCapacity, turnStartEconomy } from './wheel.js';
@@ -49,7 +59,7 @@ export type CaptureInterceptor = (
 ) => 'reverse' | 'negate' | undefined;
 
 export const LISTENERS = {
-  /** Right after the victim left the board (attached-trap style; the capturer hasn't moved yet). */
+  /** After a capture: the victim is off the board and a capturing piece has already landed. */
   captured: [] as CaptureListener[],
   /** After a chess move completed (capturer on its new square). */
   moved: [] as MoveListener[],
@@ -72,9 +82,33 @@ function trapsWith(s: GameState, owner: Side, pred: (id: string) => boolean) {
   });
 }
 
+/** Squares of visible zones whose landing/capture handlers can move or destroy the mover. */
+function landingRisk(s: GameState): Set<number> | null {
+  let out: Set<number> | null = null;
+  for (const e of s.effects) {
+    if (e.board !== 0 || !e.sqs || e.hidden) continue;
+    const k = EFFECT_KINDS[e.k];
+    if (!k?.onLand && !k?.onCapture) continue;
+    out ??= new Set<number>();
+    for (const q of e.sqs) out.add(q);
+  }
+  return out;
+}
+
+/**
+ * Would this (otherwise legal) move leave the mover's own king in check once the visible zone
+ * effects of its landing resolve (Ice Patch slide, Retreat push, Portal, Spike Strip, Mutual
+ * Destruction)? Simulated with public information only, so hidden traps never leak.
+ */
+function landingExposesKing(s: GameState, side: Side, m: Move): boolean {
+  const sim = cloneState(s);
+  performMove({ s: sim, log: new EventLog(), sim: true, visibleOnly: true }, m);
+  return inCheck(buildPosition(sim, 0), side);
+}
+
 const moveHooks: MoveHooks = {
   beforeCapture(ctx, capturer, victim, m) {
-    if (m.board !== 0 || victim.ctrl === 2) return undefined;
+    if (m.board !== 0 || victim.ctrl === 2 || ctx.visibleOnly) return undefined;
     const owner = victim.ctrl as Side;
     if (capturer.ctrl === owner) return undefined;
     for (const fd of trapsWith(ctx.s, owner, (id) => cardDef(id)!.trap!.trigger === 'beforeCapture')) {
@@ -92,7 +126,7 @@ const moveHooks: MoveHooks = {
   },
 
   afterCapture(ctx, capturer, victim, sq, board) {
-    if (board !== 0) return;
+    if (board !== 0 || ctx.visibleOnly) return;
     const s = ctx.s;
     // Traps attached to the captured piece.
     for (const side of [0, 1] as const) {
@@ -131,11 +165,14 @@ const moveHooks: MoveHooks = {
         EFFECT_KINDS[e.k]?.onCapture?.(ctx, e, mover, info.victim, info.capSq);
       }
     }
+    // A landing effect that moves the piece (slide, push, portal) ends landing processing.
+    const landed = mover.sq;
     for (const e of [...s.effects]) {
-      if (!alive(s, mover)) return;
-      if (e.board !== 0 || !e.sqs?.includes(mover.sq) || !s.effects.includes(e)) continue;
+      if (!alive(s, mover) || mover.sq !== landed) break;
+      if (e.board !== 0 || !e.sqs?.includes(landed) || !s.effects.includes(e)) continue;
       EFFECT_KINDS[e.k]?.onLand?.(ctx, e, mover, m);
     }
+    if (ctx.visibleOnly) return;
     // Enemy traps on the landing square.
     if (alive(s, mover) && mover.ctrl !== 2) {
       const owner = otherSide(mover.ctrl as Side);
@@ -184,6 +221,14 @@ const moveHooks: MoveHooks = {
 
   filterMoves(s, side, moves) {
     let out = moves;
+    // Visible zone landing effects count for self-check (DECISIONS: "zone self-check").
+    const risky = landingRisk(s);
+    if (risky)
+      out = out.filter((m) => {
+        const capSq = m.cap !== undefined ? getPiece(s, m.cap)?.sq : undefined;
+        if (!risky.has(m.to) && (capSq === undefined || !risky.has(capSq))) return true;
+        return !landingExposesKing(s, side, m);
+      });
     const fm = getPlayerStatus(s, side, 'forcedMover');
     if (fm) {
       const forced = out.filter((m) => m.pid === fm.v);
@@ -509,6 +554,8 @@ VISIBILITY.visibleSquares = fogFor;
 VISIBILITY.seesHand = (s, viewer) => s.reveals.some((r) => r.to === viewer && r.what === 'hand');
 VISIBILITY.seesFaceDown = (s, viewer) => s.reveals.some((r) => r.to === viewer && r.what === 'faceDown');
 VISIBILITY.cardCap = (s) => cardCap(s);
+VISIBILITY.blockReason = (s, side, iid) => playBlockReason(s, side, iid);
+VISIBILITY.activateReason = (s, side, iid) => activateBlockReason(s, side, iid);
 
 function eventSquares(ev: GameEvent): { board: number; sqs: number[] } | null {
   switch (ev.t) {
@@ -533,8 +580,10 @@ function eventSquares(ev: GameEvent): { board: number; sqs: number[] } | null {
 EVENT_FILTERS.filterPublic = (s, viewer, ev) => {
   const vis = fogFor(s, viewer);
   if (!vis) return ev;
+  // Every square an event names must be visible, or it would reveal where a hidden piece went
+  // (or came from); the client self-heals to the projected board instead.
   const where = eventSquares(ev);
-  if (where && where.board === 0 && !where.sqs.some((q) => vis.has(q))) return null;
+  if (where && where.board === 0 && !where.sqs.every((q) => vis.has(q))) return null;
   if ((ev.t === 'STATUS_ADDED' || ev.t === 'STATUS_REMOVED') && ev.pid) {
     const p = getPiece(s, ev.pid);
     if (p && p.board === 0 && p.sq >= 0 && p.ctrl !== viewer && !vis.has(p.sq)) return null;

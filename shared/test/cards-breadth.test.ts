@@ -14,7 +14,7 @@ import {
 import { at, cardGame, give, iidOf, moves, mv, P, playCardOk, Q, tryPlay } from './helpers/cards.js';
 
 describe('breadth cards (M4)', () => {
-  it('Buckler: a shielded piece cannot be captured; lasts through the enemy’s next 2 turns', () => {
+  it('EFF-C01 Buckler: a shielded piece cannot be captured; lasts through the enemy’s next 2 turns', () => {
     let s = cardGame({ fen: '4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', hands: [['EFF-C01'], []] });
     s = playCardOk(s, 0, 'EFF-C01', [P(s, 'e4')]);
     s = mv(s, 'e1e2');
@@ -25,7 +25,7 @@ describe('breadth cards (M4)', () => {
     expect(legalMovesFor(s, 1).some((m) => m.to === parseSq('e4'))).toBe(true);
   });
 
-  it('Quick Step: the piece moves twice; the second move cannot capture; skippable', () => {
+  it('EFF-C02 Quick Step: the piece moves twice; the second move cannot capture; skippable', () => {
     let s = cardGame({ hands: [['EFF-C02'], []] });
     s = playCardOk(s, 0, 'EFF-C02', [P(s, 'g1')]);
     s = mv(s, 'g1f3');
@@ -43,7 +43,7 @@ describe('breadth cards (M4)', () => {
     expect(s2.turn.side).toBe(1);
   });
 
-  it('Snare: hidden from the opponent; the intruder is Frozen 2', () => {
+  it('TRP-C01 Snare: hidden from the opponent; the intruder is Frozen 2', () => {
     let s = cardGame({ hands: [['TRP-C01'], []] });
     s = playCardOk(s, 0, 'TRP-C01', [Q('e5')]);
     expect(JSON.stringify(projectFor(s, 1))).not.toContain('TRP-C01');
@@ -55,14 +55,14 @@ describe('breadth cards (M4)', () => {
     expect(legalMovesFor(s, 1).some((m) => m.from === parseSq('e5'))).toBe(false);
   });
 
-  it('Snare: own pieces do not spring it', () => {
+  it('TRP-C01 Snare: own pieces do not spring it', () => {
     let s = cardGame({ hands: [['TRP-C01'], []] });
     s = playCardOk(s, 0, 'TRP-C01', [Q('e4')]);
     s = mv(s, 'e2e4');
     expect(s.players[0].faceDown).toHaveLength(1);
   });
 
-  it('Mud Patch: a piece ending its move there is Frozen 1 (kings immune)', () => {
+  it('STG-C01 Mud Patch: a piece ending its move there is Frozen 1 (kings immune)', () => {
     let s = cardGame({ hands: [['STG-C01'], []] });
     s = playCardOk(s, 0, 'STG-C01', [Q('e5')]);
     s = moves(s, 'a2a3', 'e7e5');
@@ -71,14 +71,14 @@ describe('breadth cards (M4)', () => {
     expect(legalMovesFor(s, 1).some((m) => m.from === parseSq('e5'))).toBe(false);
   });
 
-  it('Shove: pushes an enemy piece to an adjacent empty square only', () => {
+  it('ATK-C01 Shove: pushes an enemy piece to an adjacent empty square only', () => {
     const s = cardGame({ hands: [['ATK-C01'], []] });
     expect(tryPlay(s, 0, 'ATK-C01', [P(s, 'e7'), Q('e6')]).ok).toBe(true);
     expect(tryPlay(s, 0, 'ATK-C01', [P(s, 'e7'), Q('e5')]).ok).toBe(false); // not adjacent
     expect(tryPlay(s, 0, 'ATK-C01', [P(s, 'e8'), Q('e6')]).ok).toBe(false); // king immune
   });
 
-  it('Shove: may not expose your own king (post-guard rejects, nothing changes)', () => {
+  it('ATK-C01 Shove: may not expose your own king (post-guard rejects, nothing changes)', () => {
     // Black knight on e2 blocks the e-file between a black rook (e8) and... rather: a black piece
     // shielding the white king from a black rook. Moving it would put White in check.
     const s = cardGame({ fen: '4r1k1/8/8/8/8/8/4n3/4K3 w - - 0 1', hands: [['ATK-C01'], []] });
@@ -87,7 +87,7 @@ describe('breadth cards (M4)', () => {
     if (!r.ok) expect(r.code).toBe('self_check');
   });
 
-  it('Blood for Cards: sacrifice a pawn, then roll the wheel', () => {
+  it('RIT-C02 Blood for Cards: sacrifice a pawn, then roll the wheel', () => {
     let s = cardGame({ hands: [['RIT-C02'], []] });
     s = playCardOk(s, 0, 'RIT-C02', [P(s, 'a2')]);
     expect(at(s, 'a2')).toBeUndefined();
@@ -95,7 +95,7 @@ describe('breadth cards (M4)', () => {
     expect(s.players[0].hand).toHaveLength(1);
   });
 
-  it('Wildfire: spreads at round ends, destroys non-king pieces, blocks entry', () => {
+  it('STG-E02 Wildfire: spreads at round ends, destroys non-king pieces, blocks entry', () => {
     let s = cardGame({ fen: '4k3/pp6/8/8/3n4/8/PP6/4K3 w - - 0 1', hands: [['STG-E02'], []] });
     s = playCardOk(s, 0, 'STG-E02', [Q('d3')]);
     s = mv(s, 'e1f1'); // White's turn
@@ -108,7 +108,7 @@ describe('breadth cards (M4)', () => {
     expect(legalMovesFor(s, 0).some((m) => fire.sqs!.includes(m.to))).toBe(false);
   });
 
-  it('Time Stop: take an extra turn immediately (cards allowed)', () => {
+  it('EFF-E05 Time Stop: take an extra turn immediately (cards allowed)', () => {
     let s = cardGame({ hands: [['EFF-E05', 'EFF-C01'], []] });
     s = playCardOk(s, 0, 'EFF-E05');
     s = mv(s, 'e2e4');

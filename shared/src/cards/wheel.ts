@@ -34,13 +34,23 @@ export const WEDGES: readonly Rarity[] = [
 ];
 
 /** Special wheels used by cards. `normal` uses the configured weights (+ pity and modifiers). */
-export type WheelKind = 'normal' | 'cr' | 'common' | 'rare' | 'epic' | 'scratch' | 'altar' | 'deck';
+export type WheelKind =
+  | 'normal'
+  | 'cr'
+  | 'common'
+  | 'rare'
+  | 'epic'
+  | 'legendary'
+  | 'scratch'
+  | 'altar'
+  | 'deck';
 
 const SPECIAL_WEIGHTS: Record<Exclude<WheelKind, 'normal'>, Partial<Record<Rarity, number>>> = {
   cr: { common: 50, rare: 30 },
   common: { common: 1 },
   rare: { rare: 1 },
   epic: { epic: 1 },
+  legendary: { legendary: 1 },
   scratch: { common: 60, rare: 30, epic: 10 },
   altar: { epic: 80, legendary: 20 },
   deck: { rare: 60, epic: 30, legendary: 10 },

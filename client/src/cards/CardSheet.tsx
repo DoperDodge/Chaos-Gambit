@@ -1,8 +1,8 @@
-import { activateBlockReason, cardDef, GLOSSARY, playBlockReason, type PlayerView } from '@cg/shared';
+import { cardDef, GLOSSARY, type PlayerView } from '@cg/shared';
 import { Sheet } from '../ui/Sheet';
 import { Card } from './Card';
 import { infoOf } from './info';
-import { currentState, useTargeting } from './targeting';
+import { blockReasonFor, useTargeting } from './targeting';
 import styles from './CardSheet.module.css';
 
 export type SheetTarget =
@@ -27,7 +27,7 @@ export function CardSheet({
   const def = cardDef(target.id);
   let action: { label: string; reason: string | null; run: () => void } | null = null;
   if (view && def && target.kind === 'hand') {
-    const reason = playBlockReason(currentState(view), view.me, target.iid);
+    const reason = blockReasonFor(view, target.iid);
     action = {
       label: def.placement === 'set' ? 'Set face-down' : 'Play',
       reason,
@@ -38,7 +38,7 @@ export function CardSheet({
     };
   }
   if (view && def?.primed && target.kind === 'primed') {
-    const reason = activateBlockReason(currentState(view), view.me, target.iid);
+    const reason = blockReasonFor(view, target.iid, true);
     action = {
       label: 'Activate (free)',
       reason,

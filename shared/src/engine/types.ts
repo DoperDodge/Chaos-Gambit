@@ -237,6 +237,8 @@ export interface PlayerState {
   pendingWheel: PendingWheel[];
   /** Extra turns to take right after the current one (Time Stop). */
   extraTurns: number;
+  /** This player's most recent chess move (Take Back). */
+  lastMove: { pid: number; from: number; to: number; capture: boolean; seq: number } | null;
 }
 
 /** A persistent zone, rule-world, hazard or trigger. Behaviour lives in the effect registry. */

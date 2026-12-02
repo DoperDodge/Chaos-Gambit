@@ -67,3 +67,12 @@
   effects chips, zone/trap/status overlays, realm board, phase bars, Codex (250), Sandbox.
 - Verified: 500-game card-aware bot fuzz with invariant + redaction checks after every action
   (0 violations); two-device online card game e2e; viewport matrix incl. Sandbox screenshots.
+
+## M5 — Card content in waves
+
+- 5a Effect (58) + Stage (35): every card implemented from generic ops; new shared helpers
+  (straight runs, rank shifts, king-step pathing), prompt `freeStep`, `combos` for `squares`.
+  Per-card tests: a generated smoke test each (`npm run gen:card-tests`, coverage test keeps it
+  fresh) + 179 hand-written core/edge tests; 500-game wave-limited bot fuzz: 0 violations.
+  Fixes found on the way: zone self-check, capture-hook ordering (Safety Net collision), Doomed
+  clearing, Take Back on kings, Fog leaks (last move, half-visible events), Rewind playability.

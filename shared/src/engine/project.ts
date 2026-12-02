@@ -81,7 +81,15 @@ export interface SeatView {
   extraTurns: number;
   /** Own seat only. */
   spinsSinceEpic?: number;
+  lastMove: PlayerStateLastMove;
+  /**
+   * Own seat only: why each blocked hand/primed card can't be played right now, computed on the
+   * full server state (the client's reconstructed state lacks snapshots and fogged pieces).
+   */
+  blocked?: Record<string, string>;
 }
+
+type PlayerStateLastMove = { pid: number; from: number; to: number; capture: boolean; seq: number } | null;
 
 export interface LegalMove {
   board: number;
@@ -152,6 +160,10 @@ export interface VisibilityHooks {
   seesFaceDown?(s: GameState, viewer: Side, iid: number): boolean;
   /** Extra card-play allowance this turn (Double Hand etc.). */
   cardCap?(s: GameState): number;
+  /** Why `side` cannot play hand card `iid` now (null = playable). */
+  blockReason?(s: GameState, side: Side, iid: number): string | null;
+  /** Why `side` cannot activate primed card `iid` now (null = activatable). */
+  activateReason?(s: GameState, side: Side, iid: number): string | null;
 }
 
 export const VISIBILITY: VisibilityHooks = {};
@@ -165,7 +177,13 @@ export interface ProjectOptions {
   reveal?: boolean;
 }
 
-function projectSeat(s: GameState, seat: Side, viewer: Side, opts: ProjectOptions): SeatView {
+function projectSeat(
+  s: GameState,
+  seat: Side,
+  viewer: Side,
+  opts: ProjectOptions,
+  visible: (board: number, sq: number) => boolean,
+): SeatView {
   const p = s.players[seat];
   const own = seat === viewer;
   const seesHand = own || !!opts.reveal || !!VISIBILITY.seesHand?.(s, viewer);
@@ -205,9 +223,28 @@ function projectSeat(s: GameState, seat: Side, viewer: Side, opts: ProjectOption
         : { rarity: w.rarity, wedge: w.wedge, wheel: w.wheel },
     ),
     extraTurns: p.extraTurns,
+    // Under Fog of War the opponent's last move is only shown when both ends are visible.
+    lastMove:
+      p.lastMove && (own || (visible(0, p.lastMove.from) && visible(0, p.lastMove.to)))
+        ? { ...p.lastMove }
+        : null,
   };
   if (seesHand) view.hand = p.hand.map((c) => ({ ...c }));
-  if (own) view.spinsSinceEpic = p.spinsSinceEpic;
+  if (own) {
+    view.spinsSinceEpic = p.spinsSinceEpic;
+    if (VISIBILITY.blockReason && !s.result) {
+      const blocked: Record<string, string> = {};
+      for (const c of p.hand) {
+        const r = VISIBILITY.blockReason(s, seat, c.iid);
+        if (r) blocked[c.iid] = r;
+      }
+      for (const c of p.primed) {
+        const r = VISIBILITY.activateReason?.(s, seat, c.iid);
+        if (r) blocked[c.iid] = r;
+      }
+      view.blocked = blocked;
+    }
+  }
   return view;
 }
 
@@ -284,9 +321,13 @@ export function projectFor(s: GameState, viewer: Side, opts: ProjectOptions = {}
       inCheck: checkSide,
       noProgress: s.turn.noProgress,
       lastMove:
-        s.turn.lastMove && visible(s.turn.lastMove.board, s.turn.lastMove.to) ? { ...s.turn.lastMove } : null,
+        s.turn.lastMove &&
+        visible(s.turn.lastMove.board, s.turn.lastMove.from) &&
+        visible(s.turn.lastMove.board, s.turn.lastMove.to)
+          ? { ...s.turn.lastMove }
+          : null,
     },
-    players: [projectSeat(s, 0, viewer, opts), projectSeat(s, 1, viewer, opts)],
+    players: [projectSeat(s, 0, viewer, opts, visible), projectSeat(s, 1, viewer, opts, visible)],
     legal: legalDedup,
     prompt:
       s.prompt && s.prompt.side === viewer

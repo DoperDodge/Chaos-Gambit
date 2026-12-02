@@ -6,6 +6,7 @@ import type { Fate, Move, Piece } from './types.js';
 /** Record a lost piece in its owner's captured list (revivable later). */
 export function recordLoss(ctx: Ctx, p: Piece, fate: Fate): void {
   if (p.type === 'D') return; // neutral monsters are nobody's material
+  if (p.st.some((st) => st.k === 'decoy')) return; // decoys simply vanish
   ctx.s.players[p.color].captured.push({
     id: p.id,
     type: p.baseType,
@@ -17,7 +18,8 @@ export function recordLoss(ctx: Ctx, p: Piece, fate: Fate): void {
 }
 
 /** A chess capture (or card-driven capture such as Snipe) of `victim` by `by`. */
-export function capturePiece(ctx: Ctx, victim: Piece, by: Piece | null): void {
+/** Take `victim` off the board as a capture (loss record + event), without running hooks. */
+function removeCaptured(ctx: Ctx, victim: Piece, by: Piece | null): { sq: number; board: number } {
   const s = ctx.s;
   const sq = victim.sq;
   const board = victim.board;
@@ -32,6 +34,12 @@ export function capturePiece(ctx: Ctx, victim: Piece, by: Piece | null): void {
     color: victim.color,
     by: by?.id ?? 0,
   });
+  return { sq, board };
+}
+
+/** A capture outside a chess move (card effects): remove the victim, then run the capture hooks. */
+export function capturePiece(ctx: Ctx, victim: Piece, by: Piece | null): void {
+  const { sq, board } = removeCaptured(ctx, victim, by);
   SYSTEM.moves.afterCapture?.(ctx, by, victim, sq, board);
 }
 
@@ -59,20 +67,9 @@ export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): 
     if (verdict) {
       intercepted = verdict;
     } else {
-      capturePiece(ctx, victim, p);
+      removeCaptured(ctx, victim, p);
       captured = true;
     }
-  }
-
-  if (captured && !s.pieces.includes(p)) {
-    // The capturer died in the act (Trojan Pawn): the move is spent, nothing lands.
-    s.ep = null;
-    t.ply++;
-    t.noProgress = 0;
-    s.history.reps = [];
-    t.captures++;
-    t.lastMove = { board: m.board, from: m.from, to: m.to, pid: m.pid, capture: true };
-    return { captured, intercepted: null };
   }
 
   if (intercepted) {
@@ -101,6 +98,22 @@ export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): 
     ...(m.ep ? { ep: true } : {}),
     ...(opts.extra ? { extra: true } : {}),
   });
+
+  // Capture hooks run once the capturer has landed, so anything they place (Safety Net, ...)
+  // can never collide with it.
+  if (captured && victim) {
+    SYSTEM.moves.afterCapture?.(ctx, p, victim, capSq!, m.board);
+    if (!s.pieces.includes(p) || p.sq < 0) {
+      // The capturer died in the act (Trojan Pawn): the move is spent.
+      s.ep = null;
+      t.ply++;
+      t.noProgress = 0;
+      s.history.reps = [];
+      t.captures++;
+      t.lastMove = { board: m.board, from: m.from, to: m.to, pid: m.pid, capture: true };
+      return { captured, intercepted: null };
+    }
+  }
 
   if (m.castle) {
     const rook = mustPiece(s, m.castle.rid);
@@ -143,6 +156,8 @@ export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): 
   }
   if (captured) t.captures++;
   t.lastMove = { board: m.board, from: m.from, to: m.to, pid: p.id, capture: captured };
+  if (m.board === 0 && p.ctrl !== 2)
+    s.players[p.ctrl].lastMove = { pid: p.id, from: m.from, to: m.to, capture: captured, seq: t.seq };
 
   SYSTEM.moves.afterMove?.(ctx, p, m, {
     captured,

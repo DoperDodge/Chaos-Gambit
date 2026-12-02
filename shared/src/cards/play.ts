@@ -32,7 +32,7 @@ export function playCtx(s: GameState, me: Side, def: CardDef, iid: number): Play
 }
 
 export function resolveCtx(ctx: Ctx, me: Side, def: CardDef, iid: number): ResolveCtx {
-  return { s: ctx.s, me, enemy: otherSide(me), def, iid, ctx, src: def.id };
+  return { s: ctx.s, me, enemy: otherSide(me), def, iid, ctx, src: def.id, memo: {} };
 }
 
 /** Card plays allowed this turn (base + Double Hand etc.). */

@@ -56,7 +56,16 @@ function pickMove(s: GameState, moves: Move[], rng: RngState, style: BotStyle): 
 }
 
 function tryApply(s: GameState, actor: Side, action: Action): Extract<ApplyResult, { ok: true }> | null {
-  const r = apply(s, actor, action);
+  let r: ApplyResult;
+  try {
+    r = apply(s, actor, action);
+  } catch (e) {
+    const card =
+      action.t === 'PLAY_CARD' || action.t === 'ACTIVATE_PRIMED'
+        ? ` (${[...s.players[actor].hand, ...s.players[actor].primed].find((c) => c.iid === action.iid)?.id ?? '?'})`
+        : '';
+    throw new Error(`${(e as Error).message} while applying ${JSON.stringify(action)}${card} for ${actor}`);
+  }
   return r.ok ? r : null;
 }
 

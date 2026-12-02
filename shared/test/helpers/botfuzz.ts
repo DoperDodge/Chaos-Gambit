@@ -37,6 +37,17 @@ export function redactionViolations(s: GameState, events: Emitted[]): string[] {
       const vis = new Set(view.fog);
       for (const p of view.pieces)
         if (p.board === 0 && p.ctrl !== v && p.color !== v && !vis.has(p.sq)) out.push('fogged piece sent');
+      const lm = view.players[o].lastMove;
+      if (lm && !(vis.has(lm.from) && vis.has(lm.to))) out.push('fogged last move sent');
+      for (const ev of eventsFor(s, v, events)) {
+        const sqs =
+          ev.t === 'PIECE_MOVED' || ev.t === 'PIECE_PUSHED' || ev.t === 'PIECE_TELEPORTED'
+            ? [ev.from, ev.to]
+            : ev.t === 'PIECE_CAPTURED' || ev.t === 'PIECE_DESTROYED' || ev.t === 'PIECE_SPAWNED'
+              ? [ev.sq]
+              : [];
+        if ('board' in ev && ev.board === 0 && sqs.some((q) => !vis.has(q))) out.push(`fogged ${ev.t} sent`);
+      }
     }
     for (const ev of eventsFor(s, v, events)) {
       if (

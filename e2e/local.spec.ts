@@ -93,12 +93,8 @@ for (const vp of VIEWPORTS) {
       await page.getByRole('button', { name: /Graveyard, Rare Stage/ }).click();
       await page.getByRole('button', { name: 'Play', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Choose targets' })).toBeVisible();
-      const pt = await (async () => {
-        const box = (await board.boundingBox())!;
-        const c = box.width / 8;
-        return { x: box.x + c * 3.5, y: box.y + c * 4.5 };
-      })();
-      await page.mouse.click(pt.x, pt.y);
+      // Click the cell through its locator: it waits until the layout (target bar) has settled.
+      await page.getByRole('gridcell', { name: /^d4,/ }).click();
       await page.getByRole('button', { name: 'Confirm' }).click();
       await move(page, board, 'e2', 'e4');
       await expect(

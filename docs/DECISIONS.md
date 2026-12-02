@@ -148,7 +148,7 @@ scripts` before installing. Verified by building the image and running the two-d
 
 - **canPlay returns `true | reason`** (not `false | true`) so a greyed-out card can say why.
 - **"Free" cards** (Sidestep, Blink...) don't count toward the per-turn card play (Appendix A).
-- **Own-king post-guard (§4.4)** rejects a card that *puts* its player's king into check
+- **Own-king post-guard (§4.4)** rejects a card that _puts_ its player's king into check
   (deterministic) or re-resolves it up to 25 times then fizzles (random). If the king was already
   in check, a card is allowed — the player still has to escape with their move.
 - **Last Chance (§4.3):** an attempt rescues if afterwards the player has ≥1 legal move (a
@@ -175,3 +175,39 @@ scripts` before installing. Verified by building the image and running the two-d
   three icons per piece (all are listed in the Effects panel).
 - **Phones** show effects behind a "✦ N" button (sheet) to keep the full-width board; tablets and
   desktops show chips inline.
+
+## Cards wave 5a — Effect + Stage (M5)
+
+- **Zone self-check.** A move whose _visible_ landing effects (Ice Patch slide, Retreat push,
+  Portal jump, Spike Strip, Mutual Destruction) would leave the mover's own king in check is
+  illegal, like any self-check. The legal-move filter simulates only public effects (traps,
+  interceptors and move listeners are skipped), so hidden cards never leak through legality.
+  Environment that _later_ exposes a king (timers, round-end pulls, enemy traps) is allowed — the
+  player must answer the check on their next turn, as with any card that gives check.
+- **Kings are immune to zones that move pieces** (Portals, Bounce Pad, Ice, Retreat, Conveyor,
+  Magnet, Singularity): those cards don't name the King. Terrain (walls, holes, fire, flood,
+  cage) still constrains kings. A Bounce Pad step that would expose your king is not offered.
+- **Capture hooks run after the capturer lands** (Safety Net, Looter, Soulbound, attached traps),
+  so a respawn can never collide with it; a Trojan-style kill now lands, then dies.
+- **Doomed** is cleared when the doomed piece captures (§8.4) — it was missing in M4.
+- **Take Back** can't move a king (the card doesn't name it); a piece is only returned if its
+  previous square is empty and standable.
+- **Fog of War:** an event is shown only if _every_ square it names is visible; the last-move
+  highlight (turn and per-seat) likewise needs both ends visible.
+- **Server-computed block reasons.** `SeatView.blocked` (own seat) carries why each hand/primed
+  card is unplayable, computed on the full state; the client prefers it over its own check on
+  the reconstructed state (which lacks Time Rewind snapshots and fogged pieces). Hidden enemy
+  hands become placeholder instances client-side so count-based checks still work.
+- **`squares` targets may list their valid combinations** (`combos`): Great Wall enumerates its
+  straight runs, so bots/search find them and the picker narrows highlights after each tap.
+- **Interpretations:** Treasure pays the _owner_ of the piece that lands; Graveyard-style
+  "placing turn doesn't count" also applies to Permafrost, Magnet, Conveyor, Singularity and the
+  Reaper; Magnet/Reaper break distance ties with the seeded RNG; Singularity pulls nearest-first
+  (id order on ties) and destroys a piece pulled onto its centre; Rally Ground grants one double
+  step per pawn (status `rallied`, no en passant); Reverse Gravity is unplayable if reversed
+  enemy pawns would check you; World Spin needs an 8×8 main board; Labyrinth walls are drawn
+  from standable squares not adjacent to a king; Mirror Image decoys may go on ranks 2–4.
+- **Effect timings:** Buckler/Bulwark/Campfire shields count the piece owner's turns; Quick
+  Step, Leapfrog, Hop Skip, Pirouette, Brawler, Sidewinder, Double Time and King's Stride last
+  the current turn only; Soulbound's free move is banked for the owner's next turn when the link
+  breaks on the enemy's turn; Bandolier's expiry discards the newest non-Keepsake excess card.

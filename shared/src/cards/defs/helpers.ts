@@ -8,6 +8,8 @@ import {
   rankOf,
   rankSquares,
 } from '../../engine/board.js';
+import { buildPosition, inCheck } from '../../engine/movegen.js';
+import { cloneState } from '../../engine/state.js';
 import type { GameState, Pick, Piece, PieceType, Side } from '../../engine/types.js';
 import type { PieceFilter, PlayCtx, ResolveCtx, SquareFilter, TargetSpec } from '../types.js';
 
@@ -60,9 +62,16 @@ export const T = {
   squares: (
     n: number,
     each?: SquareFilter,
-    o: { min?: number; filter?: (c: PlayCtx, sqs: number[], picks: readonly Pick[]) => boolean } & Extra = {},
+    o: {
+      min?: number;
+      filter?: (c: PlayCtx, sqs: number[], picks: readonly Pick[]) => boolean;
+      combos?: (c: PlayCtx, picks: readonly Pick[]) => number[][];
+    } & Extra = {},
   ): TargetSpec => ({ kind: 'squares', n, ...(each ? { each } : {}), ...o }),
-  type: (allowed: PieceType[], x: Extra = {}): TargetSpec => ({ kind: 'pieceType', allowed, ...x }),
+  type: (
+    allowed: PieceType[],
+    x: Extra & { filter?: (c: PlayCtx, t: PieceType, picks: readonly Pick[]) => boolean } = {},
+  ): TargetSpec => ({ kind: 'pieceType', allowed, ...x }),
   held: (
     filter?: (c: PlayCtx, card: { iid: number; id: string; keep?: boolean }) => boolean,
     x: Extra = {},
@@ -211,3 +220,75 @@ export const anim = (
 });
 
 export type { ResolveCtx, PlayCtx };
+
+// ----- movement geometry used by zones and hazards -----
+
+export const sgn = (x: number) => (x > 0 ? 1 : x < 0 ? -1 : 0);
+
+/** One king-step from `from` toward `to` (Chebyshev). */
+export function stepToward(s: GameState, from: number, to: number): number {
+  const w = W(s);
+  const ff = fileOf(w, from);
+  const fr = rankOf(w, from);
+  return (fr + sgn(rankOf(w, to) - fr)) * w + (ff + sgn(fileOf(w, to) - ff));
+}
+
+export function cheb(s: GameState, a: number, b: number): number {
+  const w = W(s);
+  return Math.max(Math.abs(fileOf(w, a) - fileOf(w, b)), Math.abs(rankOf(w, a) - rankOf(w, b)));
+}
+
+/** Rank delta toward a side's own back rank. */
+export const backDir = (side: Side): 1 | -1 => (side === 0 ? -1 : 1);
+
+/** The square `n` ranks forward/back for a side, or -1 off-board. */
+export function rankShift(s: GameState, sq: number, dr: number): number {
+  const w = W(s);
+  const r = rankOf(w, sq) + dr;
+  if (r < 0 || r >= s.boards[0]!.h) return -1;
+  return r * w + fileOf(w, sq);
+}
+
+/** Squares forming a contiguous horizontal or vertical line. */
+/** Every run of `n` consecutive squares along a rank or file whose squares all pass `ok`. */
+export function straightRuns(s: GameState, n: number, ok: (sq: number) => boolean): number[][] {
+  const b = s.boards[0]!;
+  const out: number[][] = [];
+  for (let r = 0; r < b.h; r++)
+    for (let f = 0; f + n <= b.w; f++) {
+      const run = Array.from({ length: n }, (_, i) => r * b.w + f + i);
+      if (run.every(ok)) out.push(run);
+    }
+  for (let f = 0; f < b.w; f++)
+    for (let r = 0; r + n <= b.h; r++) {
+      const run = Array.from({ length: n }, (_, i) => (r + i) * b.w + f);
+      if (run.every(ok)) out.push(run);
+    }
+  return out;
+}
+
+export function isStraightRun(s: GameState, sqs: number[]): boolean {
+  const w = W(s);
+  if (sqs.length < 2) return true;
+  const sorted = [...sqs].sort((a, b) => a - b);
+  const sameRank = sorted.every((q) => rankOf(w, q) === rankOf(w, sorted[0]!));
+  const sameFile = sorted.every((q) => fileOf(w, q) === fileOf(w, sorted[0]!));
+  if (sameRank) return sorted.every((q, i) => i === 0 || q - sorted[i - 1]! === 1);
+  if (sameFile) return sorted.every((q, i) => i === 0 || q - sorted[i - 1]! === w);
+  return false;
+}
+
+/**
+ * Would relocating piece `pid` to `to` (a card displacement outside the card pipeline, e.g. a
+ * prompt step) leave its controller's king in check?
+ */
+export function displacementExposes(s: GameState, pid: number, to: number): boolean {
+  const sim = cloneState(s);
+  const p = sim.pieces.find((x) => x.id === pid);
+  if (!p || p.ctrl === 2 || p.sq < 0) return false;
+  const b = sim.boards[p.board]!;
+  b.cells[p.sq] = 0;
+  p.sq = to;
+  b.cells[to] = p.id;
+  return inCheck(buildPosition(sim, p.board), p.ctrl);
+}
