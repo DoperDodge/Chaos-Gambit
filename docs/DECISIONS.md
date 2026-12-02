@@ -52,6 +52,70 @@ fills all slots, one-tier-up Counter ladder, 8 classes, public wheel rarity, Las
   possible here. iOS Safari is approximated with Chromium device emulation (touch, DPR,
   viewport); the real-device pass (§12) covers Safari. Add `webkit` to
   `playwright.config.ts` projects on a machine that has it.
-- **Slow suites are split out** (`*.slow.test.ts`, `npm run test:slow`): depth-4 perft on all
-  six positions, the 10 000-game differential fuzz and big bot fuzzes take minutes, so
-  `npm test` stays fast. Both are run before each milestone commit.
+- **Slow suites are split out** (`*.slow.test.ts`, `npm run test:slow`): the 10 000-game
+  differential fuzz (~12 min), depth-5 perft and big bot fuzzes. Depth-4 perft on all six
+  positions (~4 s) and a 200-game differential fuzz stay in `npm test`. Both suites run
+  before each milestone commit.
+- **chess.js oracle uses its internal move list.** chess.js 1.4's public `moves()` builds SAN
+  and before/after FENs for every move (~2.5 ms/call); the differential fuzz reads the internal
+  `_moves()` (from/to/promotion only). chess.js is pinned and dev-only, so this is safe.
+
+## Engine (M1)
+
+- **State shape.** `GameState` follows the §7.2 sketch, with two deliberate changes:
+  (a) zones, rule-worlds, hazards and triggers are one `effects[]` list whose `k` (kind) is
+  looked up in a code registry — functions can't live in serializable state; (b) the board
+  keeps both `cells[sq] = pieceId` and `piece.sq` for O(1) lookups (the invariant checker
+  verifies they agree).
+- **Owner vs controller.** `piece.color` is the owner (captured list, revival, "own back
+  rank"); `piece.ctrl` is who moves it. Card text "your/enemy piece" means controller.
+  A Controlled pawn uses its controller's direction; if it reaches its controller's last rank it
+  promotes normally (rare; reverts to its owner as the promoted piece when control ends).
+- **Check is geometric.** Attack detection uses movement _geometry_ (type, transforms,
+  moveAs/addMove, Ghost, Slowed, terrain, zone movement caps, Great Divide, cages, pawn
+  direction, Warrior King) but ignores _permissions_ (Frozen, Disarmed, Slime, Ceasefire,
+  Eclipse, Iron Curtain, target protections). Kings are immune to card effects, so card
+  protections never shield a king and card restrictions never stop a piece from giving check —
+  just as a pinned piece still gives check in chess. Kings can never be captured (this also
+  covers extra turns: Time Stop can't be used to take a king).
+- **Terrain under a king** (fire spreading onto it, etc.) never protects it: the target square's
+  own terrain is ignored for attacks; only the path matters.
+- **Durations never count the turn in progress.** Every status/effect/set card records
+  `born = turn.seq`; ticks at the end of that same turn (and a round boundary right after it)
+  are skipped. "Frozen 1" = the piece's next turn; "Shield 2 turns" on your own piece covers
+  the enemy's next two turns; a periodic effect ("at the end of each round") first fires after
+  the opponent has had a turn to react. "This turn" effects use `tick: 'turn'`.
+- **Round boundary** = when play passes from Black back to White (an extra turn for Black does
+  not create one).
+- **Extra turns count as turns** (own-turn counter, durations, wheel cadence).
+- **Draw rules run after mate detection**, so a mating 100th ply still wins. Insufficient
+  material is the standard definition (K v K, K+minor v K, bishops on one colour) and counts
+  banished pieces; it applies in card modes too (§2 #17).
+- **Repetition key** = pieces (+statuses), visible effects (+remaining duration), side to move,
+  castling availability, en-passant square; reset by captures, pawn moves and card plays.
+- **Castling** is standard (king on e-file, rooks on a/h) with rights derived from `moved`
+  flags plus a per-player `noCastle` (Rust, Coup d'État, World Spin, Chess960 Shuffle). Any
+  card that displaces a king or rook sets `moved`, so §4.4's "castling rights are cleared by
+  effects that move pieces" applies per piece. Castling needs terrain-free squares between king
+  and rook; queenside castling crosses the Great Divide and is illegal while it stands.
+- **Pawn double steps** are by rank (start rank), so revived/spawned pawns on the 2nd rank may
+  double-step; `moved` is still tracked for Cull the Weak / Double Time.
+- **Promotion without a choice** defaults to a Queen in the engine; the UI always asks.
+
+## Client (M2)
+
+- **No router library.** A ~60-line pathname router (`client/src/app/router.ts`); the server
+  serves `index.html` for every path (history fallback).
+- **System fonts only** (no web-font downloads: faster first paint, works offline as a PWA).
+- **Pieces:** two sets drawn for this project as inline SVG — "Chaos" (default) and
+  "Minimal" (letter tokens; useful for low vision). No third-party art to license.
+- **Sound:** synthesized with Web Audio (no audio files to license); `sfx(key)` hooks exist for
+  every event, unlocked on first tap for iOS, toggle in Settings.
+- **Log notation** is friendly long algebraic ("♘ g1→f3", "e5×d6 e.p.", "O-O") so the client
+  never needs SAN disambiguation (it doesn't know the opponent's legal moves online).
+- **Pass & play** auto-flips the board to the player to move (Settings toggle) and the game-over
+  card names the winner instead of saying Victory/Defeat.
+- **Layout breakpoints:** phone landscape = landscape and height < 560 px; wide (3 columns) =
+  landscape, width ≥ 900 px and aspect ≥ 1.15; tablet = portrait ≥ 600 px; else phone.
+- **Zoom:** the viewport meta allows pinch-zoom (accessibility); double-tap zoom and the iOS
+  rubber band are suppressed with `touch-action: manipulation` / `overscroll-behavior: none`.

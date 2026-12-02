@@ -10,3 +10,27 @@
   `/ws` and `/health`. Verified with curl + a ws ping/pong through the proxy.
 - `npm run build`: type-check shared → `vite build` → `tsup` (bundles `@cg/shared`).
 - `CLAUDE.md`, `docs/DECISIONS.md`, this file.
+
+## M1 — Chess engine (pure, card-ready)
+
+- `shared/src/engine`: card-ready `GameState` (multi-board, owner vs controller, statuses,
+  effects registry), sfc32 RNG, FEN in/out, modifier-aware movegen with a transient
+  `Position` (make/unmake), geometric check detection, turn state machine (`settle`),
+  mate/stalemate (+ Last Chance hook), all draw rules, repetition hashing, `replay()`.
+- Perft matches the standard suite (start, Kiwipete, positions 3–6) to depth 4 in `npm test`
+  (~4 s) and depth 5 (start, pos 3) in the slow suite.
+- Differential fuzz vs chess.js: 200 games in `npm test`, 10 000 games (≈2.7 M positions) in
+  `npm run test:slow` (4 parallel files). Legal moves and game endings agree everywhere.
+- Perf: legal-move gen ≈ 26 µs (Kiwipete), `apply(MOVE)` ≈ 46 µs — far inside §7.10.
+
+## M2 — Responsive board + local play
+
+- Custom SVG piece sets ("Chaos" + accessible "Minimal"), 5 board themes, tap-tap + drag
+  (threshold) Pointer-Events input, keyboard (arrows/Enter/Esc), ARIA grid with per-square
+  labels, legal dots/rings, last-move/check highlights, promotion picker.
+- Layouts per §10.2 chosen from the viewport (wide rails / phone landscape / tablet / phone
+  full-width board), `100dvh`, safe areas, no page scroll; hotseat with optional auto-flip.
+- AnimationDirector (event-sourced presentation, skip by tap, self-heal) + synthesized sfx hooks.
+- Playwright: 8-viewport matrix (§10.1) plays a real game on each size and asserts board fits,
+  squares ≥ 44 px, no document scroll; screenshots reviewed. Found + fixed a director race that
+  left the board non-interactive after captures.
