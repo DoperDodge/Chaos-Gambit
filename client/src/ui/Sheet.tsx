@@ -26,8 +26,9 @@ export function Sheet({ open, onClose, title, children, variant = 'sheet' }: She
         <motion.div
           className={styles.backdrop}
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          animate={{ opacity: 1, pointerEvents: 'auto' }}
+          // an exiting sheet must never swallow taps meant for the board underneath
+          exit={{ opacity: 0, pointerEvents: 'none' }}
           transition={{ duration: 0.15 }}
           onClick={onClose}
         >
@@ -38,7 +39,11 @@ export function Sheet({ open, onClose, title, children, variant = 'sheet' }: She
             className={`${styles.body} ${variant === 'dialog' ? styles.dialog : styles.sheet}`}
             initial={variant === 'dialog' ? { scale: 0.94, opacity: 0 } : { y: '100%' }}
             animate={variant === 'dialog' ? { scale: 1, opacity: 1 } : { y: 0 }}
-            exit={variant === 'dialog' ? { scale: 0.94, opacity: 0 } : { y: '100%' }}
+            exit={
+              variant === 'dialog'
+                ? { scale: 0.94, opacity: 0, transition: { duration: 0.12 } }
+                : { y: '100%', transition: { duration: 0.16, ease: 'easeIn' } }
+            }
             transition={{ type: 'spring', stiffness: 420, damping: 36 }}
             onClick={(e) => e.stopPropagation()}
           >

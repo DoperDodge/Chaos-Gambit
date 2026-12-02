@@ -311,7 +311,7 @@ function BoardImpl(props: BoardProps) {
             styles.sq,
             light ? styles.light : styles.dark,
             fog ? styles.fog : '',
-            targetable?.has(sq) ? styles.targetable : '',
+            targetable?.has(sq) && targetable.size < w * h ? styles.targetable : '',
             targetable && !targetable.has(sq) ? styles.dim : '',
           ].join(' ')}
           style={{ gridColumn: col + 1, gridRow: row + 1 }}

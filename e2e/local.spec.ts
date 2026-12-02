@@ -15,12 +15,12 @@ for (const vp of VIEWPORTS) {
 
     test('home and a local game in progress', async ({ page }) => {
       await page.goto('/');
-      await setSettings(page, { autoFlipLocal: false, name: 'Ulo' });
+      await setSettings(page, { autoFlipLocal: false, name: 'Ulo', animSpeed: 'reduced' });
       await page.reload();
       await expect(page.getByRole('heading', { name: /chaos gambit/i })).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/${vp.name}-home.png` });
 
-      await page.getByRole('radio', { name: /Pure/ }).click();
+      await page.getByRole('radio', { name: /Normal/ }).click();
       await page.getByRole('button', { name: 'Start local game' }).click();
       const board = page.getByRole('grid');
       await expect(board).toBeVisible();
@@ -41,20 +41,75 @@ for (const vp of VIEWPORTS) {
       expect(scroll.w).toBeLessThanOrEqual(vp.width);
       expect(scroll.h).toBeLessThanOrEqual(vp.height);
 
+      const decide = async () => {
+        const keep = page.getByRole('button', { name: /^(Keep|Decline)$/ });
+        if (await keep.count()) await keep.first().click();
+      };
       for (const [a, b] of [
         ['e2', 'e4'],
         ['d7', 'd5'],
         ['e4', 'd5'],
         ['g8', 'f6'],
         ['f1', 'b5'],
-      ] as const)
+      ] as const) {
+        await decide();
         await move(page, board, a, b);
+      }
+      await decide();
       await expect(page.getByRole('gridcell', { name: 'd5, white pawn' })).toBeVisible();
       await expect(page.getByRole('gridcell', { name: 'f6, black knight' })).toBeVisible();
       await expect(page.getByRole('gridcell', { name: 'b5, white bishop' })).toBeVisible();
       // Bishop b5 gives check: the black king's panel shows it.
       await expect(page.getByText('check', { exact: true })).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/${vp.name}-game.png` });
+    });
+  });
+}
+
+for (const vp of VIEWPORTS) {
+  test.describe(`${vp.name} sandbox`, () => {
+    test.use({
+      viewport: { width: vp.width, height: vp.height },
+      isMobile: vp.mobile,
+      hasTouch: vp.mobile,
+      deviceScaleFactor: 1,
+    });
+    test('cards, zones and statuses render', async ({ page }) => {
+      await page.goto('/');
+      await setSettings(page, { autoFlipLocal: false, animSpeed: 'reduced' });
+      await page.goto('/sandbox');
+      for (const [name, side] of [
+        ['Graveyard', 'White'],
+        ['Buckler', 'White'],
+        ['Hercules', 'White'],
+        ['Snare', 'Black'],
+      ] as const)
+        await page.getByRole('button', { name: `Give ${name} to ${side}` }).click();
+      await page
+        .getByRole('button', { name: /Sandbox/ })
+        .first()
+        .click();
+      const board = page.getByRole('grid');
+      await page.getByRole('button', { name: /Graveyard, Rare Stage/ }).click();
+      await page.getByRole('button', { name: 'Play', exact: true }).click();
+      await expect(page.getByRole('region', { name: 'Choose targets' })).toBeVisible();
+      const pt = await (async () => {
+        const box = (await board.boundingBox())!;
+        const c = box.width / 8;
+        return { x: box.x + c * 3.5, y: box.y + c * 4.5 };
+      })();
+      await page.mouse.click(pt.x, pt.y);
+      await page.getByRole('button', { name: 'Confirm' }).click();
+      await move(page, board, 'e2', 'e4');
+      await expect(
+        page
+          .getByRole('button', { name: /active effects/ })
+          .or(page.getByRole('button', { name: /^Graveyard/ }))
+          .first(),
+      ).toBeVisible();
+      const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scroll).toBeLessThanOrEqual(vp.width);
+      await page.screenshot({ path: `${SHOTS}/${vp.name}-sandbox.png` });
     });
   });
 }

@@ -1,0 +1,22 @@
+.root {
+  width: min(1100px, 100%);
+}
+.count {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.filters {
+  display: grid;
+  gap: 8px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 14px;
+  justify-items: center;
+  --hand-w: 100%;
+}
+.grid > * {
+  max-width: 150px;
+}

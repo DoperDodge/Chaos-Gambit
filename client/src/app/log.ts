@@ -2,7 +2,20 @@
  * Game log (§10.6): merges chess moves and card events into readable lines. Chess moves use a
  * friendly long-algebraic form ("♘ g1→f3", "♙ e5×d6 e.p.") so no SAN disambiguation is needed.
  */
-import { sqName, type GameEvent, type PieceType, type PlayerView, type Side } from '@cg/shared';
+import {
+  PIECE_NAME,
+  RARITY_META,
+  areaSquares,
+  cardDef,
+  fileSquares,
+  rankSquares,
+  sqName,
+  type GameEvent,
+  type Pick,
+  type PieceType,
+  type PlayerView,
+  type Side,
+} from '@cg/shared';
 
 export interface LogEntry {
   id: number;
@@ -38,6 +51,47 @@ export function resultText(r: NonNullable<PlayerView['result']>, names: [string,
   }
 }
 
+const cname = (id: string) => cardDef(id)?.name ?? id;
+
+/** Human description of a card's picks ("on e4–f5", "on the knight at g5"). */
+function describePicks(card: string, picks: Pick[], view: PlayerView): string {
+  const def = cardDef(card);
+  const b = { w: 8, h: 8, cells: new Array<number>(64).fill(0) };
+  const parts: string[] = [];
+  picks.forEach((p, i) => {
+    const spec = def?.targets[i];
+    switch (p.k) {
+      case 'piece': {
+        const pc = view.pieces.find((x) => x.id === p.id);
+        if (pc) parts.push(`${PIECE_NAME[pc.type]} ${sqName(pc.sq)}`);
+        break;
+      }
+      case 'sq':
+        parts.push(sqName(p.sq));
+        break;
+      case 'area': {
+        const sqs = spec && spec.kind === 'area' ? (areaSquares(b, p.sq, spec.w, spec.h) ?? [p.sq]) : [p.sq];
+        parts.push(`${sqName(sqs[0]!)}–${sqName(sqs[sqs.length - 1]!)}`);
+        break;
+      }
+      case 'line': {
+        const sqs = p.axis === 'rank' ? rankSquares(b, p.i) : fileSquares(b, p.i);
+        parts.push(p.axis === 'rank' ? `rank ${p.i + 1}` : `${sqName(sqs[0]!)[0]}-file`);
+        break;
+      }
+      case 'squares':
+        parts.push(p.sqs.map((q) => sqName(q)).join(' '));
+        break;
+      case 'type':
+        parts.push(PIECE_NAME[p.t]);
+        break;
+      default:
+        break;
+    }
+  });
+  return parts.length ? ` on ${parts.join(', ')}` : '';
+}
+
 export function formatEvents(events: GameEvent[], names: [string, string], view: PlayerView): LogEntry[] {
   const out: LogEntry[] = [];
   const w = (board: number) => view.boards[board]?.w ?? 8;
@@ -71,6 +125,107 @@ export function formatEvents(events: GameEvent[], names: [string, string], view:
           out[out.length - 1]!.text = out[out.length - 1]!.text.replace(/\+$/, '') + '#';
         }
         out.push({ id: seq++, side: null, text: resultText(ev.result, names), kind: 'result' });
+        break;
+      case 'CARD_PLAYED':
+        out.push({
+          id: seq++,
+          side: ev.side,
+          text: `${names[ev.side]} played ${cname(ev.card)}${describePicks(ev.card, ev.picks, view)}`,
+          kind: 'card',
+        });
+        break;
+      case 'CARD_SET':
+        out.push({
+          id: seq++,
+          side: ev.side,
+          text: ev.card
+            ? `You set ${cname(ev.card)} face-down${ev.sq !== undefined ? ` on ${sqName(ev.sq)}` : ''}`
+            : `${names[ev.side]} set a card face-down`,
+          kind: 'card',
+        });
+        break;
+      case 'CARD_CANCELLED':
+        out.push({
+          id: seq++,
+          side: ev.bySide,
+          text: `${cname(ev.by)} cancelled ${cname(ev.card)}!`,
+          kind: 'card',
+        });
+        break;
+      case 'TRAP_SPRUNG':
+        out.push({
+          id: seq++,
+          side: ev.side,
+          text: `${names[ev.side]}'s ${cname(ev.card)} sprang${ev.sq !== undefined ? ` on ${sqName(ev.sq)}` : ''}`,
+          kind: 'card',
+        });
+        break;
+      case 'CARD_FIZZLED':
+        out.push({ id: seq++, side: ev.side, text: `${cname(ev.card)} fizzled`, kind: 'card' });
+        break;
+      case 'WHEEL_SPUN':
+        out.push({
+          id: seq++,
+          side: ev.side,
+          text: `${names[ev.side]} spun ${RARITY_META[ev.rarity].shape} ${RARITY_META[ev.rarity].name}${ev.card ? ` — ${cname(ev.card)}` : ''}`,
+          kind: 'card',
+        });
+        break;
+      case 'CARD_DISCARDED':
+        if (ev.reason !== 'swap' && ev.reason !== 'declined' && ev.reason !== 'redraw')
+          out.push({
+            id: seq++,
+            side: ev.side,
+            text: `${names[ev.side]} discarded ${ev.card ? cname(ev.card) : `a ${ev.rarity ?? ''} card`}`,
+            kind: 'card',
+          });
+        break;
+      case 'PIECE_DESTROYED':
+        if (ev.cause !== 'sacrifice')
+          out.push({
+            id: seq++,
+            side: null,
+            text: `${PIECE_NAME[ev.type]} on ${sqName(ev.sq)} destroyed`,
+            kind: 'system',
+          });
+        else
+          out.push({
+            id: seq++,
+            side: ev.color,
+            text: `${PIECE_NAME[ev.type]} on ${sqName(ev.sq)} sacrificed`,
+            kind: 'system',
+          });
+        break;
+      case 'PRIMED':
+        out.push({
+          id: seq++,
+          side: ev.side,
+          text: `${cname(ev.card)} primed (${ev.n} turns)`,
+          kind: 'card',
+        });
+        break;
+      case 'PRIMED_ACTIVATED':
+        out.push({ id: seq++, side: ev.side, text: `${cname(ev.card)} activated`, kind: 'card' });
+        break;
+      case 'PRIMED_EXPIRED':
+        out.push({ id: seq++, side: ev.side, text: `${cname(ev.card)} fizzled unused`, kind: 'card' });
+        break;
+      case 'REALM_ENTERED':
+        out.push({
+          id: seq++,
+          side: ev.caster,
+          text: `${cname(ev.card)}: a realm opens (${ev.turns} turns)`,
+          kind: 'card',
+        });
+        break;
+      case 'REALM_ENDED':
+        out.push({ id: seq++, side: ev.caster, text: `The realm closes (${ev.reason})`, kind: 'system' });
+        break;
+      case 'LAST_CHANCE':
+        out.push({ id: seq++, side: ev.side, text: `${names[ev.side]}: Last Chance!`, kind: 'check' });
+        break;
+      case 'EXTRA_TURN':
+        out.push({ id: seq++, side: ev.side, text: `${names[ev.side]} takes an extra turn`, kind: 'system' });
         break;
       case 'DRAW_OFFERED':
         out.push({ id: seq++, side: ev.side, text: `${names[ev.side]} offers a draw`, kind: 'system' });

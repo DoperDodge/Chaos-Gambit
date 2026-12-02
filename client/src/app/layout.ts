@@ -67,8 +67,9 @@ export function computeLayout(vw: number, vh: number, cards: boolean): GameLayou
     const board = Math.floor(Math.min(vw - 32, vh - 52 - 64 - 64 - tray - 40));
     return { mode: 'tablet', board, railL: 0, railR: 0, side: 0 };
   }
-  // Phone portrait: full-width board (>= 44 px squares at 360 px).
-  const tray = cards ? 112 : 0;
-  const board = Math.floor(Math.min(vw, vh - 44 - 50 - 50 - tray - 12));
+  // Phone portrait: full-width board (>= 44 px squares at 360 px): top bar 52, two 44 px
+  // player bars, a 100 px card tray, small gaps.
+  const tray = cards ? 104 : 0;
+  const board = Math.floor(Math.min(vw, vh - 52 - 44 - 44 - tray - 16));
   return { mode: 'phone', board: Math.max(board, Math.min(vw, 300)), railL: 0, railR: 0, side: 0 };
 }

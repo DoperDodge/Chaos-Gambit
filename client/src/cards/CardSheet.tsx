@@ -1,0 +1,89 @@
+import { activateBlockReason, cardDef, GLOSSARY, playBlockReason, type PlayerView } from '@cg/shared';
+import { Sheet } from '../ui/Sheet';
+import { Card } from './Card';
+import { infoOf } from './info';
+import { currentState, useTargeting } from './targeting';
+import styles from './CardSheet.module.css';
+
+export type SheetTarget =
+  | { kind: 'hand'; iid: number; id: string }
+  | { kind: 'primed'; iid: number; id: string }
+  | { kind: 'set'; id: string; n?: number }
+  | { kind: 'view'; id: string };
+
+/** Full card text + the one action that applies (Play / Set / Activate) + why it's blocked. */
+export function CardSheet({
+  view,
+  target,
+  onClose,
+}: {
+  view: PlayerView | null;
+  target: SheetTarget | null;
+  onClose: () => void;
+}) {
+  const start = useTargeting((s) => s.start);
+  if (!target) return <Sheet open={false} onClose={onClose} children={null} />;
+  const info = infoOf(target.id);
+  const def = cardDef(target.id);
+  let action: { label: string; reason: string | null; run: () => void } | null = null;
+  if (view && def && target.kind === 'hand') {
+    const reason = playBlockReason(currentState(view), view.me, target.iid);
+    action = {
+      label: def.placement === 'set' ? 'Set face-down' : 'Play',
+      reason,
+      run: () => {
+        onClose();
+        start('card', target.iid, def.id, def.targets);
+      },
+    };
+  }
+  if (view && def?.primed && target.kind === 'primed') {
+    const reason = activateBlockReason(currentState(view), view.me, target.iid);
+    action = {
+      label: 'Activate (free)',
+      reason,
+      run: () => {
+        onClose();
+        start('primed', target.iid, def.id, def.primed!.targets);
+      },
+    };
+  }
+  const terms = GLOSSARY.filter((g) =>
+    new RegExp(`\\b${g.term.replace(/[()]/g, '')}`, 'i').test(`${info.text} ${info.long ?? ''}`),
+  ).slice(0, 5);
+  return (
+    <Sheet open onClose={onClose} title={info.name}>
+      <div className={styles.wrap}>
+        <Card info={info} size="full" />
+        <div className={styles.side}>
+          {action && (
+            <div className={styles.actions}>
+              {action.reason && <p className={styles.reason}>{action.reason}</p>}
+              <button className="btn btn-primary" disabled={!!action.reason} onClick={action.run}>
+                {action.label}
+              </button>
+            </div>
+          )}
+          {target.kind === 'set' && (
+            <p className={styles.note}>
+              Face-down
+              {typeof target.n === 'number' && target.n >= 0 ? ` · expires in ${target.n} of your turns` : ''}
+              .
+            </p>
+          )}
+          {!info.implemented && <p className={styles.note}>This card is not implemented yet.</p>}
+          {terms.length > 0 && (
+            <dl className={styles.terms}>
+              {terms.map((g) => (
+                <div key={g.term}>
+                  <dt>{g.term}</dt>
+                  <dd>{g.rule}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+    </Sheet>
+  );
+}

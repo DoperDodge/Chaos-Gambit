@@ -24,6 +24,9 @@ export type SessionKind = 'local' | 'online' | 'sandbox';
 
 export interface SessionStore {
   kind: SessionKind | null;
+  /** Sandbox: previous states for undo, and the last batch of events for replay. */
+  history: GameState[];
+  lastEvents: GameEvent[];
   view: PlayerView | null;
   names: [string, string];
   log: LogEntry[];
@@ -38,6 +41,8 @@ export interface SessionStore {
 
 export const useSession = create<SessionStore>((set, get) => ({
   kind: null,
+  history: [],
+  lastEvents: [],
   view: null,
   names: ['White', 'Black'],
   log: [],
@@ -66,6 +71,7 @@ export const useSession = create<SessionStore>((set, get) => ({
       view,
       log: [...get().log, ...formatEvents(events, get().names, view)],
       error: null,
+      ...(st.kind === 'sandbox' ? { history: [...get().history.slice(-60), s], lastEvents: events } : {}),
     });
     pushUpdate(view, events);
   },
@@ -91,6 +97,27 @@ export function startLocalGame(
   const view = projectFor(state, viewer);
   resetDisplay(view);
   useSession.setState({ kind: 'local', local: state, view, names, log: [], error: null, remoteSend: null });
+}
+
+/** Sandbox: replace the engine state directly (inject cards, undo...). */
+export function setSandboxState(state: GameState, opts: { keepHistory?: boolean } = {}): void {
+  const viewer = (actorOf(state) ?? state.turn.side) as Side;
+  const view = projectFor(state, viewer);
+  resetDisplay(view);
+  useSession.setState((st) => ({
+    kind: 'sandbox',
+    local: state,
+    view,
+    error: null,
+    remoteSend: null,
+    ...(opts.keepHistory ? {} : { history: [...st.history.slice(-60), ...(st.local ? [st.local] : [])] }),
+  }));
+}
+
+export function startSandbox(config: GameConfig, seed = randomSeed()): void {
+  const state = createGame(config, seed);
+  useSession.setState({ kind: 'sandbox', history: [], lastEvents: [], log: [], names: ['White', 'Black'] });
+  setSandboxState(state, { keepHistory: true });
 }
 
 export function endSession(): void {

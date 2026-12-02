@@ -1,7 +1,9 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { type PlayerView, type PromoType, type Side } from '@cg/shared';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PROMPTS, cardDef, type PlayerView, type PromoType, type Side } from '@cg/shared';
 import { Board } from '../board/Board';
 import { useDisplay, skipAnimations } from '../fx/director';
+import '../fx/cardBeats';
+import { BannerLayer } from '../fx/Banner';
 import { useSession } from '../app/game';
 import { useSettings } from '../app/settings';
 import { computeLayout, useViewport } from '../app/layout';
@@ -9,13 +11,25 @@ import { PlayerPanel } from '../game/PlayerPanel';
 import { MoveLog } from '../game/MoveLog';
 import { GameMenu } from '../game/GameMenu';
 import { GameOverOverlay } from '../game/GameOver';
+import { HandArea, OpponentCards } from '../cards/HandArea';
+import { CardSheet, type SheetTarget } from '../cards/CardSheet';
+import { EffectsPanel } from '../cards/EffectsPanel';
+import { TargetBar } from '../cards/TargetBar';
+import { WheelChoice, WheelOverlay, clearSpin } from '../cards/Wheel';
+import { boardDecor, effectChips } from '../cards/overlays';
+import { Sheet } from '../ui/Sheet';
+import {
+  currentState,
+  pickForSquare,
+  pickSquares,
+  targetableSquares,
+  useTargeting,
+} from '../cards/targeting';
 import styles from './Game.module.css';
 
 export interface GameScreenProps {
-  /** Extra controls shown in the menu (e.g. rematch for online). */
   onLeave: () => void;
   onRematch?: () => void;
-  onOfferDraw?: () => void;
   title: string;
   /** Status line under the title (e.g. "Opponent disconnected (87 s)"). */
   status?: ReactNode;
@@ -25,6 +39,74 @@ export interface GameScreenProps {
   footer?: ReactNode;
   /** Extra line in the game-over card (rematch votes). */
   overNote?: ReactNode;
+}
+
+export function kingSquare(view: PlayerView, side: Side | null): number | null {
+  if (side === null) return null;
+  const k = view.pieces.find((p) => p.board === 0 && p.type === 'K' && p.color === side);
+  return k ? k.sq : null;
+}
+
+/** One-line state of the current phase, with its action buttons. */
+function PhaseBar({ view, names }: { view: PlayerView; names: [string, string] }) {
+  const send = useSession((s) => s.send);
+  const me = view.me;
+  const t = view.turn;
+  if (view.result) return null;
+  if (view.realm) {
+    const card = cardDef(view.realm.card);
+    const mine = view.realm.toMove === me;
+    return (
+      <div className={`${styles.phase} ${styles.realm}`} role="status">
+        <span>
+          {card?.icon} <strong>{card?.name}</strong> ·{' '}
+          {mine ? 'your move' : `${names[view.realm.toMove]} to move`} · {view.realm.casterTurnsLeft} turn
+          {view.realm.casterTurnsLeft === 1 ? '' : 's'} left
+        </span>
+      </div>
+    );
+  }
+  if (view.prompt && view.prompt.side !== me)
+    return (
+      <div className={styles.phase} role="status">
+        Waiting for {names[view.prompt.side]} to choose…
+      </div>
+    );
+  if (t.side !== me) {
+    if (view.players[t.side].pendingWheel.length)
+      return (
+        <div className={styles.phase} role="status">
+          {names[t.side]} is deciding on a new card…
+        </div>
+      );
+    return null;
+  }
+  if (t.lastChance)
+    return (
+      <div className={`${styles.phase} ${styles.danger}`} role="alert">
+        <span>
+          <strong>Last Chance</strong> — {t.lastChance.kind === 'mate' ? 'checkmate' : 'stalemate'} unless a
+          card saves you.
+        </span>
+        <button className="btn btn-danger" onClick={() => send({ t: 'END_LAST_CHANCE' })}>
+          Give up
+        </button>
+      </div>
+    );
+  if (t.phase === 'extra')
+    return (
+      <div className={`${styles.phase} ${styles.extra}`} role="status">
+        <span>
+          <strong>Extra move</strong>
+          {t.extra[0]?.noCapture ? ' (no capture)' : ''}
+          {t.extra[0]?.noCheck ? ' (no check)' : ''}
+        </span>
+        <button className="btn" onClick={() => send({ t: 'END_TURN' })}>
+          End turn
+        </button>
+      </div>
+    );
+  return null;
 }
 
 export function GameScreen({
@@ -39,70 +121,157 @@ export function GameScreen({
   const vp = useViewport();
   const session = useSession();
   const display = useDisplay();
+  const tg = useTargeting();
   const autoFlip = useSettings((s) => s.autoFlipLocal);
   const [flipped, setFlipped] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [overlayHidden, setOverlayHidden] = useState(false);
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const [chipHl, setChipHl] = useState<Set<number> | null>(null);
+  const [effectsOpen, setEffectsOpen] = useState(false);
 
   const target = session.view;
   const shown = display.view ?? target;
+
+  // A prompt addressed to me starts the target picker automatically.
+  const promptId = target?.prompt && target.prompt.side === target.me ? target.prompt.id : null;
+  useEffect(() => {
+    if (!target || promptId === null || tg.active) return;
+    const p = target.prompt!;
+    const h = PROMPTS[p.k];
+    if (!h) return;
+    const s = currentState(target);
+    tg.start('prompt', p.id, h.card(s, p.d), h.targets(s, target.me, p.d));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promptId]);
+  // Leaving the main phase (turn passed, realm opened...) cancels card targeting.
+  const phaseKey = target ? `${target.turn.seq}:${target.turn.phase}:${target.v}` : '';
+  useEffect(() => {
+    const a = useTargeting.getState().active;
+    if (!a || !target) return;
+    if (a.kind === 'prompt' ? !target.prompt : target.turn.phase !== 'main' || target.turn.side !== target.me)
+      useTargeting.getState().cancel();
+  }, [phaseKey, target]);
+
   const cards = !!target?.config.cards;
   const layout = computeLayout(vp.w, vp.h, cards);
-
   const me: Side = target?.me ?? 0;
-  const baseOrientation: Side = session.kind === 'local' ? (autoFlip ? (shown?.me ?? 0) : 0) : me;
+  const baseOrientation: Side = session.kind !== 'online' ? (autoFlip ? (shown?.me ?? 0) : 0) : me;
   const orientation: Side = (flipped ? (baseOrientation === 0 ? 1 : 0) : baseOrientation) as Side;
   const bottom = orientation;
   const top: Side = bottom === 0 ? 1 : 0;
 
-  // Input follows the authoritative view, but only once the animation queue is idle.
-  const interactive = !!target && !display.busy && !target.result;
+  const boardIdx = shown?.realm ? shown.realm.board : 0;
+  const a = tg.active;
+  const interactive = !!target && !display.busy && !target.result && !a;
   const legal = useMemo(
-    () => (interactive && target ? target.legal.filter((m) => m.board === 0) : []),
-    [interactive, target],
+    () => (interactive && target ? target.legal.filter((m) => m.board === boardIdx) : []),
+    [interactive, target, boardIdx],
   );
 
   const onMove = useCallback(
     (from: number, to: number, promo?: PromoType) => {
-      session.send({ t: 'MOVE', from, to, ...(promo ? { promo } : {}) });
+      if (target?.realm) session.send({ t: 'REALM_MOVE', from, to });
+      else session.send({ t: 'MOVE', from, to, ...(promo ? { promo } : {}) });
     },
-    [session],
+    [session, target?.realm],
   );
+
+  const targetable = useMemo(
+    () => (a && target && boardIdx === 0 ? targetableSquares(target, a) : null),
+    [a, target, boardIdx],
+  );
+  const picked = useMemo(() => {
+    if (!a || !target) return undefined;
+    const s = currentState(target);
+    const out = new Set<number>(a.partial);
+    a.picks.forEach((p, i) => pickSquares(s, a.specs[i], p).forEach((q) => q >= 0 && out.add(q)));
+    return out;
+  }, [a, target]);
+  const preview = useMemo(() => {
+    if (!a || !target || tg.hover === null) return undefined;
+    const p = pickForSquare(target, a, tg.hover);
+    if (!p) return undefined;
+    return new Set(pickSquares(currentState(target), a.specs[a.picks.length], p));
+  }, [a, target, tg.hover]);
 
   if (!shown || !target) return <div className={styles.loading}>Loading game…</div>;
 
-  const pieces = shown.pieces.filter((p) => p.board === 0);
-  const checkSq = kingSquare(shown, shown.turn.inCheck);
-  const lastMove = shown.turn.lastMove && shown.turn.lastMove.board === 0 ? shown.turn.lastMove : null;
+  const bw = shown.boards[boardIdx]?.w ?? 8;
+  const bh = shown.boards[boardIdx]?.h ?? 8;
+  const pieces = shown.pieces.filter((p) => p.board === boardIdx);
+  const decor = boardDecor(shown, boardIdx, chipHl);
+  const checkSq = boardIdx === 0 ? kingSquare(shown, shown.turn.inCheck) : null;
+  const lastMove = shown.turn.lastMove && shown.turn.lastMove.board === boardIdx ? shown.turn.lastMove : null;
   const names = session.names;
+  const boardSize =
+    boardIdx === 0
+      ? layout.board
+      : Math.min(layout.board, Math.round((layout.board / 8) * Math.max(bw, bh) * 1.0));
+  const fogged = shown.fog && boardIdx === 0 ? fogSet(shown.fog, bw * bh) : null;
+
+  const skip = () => {
+    if (display.busy) {
+      skipAnimations();
+      clearSpin();
+    }
+  };
 
   const board = (
-    <div className={styles.boardWrap} onPointerDownCapture={() => display.busy && skipAnimations()}>
+    <div className={styles.boardWrap} onPointerDownCapture={skip}>
+      {shown.realm && <div className={styles.realmTitle}>{cardDef(shown.realm.card)?.name ?? 'Realm'}</div>}
       <Board
-        w={shown.boards[0]!.w}
-        h={shown.boards[0]!.h}
+        w={bw}
+        h={bh}
         pieces={pieces}
         orientation={orientation}
         legal={legal}
         lastMove={lastMove}
         checkSq={checkSq}
         onMove={onMove}
+        targetable={targetable}
+        onTarget={(sq) => tg.tapSquare(sq)}
+        onHover={a ? (sq) => tg.setHover(sq) : undefined}
+        {...(picked ? { picked } : {})}
+        {...(preview ? { preview } : {})}
+        marks={decor.marks}
+        badges={decor.badges}
         dying={display.dying}
         snap={display.snap}
-        size={layout.board}
-        label={`Chess board, ${names[0]} (white) vs ${names[1]} (black)`}
+        fogged={fogged}
+        size={boardSize}
+        className={shown.realm ? styles.realmBoard : undefined}
+        label={
+          shown.realm
+            ? `Realm board, ${cardDef(shown.realm.card)?.name}`
+            : `Chess board, ${names[0]} (white) vs ${names[1]} (black)`
+        }
       />
     </div>
   );
 
+  const compactPanels = layout.mode !== 'wide';
+  const oppCards = cards ? <OpponentCards view={shown} onOpen={setSheet} /> : null;
+  const chipCount = cards ? effectChips(shown).length : 0;
+  const effectsButton =
+    cards && layout.mode === 'phone' ? (
+      <button
+        className={`btn btn-ghost ${styles.fxBtn}`}
+        onClick={() => setEffectsOpen(true)}
+        aria-label={`${chipCount} active effects`}
+      >
+        ✦ {chipCount}
+      </button>
+    ) : null;
   const topPanel = (
     <PlayerPanel
       view={shown}
       side={top}
       name={names[top]}
-      compact={layout.mode !== 'wide'}
+      compact={compactPanels}
       right={panelRight?.(top)}
+      extra={top !== shown.me || session.kind === 'local' ? (top === shown.me ? null : oppCards) : null}
     />
   );
   const bottomPanel = (
@@ -110,13 +279,42 @@ export function GameScreen({
       view={shown}
       side={bottom}
       name={names[bottom]}
-      compact={layout.mode !== 'wide'}
-      right={panelRight?.(bottom)}
+      compact={compactPanels}
+      right={
+        <>
+          {effectsButton}
+          {panelRight?.(bottom)}
+        </>
+      }
+      extra={bottom !== shown.me ? oppCards : null}
     />
   );
+  const handInteractive =
+    !display.busy && !target.result && target.turn.side === target.me && target.turn.phase === 'main' && !a;
+  const hand = cards ? (
+    <HandArea
+      view={target}
+      compact={layout.mode !== 'wide'}
+      onOpen={setSheet}
+      interactive={handInteractive}
+      onRedraw={() => session.send({ t: 'REDRAW' })}
+    />
+  ) : null;
+  const effects = cards ? (
+    <EffectsPanel
+      view={shown}
+      names={names}
+      compact={layout.mode !== 'wide'}
+      onHighlight={(sqs) => setChipHl(sqs ? new Set(sqs) : null)}
+    />
+  ) : null;
+  const phaseBar = <PhaseBar view={target} names={names} />;
+  const targetBar = a ? <TargetBar view={target} /> : null;
   const turnText = target.result
     ? 'Game over'
-    : `${names[target.turn.side]} to move${target.turn.inCheck !== null ? ' — check!' : ''}`;
+    : target.realm
+      ? `Realm — ${names[target.realm.toMove]} to move`
+      : `${names[target.turn.side]} to move${target.turn.inCheck !== null ? ' — check!' : ''}`;
 
   const menuButton = (
     <button className="btn btn-ghost btn-icon" aria-label="Game menu" onClick={() => setMenuOpen(true)}>
@@ -125,7 +323,6 @@ export function GameScreen({
       </svg>
     </button>
   );
-
   const topBar = (
     <header className={styles.topbar}>
       {menuButton}
@@ -163,11 +360,12 @@ export function GameScreen({
           <MoveLog entries={session.log} names={names} />
         </aside>
         <main className={styles.center}>{board}</main>
-        <aside className={styles.rail}>
+        <aside className={`${styles.rail} scroll-y`}>
           {bottomPanel}
-          <div className={styles.placeholder}>
-            {cards ? 'Your cards appear here.' : 'Pure chess: no cards in this game.'}
-          </div>
+          {phaseBar}
+          {targetBar}
+          {hand ?? <div className={styles.placeholder}>Pure chess: no cards in this game.</div>}
+          {effects}
           {footer}
         </aside>
       </div>
@@ -176,7 +374,7 @@ export function GameScreen({
     body = (
       <div className={styles.landscape}>
         <main className={styles.center}>{board}</main>
-        <aside className={styles.side}>
+        <aside className={`${styles.side} scroll-y`}>
           <div className={styles.sideTop}>
             {menuButton}
             <div className={styles.titleBox}>
@@ -185,20 +383,36 @@ export function GameScreen({
             </div>
           </div>
           {topPanel}
-          <div className={styles.flex} />
+          {phaseBar}
+          {targetBar}
+          {hand}
+          {effects}
           {footer}
           {bottomPanel}
         </aside>
       </div>
     );
-  } else {
+  } else if (layout.mode === 'tablet') {
     body = (
-      <div className={layout.mode === 'tablet' ? styles.tablet : styles.phone}>
+      <div className={styles.tablet}>
         {topPanel}
         <main className={styles.center}>{board}</main>
         {bottomPanel}
-        {cards && <div className={styles.tray}>Your cards appear here.</div>}
+        {phaseBar}
+        {targetBar ?? hand}
+        {!targetBar && effects}
         {footer}
+      </div>
+    );
+  } else {
+    body = (
+      <div className={styles.phone}>
+        {topPanel}
+        <main className={styles.center}>{board}</main>
+        {bottomPanel}
+        <div className={styles.tray}>{targetBar ?? hand}</div>
+        {footer}
+        <div className={styles.floatPhase}>{!targetBar && phaseBar}</div>
       </div>
     );
   }
@@ -218,16 +432,35 @@ export function GameScreen({
         onShowLog={layout.mode === 'wide' ? undefined : () => setLogOpen(true)}
         onLeave={onLeave}
       />
+      <CardSheet view={target} target={sheet} onClose={() => setSheet(null)} />
+      <Sheet open={effectsOpen} onClose={() => setEffectsOpen(false)} title="Active effects">
+        <EffectsPanel
+          view={shown}
+          names={names}
+          onHighlight={(sqs) => {
+            setChipHl(sqs ? new Set(sqs) : null);
+            if (sqs) setEffectsOpen(false);
+          }}
+        />
+      </Sheet>
+      <WheelOverlay />
+      {!display.busy && <WheelChoice view={target} />}
+      <BannerLayer />
       {logOpen && (
-        <LogSheet onClose={() => setLogOpen(false)}>
-          <MoveLog entries={session.log} names={names} />
-        </LogSheet>
+        <div className={styles.logSheet} onClick={() => setLogOpen(false)}>
+          <div className={styles.logSheetBody} onClick={(e) => e.stopPropagation()}>
+            <MoveLog entries={session.log} names={names} />
+            <button className="btn" onClick={() => setLogOpen(false)}>
+              Close
+            </button>
+          </div>
+        </div>
       )}
       {target.result && !display.busy && !overlayHidden && (
         <GameOverOverlay
           view={target}
           names={names}
-          onRematch={onRematch}
+          {...(onRematch ? { onRematch } : {})}
           onLeave={onLeave}
           onHide={() => setOverlayHidden(true)}
           neutral={session.kind !== 'online'}
@@ -257,21 +490,9 @@ export function GameScreen({
   );
 }
 
-function LogSheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  return (
-    <div className={styles.logSheet} onClick={onClose}>
-      <div className={styles.logSheetBody} onClick={(e) => e.stopPropagation()}>
-        {children}
-        <button className="btn" onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function kingSquare(view: PlayerView, side: Side | null): number | null {
-  if (side === null) return null;
-  const k = view.pieces.find((p) => p.board === 0 && p.type === 'K' && p.color === side);
-  return k ? k.sq : null;
+function fogSet(visible: number[], n: number): Set<number> {
+  const vis = new Set(visible);
+  const out = new Set<number>();
+  for (let i = 0; i < n; i++) if (!vis.has(i)) out.add(i);
+  return out;
 }

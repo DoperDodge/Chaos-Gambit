@@ -29,11 +29,36 @@ export function PlayerPanel({ view, side, name, compact, extra, right }: PlayerP
   const toMove = !view.result && (view.realm ? view.realm.toMove === side : view.turn.side === side);
   const inCheck = view.turn.inCheck === side;
   const sorted = [...taken].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
-  return (
+  const captured = (
     <div
-      className={`${styles.panel} ${compact ? styles.compact : ''} ${toMove ? styles.toMove : ''}`}
-      aria-label={`${name}${toMove ? ', to move' : ''}${inCheck ? ', in check' : ''}`}
+      className={styles.captured}
+      aria-label={`Captured: ${sorted.map((c) => c.type).join(' ') || 'nothing'}`}
     >
+      {sorted.map((c, i) => (
+        <span key={`${c.id}-${i}`} className={styles.cap}>
+          <PieceSvg type={c.type} tone={c.color} set={pieceSet} />
+        </span>
+      ))}
+      {diff > 0 && <span className={styles.diff}>+{diff}</span>}
+    </div>
+  );
+  const label = `${name}${toMove ? ', to move' : ''}${inCheck ? ', in check' : ''}`;
+  if (compact)
+    return (
+      <div className={`${styles.panel} ${styles.compact} ${toMove ? styles.toMove : ''}`} aria-label={label}>
+        <div className={styles.row}>
+          <span className={`${styles.dot} ${side === 0 ? styles.white : styles.black}`} aria-hidden="true" />
+          <span className={styles.name}>{name}</span>
+          {inCheck && <span className={styles.check}>check</span>}
+          {captured}
+          <span className={styles.spacer} />
+          {extra}
+          {right}
+        </div>
+      </div>
+    );
+  return (
+    <div className={`${styles.panel} ${toMove ? styles.toMove : ''}`} aria-label={label}>
       <div className={styles.row}>
         <span className={`${styles.dot} ${side === 0 ? styles.white : styles.black}`} aria-hidden="true" />
         <span className={styles.name}>{name}</span>
@@ -43,17 +68,7 @@ export function PlayerPanel({ view, side, name, compact, extra, right }: PlayerP
         {right}
       </div>
       <div className={styles.row}>
-        <div
-          className={styles.captured}
-          aria-label={`Captured: ${sorted.map((c) => c.type).join(' ') || 'nothing'}`}
-        >
-          {sorted.map((c, i) => (
-            <span key={`${c.id}-${i}`} className={styles.cap}>
-              <PieceSvg type={c.type} tone={c.color} set={pieceSet} />
-            </span>
-          ))}
-          {diff > 0 && <span className={styles.diff}>+{diff}</span>}
-        </div>
+        {captured}
         <span className={styles.spacer} />
         {extra}
       </div>

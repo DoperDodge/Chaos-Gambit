@@ -19,6 +19,8 @@ import {
   useOnline,
 } from '../net/online';
 import { PublicLobbies } from '../screens/PublicLobbies';
+import { SandboxScreen } from '../screens/Sandbox';
+import { CodexScreen } from '../screens/Codex';
 
 export function App() {
   const route = useRouter((s) => s.route);
@@ -76,10 +78,10 @@ export function App() {
       screen = <CreditsScreen />;
       break;
     case 'codex':
-      screen = <Placeholder title="Codex" body="All 250 cards will be browsable here." />;
+      screen = <CodexScreen />;
       break;
     case 'sandbox':
-      screen = <Placeholder title="Sandbox" body="Developer sandbox arrives with the card framework." />;
+      screen = <SandboxScreen />;
       break;
     case 'howto':
       screen = <Placeholder title="How to play" body="Coming soon." />;

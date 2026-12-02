@@ -1,0 +1,29 @@
+.badges {
+  position: absolute;
+  left: 2%;
+  top: 2%;
+  display: flex;
+  gap: 1px;
+  z-index: 3;
+  pointer-events: none;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 2px;
+  border-radius: 5px;
+  font-size: max(8px, calc(var(--cell) * 0.17));
+  line-height: 1.15;
+  background: rgba(12, 9, 20, 0.78);
+}
+.badge b {
+  font-size: 0.85em;
+  color: #fff;
+}
+.neg {
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.75);
+}
+.pos {
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.75);
+}

@@ -12,9 +12,15 @@
   min-width: 0;
 }
 .compact {
-  padding: 6px 10px;
-  gap: 2px;
+  padding: 0 10px;
+  min-height: 44px;
+  justify-content: center;
+  gap: 0;
   border-radius: var(--r-md);
+}
+.compact .captured {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 .toMove {
   border-color: rgba(167, 139, 250, 0.6);

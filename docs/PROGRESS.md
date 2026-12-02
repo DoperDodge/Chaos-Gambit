@@ -50,3 +50,20 @@
   reload-resume — passing against `npm run dev` _and_ against the production Docker image.
 - Dockerfile + `railway.json` + README deploy steps. **Not deployed:** needs Ulo's Railway
   account (one-click "Deploy from GitHub repo"; see README). Real-device pass pending (§12).
+
+## M4 — Card framework + vertical slice
+
+- Engine: card schema + catalog merged with a 250-card text table generated from Plan.md
+  (distributions verified), effect ops, statuses with the born-skip duration rule, effects
+  registry, play pipeline (costs, sets, Counter window, Bait & Switch, own-king post-guard with
+  re-resolve/fizzle), traps, primed cards, prompts, wheel (wedges, pity, modifiers, Swap/Decline,
+  Redraw), realms (borrowed pieces, return map, neutral AI), Last Chance rescue, Fog/reveal
+  visibility, `viewToState` for client-side targeting.
+- Cards: anchors Counter, Graveyard, Hercules, Ambush (16 edge-case tests) + Buckler, Quick Step,
+  Snare, Mud Patch, Shove, Blood for Cards, Wildfire, Time Stop (+ Poison Touch, Execution, Seal
+  of Silence early, for Counter-ladder tests). 19 breadth/pipeline/wheel tests.
+- UI: procedural cards, hand strip/rail, card sheet with reasons + glossary, generic target
+  picker (areas with live preview, multi-step, optional, auto-skip), wheel overlay + Swap/Decline,
+  effects chips, zone/trap/status overlays, realm board, phase bars, Codex (250), Sandbox.
+- Verified: 500-game card-aware bot fuzz with invariant + redaction checks after every action
+  (0 violations); two-device online card game e2e; viewport matrix incl. Sandbox screenshots.

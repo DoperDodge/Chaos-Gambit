@@ -1,0 +1,68 @@
+.wrap {
+  display: grid;
+  gap: 8px;
+  /* three cards always fit the rail */
+  --hand-w: min(118px, calc((100% - 16px) / 3));
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.compact .row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 4px 4px 4px;
+  scrollbar-width: none;
+  align-items: center;
+}
+.sep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--line-2);
+  margin: 0 2px;
+  flex: none;
+}
+.empty {
+  color: var(--text-3);
+  font-size: 13px;
+  padding: 8px 4px;
+}
+.slot {
+  aspect-ratio: 5 / 7;
+  border-radius: 10px;
+  border: 1.5px dashed var(--line-2);
+  flex: none;
+}
+.slot.hand {
+  width: var(--hand-w, 118px);
+}
+.slot.mini {
+  width: 64px;
+}
+.redraw {
+  min-height: 40px;
+  font-size: 13px;
+}
+.opp {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.opp > * {
+  width: 34px !important;
+  border-radius: 5px !important;
+}
+.token {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  aspect-ratio: 5 / 7;
+  border-radius: 5px;
+  background: linear-gradient(160deg, #3b2f6b, #1a1530);
+  box-shadow: 0 0 0 1.5px #8b5cf6;
+  color: #c4b5fd;
+  font-size: 14px;
+}

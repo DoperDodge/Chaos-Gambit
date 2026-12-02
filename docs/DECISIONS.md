@@ -143,3 +143,35 @@ scripts` before installing. Verified by building the image and running the two-d
   little and give online play some table talk without moderation concerns.
 - **Draw offers** lapse when the recipient completes a turn without answering.
 - **Name sanitising:** 1–20 chars, no `<`, `>` or control characters (server-side zod).
+
+## Cards (M4)
+
+- **canPlay returns `true | reason`** (not `false | true`) so a greyed-out card can say why.
+- **"Free" cards** (Sidestep, Blink...) don't count toward the per-turn card play (Appendix A).
+- **Own-king post-guard (§4.4)** rejects a card that *puts* its player's king into check
+  (deterministic) or re-resolves it up to 25 times then fizzles (random). If the king was already
+  in check, a card is allowed — the player still has to escape with their move.
+- **Last Chance (§4.3):** an attempt rescues if afterwards the player has ≥1 legal move (a
+  `consumesMove` card must leave the king out of check). The search skips the opponent's
+  Counters (no hidden info) and realm cards (outcome unknowable); 200 sequences per card, 600
+  total. Last Chance lasts until the player gives up (END_LAST_CHANCE) or runs out of options.
+- **Primed window:** activation is possible from the turn after priming, for 2 own turns.
+- **Traps trigger only on chess moves** (incl. extra moves), never on card displacement (pushes,
+  teleports, swaps); card displacement also never triggers zone landing effects. Traps don't
+  expire unless the card says so; Counters expire after 10 own turns.
+- **Attached traps** are lost if their piece is destroyed rather than captured.
+- **Shield** blocks card destruction (instant effects, traps, hazards, fire); it does not block
+  occupancy kills, Doomed, Fuse explosions or sacrifices (§8.4).
+- **Counter "targets your pieces"** = any piece pick controlled by the counter owner, and every
+  Attack card. Bait & Switch is checked on the player's side when an enemy Counter matches.
+- **Hidden info in events:** wheel results show only the rarity to the opponent; card gains show
+  rarity; discards are private (rarity only) unless an effect reveals them.
+- **Realms:** statuses are suspended inside (standard movement); realm moves don't touch the main
+  game's ply / no-progress / repetition counters; deaths are recorded with fate `realm`; the
+  caster's own-king guard is deferred until the realm closes; a realm whose caster can't move
+  ends at once; if the opponent can't move inside, the caster moves again.
+- **Hercules** reverting on its far rank promotes to a Queen automatically.
+- **Effect icons/names** for chips come from the effect-kind registry; status badges show at most
+  three icons per piece (all are listed in the Effects panel).
+- **Phones** show effects behind a "✦ N" button (sheet) to keep the full-width board; tablets and
+  desktops show chips inline.

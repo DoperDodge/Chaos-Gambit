@@ -18,6 +18,7 @@ export * from './engine/actions.js';
 export * from './engine/replay.js';
 export * from './engine/project.js';
 export * from './engine/invariants.js';
+export * from './engine/view-state.js';
 export * from './cards/modes.js';
 export * from './protocol/messages.js';
 export * from './engine/kinds.js';
