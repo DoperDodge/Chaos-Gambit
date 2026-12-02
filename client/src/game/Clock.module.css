@@ -1,0 +1,30 @@
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 15px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  font-variant-numeric: tabular-nums;
+}
+.clock small {
+  font-family: var(--font);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+.low {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.6);
+  animation: blink 1s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    background: rgba(248, 113, 113, 0.18);
+  }
+}

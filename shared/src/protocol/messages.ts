@@ -54,6 +54,12 @@ export const ActionSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('DECLINE_DRAW') }),
 ]);
 
+/** Actions a client may send (system actions like TIMEOUT/FORFEIT are server-only). */
+export type PlayerAction = z.infer<typeof ActionSchema>;
+export function isPlayerAction(a: Action): a is PlayerAction {
+  return a.t !== 'TIMEOUT' && a.t !== 'FORFEIT';
+}
+
 // Compile-time guarantee that everything the schema accepts is an engine Action.
 type _ActionCheck = z.infer<typeof ActionSchema> extends Action ? true : never;
 const _actionCheck: _ActionCheck = true;

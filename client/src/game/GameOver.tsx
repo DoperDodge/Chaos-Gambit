@@ -11,6 +11,7 @@ export function GameOverOverlay(props: {
   onHide: () => void;
   /** Pass & play: nobody is "you", so name the winner instead of Victory/Defeat. */
   neutral?: boolean;
+  note?: React.ReactNode;
 }) {
   const r = props.view.result!;
   const won = props.neutral ? true : r.winner === props.view.me;
@@ -26,6 +27,7 @@ export function GameOverOverlay(props: {
       >
         <div className={styles.headline}>{headline}</div>
         <div className={styles.reason}>{resultText(r, props.names)}</div>
+        {props.note && <div className={styles.note}>{props.note}</div>}
         <div className={styles.actions}>
           {props.onRematch && (
             <button className="btn btn-primary" onClick={props.onRematch}>

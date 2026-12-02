@@ -1,0 +1,46 @@
+.wait {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  color: var(--text-2);
+}
+.emotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+}
+.emote {
+  min-width: var(--tap);
+  padding: 0 8px;
+  font-size: 18px;
+}
+.bubble {
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: var(--panel-3);
+  border: 1px solid var(--line-2);
+  animation: pop 2.6s ease-out forwards;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  10% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

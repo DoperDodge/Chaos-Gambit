@@ -19,9 +19,23 @@ export interface GameScreenProps {
   title: string;
   /** Status line under the title (e.g. "Opponent disconnected (87 s)"). */
   status?: ReactNode;
+  /** Extra content on a player's panel (clock, emote bubble). */
+  panelRight?: (side: Side) => ReactNode;
+  /** Extra content under the board area (emote bar). */
+  footer?: ReactNode;
+  /** Extra line in the game-over card (rematch votes). */
+  overNote?: ReactNode;
 }
 
-export function GameScreen({ onLeave, onRematch, title, status }: GameScreenProps) {
+export function GameScreen({
+  onLeave,
+  onRematch,
+  title,
+  status,
+  panelRight,
+  footer,
+  overNote,
+}: GameScreenProps) {
   const vp = useViewport();
   const session = useSession();
   const display = useDisplay();
@@ -82,9 +96,23 @@ export function GameScreen({ onLeave, onRematch, title, status }: GameScreenProp
     </div>
   );
 
-  const topPanel = <PlayerPanel view={shown} side={top} name={names[top]} compact={layout.mode !== 'wide'} />;
+  const topPanel = (
+    <PlayerPanel
+      view={shown}
+      side={top}
+      name={names[top]}
+      compact={layout.mode !== 'wide'}
+      right={panelRight?.(top)}
+    />
+  );
   const bottomPanel = (
-    <PlayerPanel view={shown} side={bottom} name={names[bottom]} compact={layout.mode !== 'wide'} />
+    <PlayerPanel
+      view={shown}
+      side={bottom}
+      name={names[bottom]}
+      compact={layout.mode !== 'wide'}
+      right={panelRight?.(bottom)}
+    />
   );
   const turnText = target.result
     ? 'Game over'
@@ -140,6 +168,7 @@ export function GameScreen({ onLeave, onRematch, title, status }: GameScreenProp
           <div className={styles.placeholder}>
             {cards ? 'Your cards appear here.' : 'Pure chess: no cards in this game.'}
           </div>
+          {footer}
         </aside>
       </div>
     );
@@ -157,6 +186,7 @@ export function GameScreen({ onLeave, onRematch, title, status }: GameScreenProp
           </div>
           {topPanel}
           <div className={styles.flex} />
+          {footer}
           {bottomPanel}
         </aside>
       </div>
@@ -168,6 +198,7 @@ export function GameScreen({ onLeave, onRematch, title, status }: GameScreenProp
         <main className={styles.center}>{board}</main>
         {bottomPanel}
         {cards && <div className={styles.tray}>Your cards appear here.</div>}
+        {footer}
       </div>
     );
   }
@@ -200,6 +231,7 @@ export function GameScreen({ onLeave, onRematch, title, status }: GameScreenProp
           onLeave={onLeave}
           onHide={() => setOverlayHidden(true)}
           neutral={session.kind !== 'online'}
+          note={overNote}
         />
       )}
       {target.drawOffer !== null &&

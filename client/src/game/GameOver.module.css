@@ -47,3 +47,9 @@
   gap: 10px;
   justify-content: center;
 }
+
+.note {
+  margin: -12px 0 18px;
+  font-size: 14px;
+  color: var(--accent-2);
+}

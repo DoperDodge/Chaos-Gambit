@@ -119,3 +119,27 @@ fills all slots, one-tier-up Counter ladder, 8 classes, public wheel rarity, Las
   landscape, width ≥ 900 px and aspect ≥ 1.15; tablet = portrait ≥ 600 px; else phone.
 - **Zoom:** the viewport meta allows pinch-zoom (accessibility); double-tap zoom and the iOS
   rubber band are suppressed with `touch-action: manipulation` / `overscroll-behavior: none`.
+
+## Multiplayer & deployment (M3)
+
+- **Dockerfile deviation from the §3 sketch:** npm 10 still resolves devDependency metadata
+  when installing without a lockfile, so the runtime stage's `npm install --omit=dev` tried to
+  fetch the unpublished `@cg/shared`. The run stage now runs `npm pkg delete devDependencies
+scripts` before installing. Verified by building the image and running the two-device
+  Playwright game against the container. (This sandbox's egress re-signs TLS, so the local
+  verification build added the sandbox CA through a separate build context; that variant is not
+  committed and is not needed on Railway.)
+- **Not deployed from here.** Deploying needs Ulo's Railway account; the README has the steps.
+- **Clocks.** The per-move clock covers a whole turn (card plays don't reset it) and restarts when
+  the decision changes (new turn, realm move, prompt). +3.5 s grace when the wheel spun this
+  turn. Swap/Decline is capped at 20 s (+3.5 s animation) only when a move timer is set; Last
+  Chance gets max(60 s, timer) even with the timer off; card prompts (e.g. Switcheroo) are
+  always capped at 30 s because they block the other player. Expiry: move/realm → loss on time;
+  wheel → Decline; Last Chance → give up; prompt → default response.
+- **Rematch** needs both players' votes and swaps colours.
+- **Leaving a lobby mid-game resigns.** A lobby with no connected players is GC'd 15 min later;
+  offline sessions not in a lobby after an hour.
+- **Emotes** (8 fixed, no free text) are included: the plan lists them as a stretch, they cost
+  little and give online play some table talk without moderation concerns.
+- **Draw offers** lapse when the recipient completes a turn without answering.
+- **Name sanitising:** 1–20 chars, no `<`, `>` or control characters (server-side zod).

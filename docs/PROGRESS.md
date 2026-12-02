@@ -34,3 +34,19 @@
 - Playwright: 8-viewport matrix (§10.1) plays a real game on each size and asserts board fits,
   squares ≥ 44 px, no document scroll; screenshots reviewed. Found + fixed a director race that
   left the board non-interactive after captures.
+
+## M3 — Lobby, multiplayer, Railway prep
+
+- zod protocol v1 (`shared/src/protocol/messages.ts`), transport-agnostic `Hub` (sessions,
+  lobbies, rooms), authoritative `GameRoom` (per-seat projection + redacted events, version
+  check, clocks, 120 s disconnect forfeit, rematch with colour swap), `ws.ts` (16 KB cap,
+  20 msg/s token bucket, ws ping heartbeat), `/health` with stats.
+- Client: socket with resume token, backoff reconnect, reconnect on visibilitychange/online/
+  pageshow; Lobby screen (code, share link, host settings, ready/start, public list); online
+  game with clocks, presence countdown, rematch votes and a small emote set.
+- Tests: 9 hub tests with fake time (forfeit, clocks, GC, host rules) + 9 WebSocket integration
+  tests (scripted game, out-of-turn/stale, bad messages, oversized payload, rate limit,
+  reconnect, rematch, public list); Playwright two-device (iPad + phone) online game incl.
+  reload-resume — passing against `npm run dev` _and_ against the production Docker image.
+- Dockerfile + `railway.json` + README deploy steps. **Not deployed:** needs Ulo's Railway
+  account (one-click "Deploy from GitHub repo"; see README). Real-device pass pending (§12).
