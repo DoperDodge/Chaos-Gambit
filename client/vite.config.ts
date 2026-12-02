@@ -14,6 +14,10 @@ export default defineConfig({
     },
   },
   preview: { port: 4173 },
+  // Pre-bundle up front so the first page load never races a dependency re-optimization.
+  optimizeDeps: {
+    include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'zustand', 'framer-motion'],
+  },
   build: {
     target: 'es2020',
     sourcemap: true,

@@ -1,0 +1,144 @@
+/* Design tokens. Every colour, radius and timing lives here as a CSS variable. */
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #120f1d;
+  --bg-2: #181428;
+  --panel: #1e1932;
+  --panel-2: #262040;
+  --panel-3: #2f2850;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+
+  /* text */
+  --text: #eeeaff;
+  --text-2: #b4acd6;
+  --text-3: #8179a6;
+  --on-accent: #ffffff;
+
+  /* accents */
+  --accent: #8b5cf6;
+  --accent-2: #a78bfa;
+  --accent-soft: rgba(139, 92, 246, 0.22);
+  --good: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --white-side: #f4f1ff;
+  --black-side: #3b3260;
+
+  /* rarity (§10.5) — always paired with a shape icon, never colour alone */
+  --r-common: #9aa3af;
+  --r-rare: #3b82f6;
+  --r-epic: #a855f7;
+  --r-legendary: #f59e0b;
+
+  /* class colours */
+  --c-stage: #22c55e;
+  --c-trap: #ef4444;
+  --c-attack: #f97316;
+  --c-effect: #38bdf8;
+  --c-counter: #94a3b8;
+  --c-ritual: #e11d48;
+  --c-realm: #8b5cf6;
+  --c-chaos: #eab308;
+
+  /* board highlights */
+  --hl-last: rgba(255, 213, 79, 0.42);
+  --hl-select: rgba(139, 92, 246, 0.55);
+  --hl-dot: rgba(20, 14, 40, 0.34);
+  --hl-ring: rgba(20, 14, 40, 0.38);
+  --hl-check: rgba(239, 68, 68, 0.85);
+  --hl-target: rgba(56, 189, 248, 0.45);
+  --hl-cursor: #fde047;
+
+  /* shape */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --shadow-1: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 10px 40px rgba(0, 0, 0, 0.5);
+
+  /* motion (scaled by the animation-speed setting through --speed) */
+  --speed: 1;
+  --t-fast: calc(140ms * var(--speed));
+  --t-move: calc(230ms * var(--speed));
+  --t-slow: calc(420ms * var(--speed));
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* layout */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --tap: 44px;
+
+  --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+:root[data-speed='fast'] {
+  --speed: 0.5;
+}
+:root[data-speed='reduced'] {
+  --speed: 0.01;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --speed: 0.01;
+  }
+}
+
+:root[data-large-tap='true'] {
+  --tap: 56px;
+}
+
+/* Colourblind mode: shift rarity/class hues apart and boost highlight contrast. */
+:root[data-colorblind='true'] {
+  --r-rare: #0ea5e9;
+  --r-epic: #d946ef;
+  --r-legendary: #facc15;
+  --hl-last: rgba(14, 165, 233, 0.45);
+  --hl-check: rgba(250, 204, 21, 0.9);
+  --good: #38bdf8;
+  --bad: #fb923c;
+}
+
+/* Board themes */
+[data-board-theme='arcane'] {
+  --sq-light: #d8d2f0;
+  --sq-dark: #7a6db5;
+  --sq-coord-light: #7a6db5;
+  --sq-coord-dark: #e7e2fa;
+  --board-frame: #2b2447;
+}
+[data-board-theme='classic'] {
+  --sq-light: #ebecd0;
+  --sq-dark: #779556;
+  --sq-coord-light: #779556;
+  --sq-coord-dark: #ebecd0;
+  --board-frame: #302e2b;
+}
+[data-board-theme='walnut'] {
+  --sq-light: #f0d9b5;
+  --sq-dark: #b58863;
+  --sq-coord-light: #b58863;
+  --sq-coord-dark: #f0d9b5;
+  --board-frame: #3a2a1d;
+}
+[data-board-theme='slate'] {
+  --sq-light: #d4dbe3;
+  --sq-dark: #5f7287;
+  --sq-coord-light: #5f7287;
+  --sq-coord-dark: #e2e8ef;
+  --board-frame: #222a33;
+}
+[data-board-theme='ember'] {
+  --sq-light: #f3d3b8;
+  --sq-dark: #b4533a;
+  --sq-coord-light: #b4533a;
+  --sq-coord-dark: #f8e2cf;
+  --board-frame: #3a1d17;
+}
