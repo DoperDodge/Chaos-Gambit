@@ -174,13 +174,14 @@ const moveHooks: MoveHooks = {
     }
     if (ctx.visibleOnly) return;
     // Enemy traps on the landing square.
-    if (alive(s, mover) && mover.ctrl !== 2) {
+    // Kings never spring traps: they are immune to card effects (DECISIONS).
+    if (alive(s, mover) && mover.ctrl !== 2 && mover.type !== 'K') {
       const owner = otherSide(mover.ctrl as Side);
       for (const fd of [...s.players[owner].faceDown]) {
         if (!alive(s, mover)) break;
         const def = cardDef(fd.id);
         if (def?.trap?.trigger !== 'land' || fd.sq !== m.to || (fd.board ?? 0) !== 0) continue;
-        const ti: TrapInfo = { set: fd, intruder: mover, sq: m.to, board: 0 };
+        const ti: TrapInfo = { set: fd, intruder: mover, sq: m.to, from: m.from, board: 0 };
         if (def.trap.matches && !def.trap.matches(resolveCtx(ctx, owner, def, fd.iid), ti)) continue;
         springTrap(ctx, owner, fd, ti);
       }

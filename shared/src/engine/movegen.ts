@@ -35,6 +35,8 @@ export interface Prof {
   shielded: boolean;
   ironclad: boolean;
   rallied: boolean;
+  /** Marked pieces can't be Shielded (Standard Bearer's aura skips them). */
+  marked: boolean;
 }
 
 export interface PPiece {
@@ -109,6 +111,7 @@ function emptyProf(): Prof {
     shielded: false,
     ironclad: false,
     rallied: false,
+    marked: false,
   };
 }
 
@@ -170,6 +173,9 @@ export function profOf(p: Piece): Prof | null {
         break;
       case 'rallied':
         get().rallied = true;
+        break;
+      case 'marked':
+        get().marked = true;
         break;
       default:
         break;
@@ -243,7 +249,8 @@ export function buildPosition(state: GameState, board = 0): Position {
       const rr = r + dr;
       if (ff < 0 || rr < 0 || ff >= b.w || rr >= b.h) continue;
       const q = cells[rr * b.w + ff];
-      if (q && q.ctrl === pp.ctrl && q.type !== 'K') (q.prof ??= emptyProf()).shielded = true;
+      if (q && q.ctrl === pp.ctrl && q.type !== 'K' && !q.prof?.marked)
+        (q.prof ??= emptyProf()).shielded = true;
     }
   }
 

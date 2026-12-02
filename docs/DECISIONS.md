@@ -211,3 +211,31 @@ scripts` before installing. Verified by building the image and running the two-d
   Step, Leapfrog, Hop Skip, Pirouette, Brawler, Sidewinder, Double Time and King's Stride last
   the current turn only; Soulbound's free move is banked for the owner's next turn when the link
   breaks on the enemy's turn; Bandolier's expiry discards the newest non-Keepsake excess card.
+
+## Cards wave 5b — Trap + Counter (M5)
+
+- **Kings never spring traps** (they are immune to card effects); the trap stays hidden. Square
+  traps spring when an enemy piece _ends a chess move_ on them, including a capture onto the
+  square and even if a landing zone then slides it away.
+- **Off-turn choices** (Switcheroo, Whistle, Parry, Stolen Fate) are prompts addressed to the
+  card's owner during the opponent's turn; the turn resumes once they answer. Switcheroo never
+  offers a swap that would leave the owner's king in check and is mandatory when one exists;
+  Whistle and Parry are optional.
+- **Trap readings:** Spring Trap returns the intruder but a capture it made stands; Bear Trap's
+  extra move is banked for the owner's next turn; Butterfingers locks the card held longest
+  (Keepsakes immune); Compulsion forces the intruder only if it has a legal move; Scarecrow
+  pushes the pieces nearest their back rank first; Divine Retribution ignores pawn victims and
+  king capturers, and a Shielded capturer survives (the capture is still undone).
+- **No Man's Land** places its 5 mines as an owner-only hidden zone on standable empty squares of
+  the enemy half; the face-down token stays until the mines are spent or 12 turns pass. A
+  Shielded piece survives a mine but spends it. Hidden zones never count for move legality.
+- **Attached traps** die with their piece in a Realm (realm captures fire no traps); after any
+  capture the victim is forgotten (attached cards, piece-bound effects).
+- **Counter ladder** exactly as Appendix A; only Counter, Parry, Rope-a-Dope and Greater Counter
+  require the card to target your pieces. Mirror Ward re-resolves the attack for its owner with
+  random valid targets (12 attempts that don't expose the owner's king, else just cancelled).
+  Stolen Fate lets its owner choose targets (no costs paid; Realm, primed and set cards are
+  simply cancelled; a card whose effect relied on its cost, like Swap Meet, does nothing).
+  Sacrificial Ward discards every non-Keepsake card, revealed. Bluff expires after 5 turns.
+- **Marked** pieces are not offered to Buckler/Bulwark and get no Standard Bearer aura. A Doomed
+  status earned by the capture itself (Poison Dart) is not cleared by that capture.

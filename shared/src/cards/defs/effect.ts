@@ -90,7 +90,8 @@ const statusCard = (
 
 // =============================================================================== COMMON (28)
 
-statusCard('EFF-C01', '🛡️', 'shielded', 2, undefined, 'po', 'Choose one of your pieces to shield.');
+const unmarked = (_c: PlayCtx, p: Piece) => !p.st.some((st) => st.k === 'marked');
+statusCard('EFF-C01', '🛡️', 'shielded', 2, unmarked, 'po', 'Choose one of your pieces to shield.');
 statusCard('EFF-C02', '👟', 'quickStep', 1, undefined, 'turn', 'Choose the piece that will move twice.');
 
 defineCard({
@@ -441,9 +442,9 @@ defineCard({
   icon: '🛡️',
   placement: 'instant',
   targets: [
-    T.own(undefined, { prompt: 'Choose up to 3 of your pieces to shield.' }),
-    T.own(undefined, { optional: true, prompt: 'Another piece (or Done).' }),
-    T.own(undefined, { optional: true, prompt: 'A third piece (or Done).' }),
+    T.own(unmarked, { prompt: 'Choose up to 3 of your pieces to shield.' }),
+    T.own(unmarked, { optional: true, prompt: 'Another piece (or Done).' }),
+    T.own(unmarked, { optional: true, prompt: 'A third piece (or Done).' }),
   ],
   resolve(rc, picks) {
     picks.forEach((_, i) =>

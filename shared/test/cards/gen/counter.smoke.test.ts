@@ -5,5 +5,25 @@ import { smokeCard } from '../../helpers/smoke.js';
 
 describe('counter cards: generated smoke tests', () => {
   it('CTR-C01 Counter', () => void smokeCard('CTR-C01'));
+  it('CTR-C02 Nullify', () => void smokeCard('CTR-C02'));
+  it('CTR-C03 Hush', () => void smokeCard('CTR-C03'));
+  it('CTR-C04 Interrupt', () => void smokeCard('CTR-C04'));
+  it('CTR-C05 Seal', () => void smokeCard('CTR-C05'));
+  it('CTR-C06 Ward', () => void smokeCard('CTR-C06'));
+  it('CTR-C07 Defuse', () => void smokeCard('CTR-C07'));
+  it('CTR-C08 Bait & Switch', () => void smokeCard('CTR-C08'));
+  it('CTR-C09 Parry', () => void smokeCard('CTR-C09'));
+  it('CTR-C10 Rope-a-Dope', () => void smokeCard('CTR-C10'));
+  it('CTR-C11 Bluff', () => void smokeCard('CTR-C11'));
+  it('CTR-C12 Salvage', () => void smokeCard('CTR-C12'));
+  it('CTR-R01 Greater Counter', () => void smokeCard('CTR-R01'));
+  it('CTR-R02 Mirror Ward', () => void smokeCard('CTR-R02'));
+  it('CTR-R03 Dispel Field', () => void smokeCard('CTR-R03'));
   it('CTR-R04 Seal of Silence', () => void smokeCard('CTR-R04'));
+  it('CTR-R05 Trapbreaker', () => void smokeCard('CTR-R05'));
+  it('CTR-R06 Realmbreaker', () => void smokeCard('CTR-R06'));
+  it('CTR-E01 Divine Intervention', () => void smokeCard('CTR-E01'));
+  it('CTR-E02 Reality Anchor', () => void smokeCard('CTR-E02'));
+  it('CTR-E03 Sacrificial Ward', () => void smokeCard('CTR-E03'));
+  it('CTR-L01 Stolen Fate', () => void smokeCard('CTR-L01'));
 });

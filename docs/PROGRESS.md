@@ -76,3 +76,7 @@
   fresh) + 179 hand-written core/edge tests; 500-game wave-limited bot fuzz: 0 violations.
   Fixes found on the way: zone self-check, capture-hook ordering (Safety Net collision), Doomed
   clearing, Take Back on kings, Fog leaks (last move, half-visible events), Rewind playability.
+- 5b Trap (34) + Counter (22): square/attached/global traps, the full Counter ladder, off-turn
+  prompts (Switcheroo, Whistle, Parry, Stolen Fate), `resolveAs` for Mirror Ward/Stolen Fate,
+  owner-only mines. 109 hand-written tests; 500-game wave fuzz + 500-game all-card fuzz clean.
+  Fixed on the way: Marked vs shields/aura, Poison Dart doom, realm-dead attached traps.

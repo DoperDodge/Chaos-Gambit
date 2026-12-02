@@ -23,7 +23,8 @@ LISTENERS.moved.push((ctx, mover, _m, info) => {
 });
 
 // Doomed (§8.4): "destroyed at the end of its owner's Nth turn unless it captures first".
+// Only a doom that existed before this move: a Poison Dart doom earned by the capture itself stays.
 LISTENERS.moved.push((ctx, mover, _m, info) => {
   if (info.captured && hasStatus(mover, 'doomed'))
-    removeStatus(ctx, mover, (st) => st.k === 'doomed', 'captured');
+    removeStatus(ctx, mover, (st) => st.k === 'doomed' && st.born !== ctx.s.turn.seq, 'captured');
 });

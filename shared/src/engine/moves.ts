@@ -1,5 +1,6 @@
 /** Applying a chosen chess move to the real state (captures, castling, en passant, promotion). */
 import { deletePiece, mustPiece, relocate } from './board.js';
+import { forgetPiece } from './ops/pieces.js';
 import { SYSTEM, type Ctx } from './registry.js';
 import type { Fate, Move, Piece } from './types.js';
 
@@ -41,6 +42,7 @@ function removeCaptured(ctx: Ctx, victim: Piece, by: Piece | null): { sq: number
 export function capturePiece(ctx: Ctx, victim: Piece, by: Piece | null): void {
   const { sq, board } = removeCaptured(ctx, victim, by);
   SYSTEM.moves.afterCapture?.(ctx, by, victim, sq, board);
+  forgetPiece(ctx, victim.id);
 }
 
 export interface MoveOutcome {
@@ -103,6 +105,9 @@ export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): 
   // can never collide with it.
   if (captured && victim) {
     SYSTEM.moves.afterCapture?.(ctx, p, victim, capSq!, m.board);
+    // Whatever the hooks did, nothing may keep pointing at the captured piece (realm captures
+    // skip the hooks; attached traps that did not fire are lost with their piece).
+    forgetPiece(ctx, victim.id);
     if (!s.pieces.includes(p) || p.sq < 0) {
       // The capturer died in the act (Trojan Pawn): the move is spent.
       s.ep = null;

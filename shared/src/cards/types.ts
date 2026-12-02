@@ -135,6 +135,8 @@ export interface TrapInfo {
   /** The owner's piece involved (attached / captured piece record). */
   victim?: Piece;
   sq?: number;
+  /** Where the intruder's move started ('land' traps; Spring Trap). */
+  from?: number;
   board: number;
 }
 

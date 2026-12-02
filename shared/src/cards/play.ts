@@ -183,6 +183,31 @@ export function resolveGuarded(rc: ResolveCtx, run: () => void): 'ok' | 'fizzled
   return 'fizzled';
 }
 
+/**
+ * Resolve `def` for `side` outside the play pipeline (Mirror Ward, Stolen Fate, Wild Card): no
+ * cost, no Counter window, no card-play count. Each attempt draws picks from `pick`; an attempt
+ * that would put `side`'s own king in check is rolled back (keeping the advanced RNG). Returns
+ * false, with the state untouched, if no attempt works.
+ */
+export function resolveAs(ctx: Ctx, side: Side, def: CardDef, pick: () => Pick[] | null, tries = 1): boolean {
+  const s = ctx.s;
+  for (let i = 0; i < tries; i++) {
+    const picks = pick();
+    if (!picks) return false;
+    const wasInCheck = ownKingInCheck(s, side);
+    const snap = deepClone(s);
+    const evLen = ctx.log.list.length;
+    const rc = resolveCtx(ctx, side, def, s.nextId++);
+    def.resolve(rc, picks);
+    if (wasInCheck || !!s.realm || !!s.prompt || !ownKingInCheck(s, side)) return true;
+    const rng = [...s.rng];
+    restoreInto(s, snap);
+    s.rng = rng as GameState['rng'];
+    ctx.log.list.length = evLen;
+  }
+  return false;
+}
+
 /** Hooks other cards register to react to card plays (Double or Nothing, Harvest...). */
 export const CARD_PLAYED_HOOKS: ((ctx: Ctx, side: Side, def: CardDef, picks: Pick[]) => void)[] = [];
 /** Wrap a resolution (Double or Nothing: resolve twice / fizzle). */
