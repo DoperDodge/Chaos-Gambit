@@ -1,4 +1,4 @@
-import { buildPosition, genLegal, givesCheck, inCheck, type Position } from './movegen.js';
+import { buildPosition, genLegal, givesCheck, hasLegal, inCheck, type Position } from './movegen.js';
 import { SYSTEM } from './registry.js';
 import { phaseOf } from './state.js';
 import type { ExtraMove, GameState, Move, PromoType, Side } from './types.js';
@@ -9,6 +9,18 @@ export function extraAllows(pos: Position, e: ExtraMove, m: Move, side: Side): b
   if (e.noCapture && m.cap !== undefined) return false;
   if (e.noCheck && givesCheck(pos, m, side)) return false;
   return true;
+}
+
+/**
+ * Does `side` have a legal move on the main board? The chess generator plus the rules filter, so
+ * a move that a visible zone would undo into self-check (a block onto your own Retreat Tile, a
+ * block onto a portal) does not count (M7: those positions are mate, not a stuck game).
+ * Compulsion / Provoke-style constraints never empty the list, so they don't matter here.
+ */
+export function hasMainMove(s: GameState, side: Side, pos: Position = buildPosition(s, 0)): boolean {
+  if (!hasLegal(pos, side)) return false;
+  const filter = SYSTEM.moves.filterMoves;
+  return !filter || filter(s, side, genLegal(pos, side)).length > 0;
 }
 
 /**

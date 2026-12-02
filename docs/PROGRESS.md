@@ -117,3 +117,28 @@
 - Opponent's panel: last card + fanned card backs / face-down tokens (pixel knight, pixel "?") so
   it stays one row on a 390 px phone.
 - **M6 done**: full e2e 31/31, `npm test` 826/826, build green, screenshots reviewed.
+
+## M7 — Balance & stability
+
+- `npm run sim -- --games 5000 --seed 1` → `reports/balance.md` (5 000 games in ~90 s on 4
+  cores, plus 1 000 card-aware vs no-cards games; byte-identical across worker counts).
+  Plan §12 metrics: crashes/invariants, game length, stall/draw rate, card play rate, win-rate Δ
+  per card (flag |Δ| > 12 %), Last Chance, wheel rarity vs target; plus a per-class table, a
+  95 % interval per card and the cards-help cross-check.
+- Bots got a 1-ply chess sense for the balance run (greedy bots drew 97 % of games).
+- Found and fixed: positions where every legal move was a zone self-check (block onto your own
+  Retreat Tile / onto a portal) left the game stuck; they are now mate (or a Last Chance).
+- Tuned: Coronation Rite (+31 % → +12.7 %, now a comeback card), Ethereal Legion (+19.6 % →
+  +14.4 %, Ghost 1). Phoenix Rite, Divine Retribution, Mass Promotion and Execution kept with
+  documented reasons (`tools/sim/notes.ts`, printed in the report).
+- New tests: wheel odds and pity statistics (`shared/test/wheel-odds.test.ts`), Last Chance edge
+  cases (stalemate → draw, locked card, a non-fixing card, a hidden Counter cancelling the
+  rescue, no moves during it) and the zone-mate regression (`cards-breadth.test.ts`), simulator
+  determinism (`tools/sim/sim.test.ts`).
+- Final run: 0 crashes, 0 invariant violations, 0 stuck or stalled games; 0 undocumented flags;
+  **average game length 84.1 plies** (median 67, p90 166, longest 573); 83 % end in mate,
+  draws 16.9 % (mostly bare kings); 27.4 cards played per game, a card in 32 % of turns; Last
+  Chance in 19.8 % of games (27 % rescued); wheel within |z| ≈ 1 of its odds; card-aware beats
+  no-cards 59.9 % to 40.2 %.
+- **M7 done**: acceptance passes in `reports/balance.md`; `npm test` 841/841, `npm run test:slow`
+  107/107, e2e card sweep (all 250 cards play and animate), build/typecheck/lint green.

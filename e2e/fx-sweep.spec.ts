@@ -14,6 +14,8 @@ const POSITIONS: { fen?: string; rich?: boolean; moves?: string[] }[] = [
   { fen: 'r1bq1rk1/1p3ppp/P1np1n2/2pPpN2/2B1P3/2N5/1PP2PPP/R1BQ1RK1 w - - 0 1', rich: true },
   // history for Time Rewind, Take Back, Gravity Crush; an undefended bishop on c5
   { moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'd2d3', 'g8f6'] },
+  // queens traded off (Coronation Rite needs an empty throne)
+  { fen: 'r1b1k2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1B1K2R w KQkq - 0 1' },
 ];
 const CHUNKS = 4;
 

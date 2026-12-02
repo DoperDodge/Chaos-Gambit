@@ -372,3 +372,54 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   opponent's trap springs or Counter fires, it flips face up (a real card back turning over)
   and holds +1.3 s. Their last played/revealed card stays on their panel: tap to read it again.
   A card stopped by a Counter no longer plays its board effect before the "Cancelled" stamp.
+
+## Balance & stability (M7)
+
+- **Simulator.** `npm run sim -- --games 5000 --seed 1` (`tools/sim/run.ts`) forks one worker
+  process per CPU (worker threads don't inherit tsx's loader); every game is seeded from
+  (seed, game index) only, and the wheel expectations are kept as integer counts, so the report
+  is byte-identical whatever the worker count (`tools/sim/sim.test.ts`). `--cross N` adds
+  card-aware vs no-cards games (default 1 000), `--json` dumps the raw stats.
+- **Smarter bots for the balance run.** With the plan's greedy-capture moves, 97 % of bot games
+  were draws (90 % bare kings), so every card's Δ read 0. The sim's bots (`smart`) keep the
+  plan's card policy (a random playable card with random targets) but move with a 1-ply sense:
+  mate in one, the capture's value, the moved piece's safety before vs. after, a small check and
+  pawn-push bonus, no stalemating when ahead. 83 % of games now end in mate. The fuzz tests keep
+  the old `cards` style. `chess` = the same moves, no cards (the cross-check).
+- **Δ** = score (win 1, draw ½, loss 0) of side-games where the card was played minus the score
+  of side-games where it wasn't; flagged at |Δ| > 12 % with n ≥ 30 (§12). The report also shows
+  a 95 % interval and Δ against "held but never played". Every flag needs a note in
+  `tools/sim/notes.ts`; the report prints it and fails the acceptance line without one.
+- **Mate through a zone (engine fix).** The sim found games where the side to move had chess
+  moves but every one was removed by the zone self-check filter (a block onto your own Retreat
+  Tile bounces back; a block onto a portal square teleports away), so nobody could act. Mate /
+  stalemate detection and the Last Chance rescue search now use the same filtered legality
+  (`hasMainMove`): those positions are mate (or a Last Chance). Compulsion / Provoke still only
+  bind when satisfiable, so they never empty the list.
+- **Coronation Rite (RIT-E05) tuned.** Plan: "Sacrifice two pawns: a third pawn of yours becomes
+  a Queen permanently" won 80 % of the games it was played in (Δ +31, interval +26..+36). Three
+  pawns: +30; two pawns + a knight or bishop: +24. Now: "If you have no queen: sacrifice two
+  pawns and a knight or bishop, and a third pawn of yours becomes a Queen permanently" (+12.7,
+  interval +4.6..+20.8). It becomes a comeback card, like Phoenix Rite, which fits §1's
+  "comeback plays". Card text lives in Plan.md's appendix (generated `text.ts`); balance changes
+  override it in the card def (`text:`), so the plan stays as written and the changes are here.
+- **Ethereal Legion (EFF-E04) tuned.** "All your pieces are Ghost for 2 turns" = this move plus
+  two more of mass X-ray captures and checks through pieces: Δ +19.6 (interval +15..+24). Now
+  Ghost 1 (this move and your next): +14.4 (interval +9.9..+18.9).
+- **Kept with documented reasons** (all intervals reach below 12 %): Phoenix Rite, Divine
+  Retribution (Legendary), Mass Promotion and Execution (small samples, selection). The bots
+  pick random targets, so most cards read near 0 (Commons +0.2 % on average, Epics +3 %,
+  Legendaries +3.4 %); the flags are cards that gain material whatever the targets.
+- **Stall / draw loops.** No game reached the 2 000-action cap; the longest was 573 plies. The
+  100-ply no-progress rule (reset by a card play, §2 #17) plus threefold repetition end every
+  bot game, so no extra turn limit was added. Loop guards that exist: `settle()` throws on a
+  runaway turn loop (64 passes), the sim reports stuck games (nobody can act) and stalled games
+  (cap) as failures.
+- **Average game length** (documented, §13 M7): 84.1 plies (median 67, p90 166), 27 cards played
+  per game, a card in 32 % of turns. White scores 52.6 % (44.1 % wins, 16.9 % draws). Last Chance
+  in 19.8 % of games, rescued 27 % of the time. Card-aware beats no-cards 59.9 % to 40.2 %.
+- **Wheel odds validated**: observed vs expected (given each spin's pity state) within |z| ≈ 1
+  for every rarity over 245 858 spins; pity spins land Epic+ 32.7 % (target 33.3 %). Pity is
+  active on 18.6 % of spins vs. a 22.6 % long-run share because every game starts its counters
+  at 0. `shared/test/wheel-odds.test.ts` checks the odds with and without pity, the counter
+  rules and the long-run shares statistically.

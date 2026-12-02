@@ -2,10 +2,10 @@
  * Turn structure (§5): TURN_START -> MAIN (cards, then one move) -> TURN_END, driven by `settle`,
  * a small state machine that advances until someone has to act.
  */
-import { buildPosition, hasLegal, inCheck } from './movegen.js';
+import { buildPosition, inCheck } from './movegen.js';
 import { positionKey } from './hash.js';
 import { SYSTEM, type Ctx } from './registry.js';
-import { insufficientMaterial, legalMovesFor } from './rules.js';
+import { hasMainMove, insufficientMaterial, legalMovesFor } from './rules.js';
 import { deepClone } from './state.js';
 import { otherSide, type GameResult, type Side } from './types.js';
 
@@ -104,9 +104,9 @@ export function evaluateTurn(ctx: Ctx): void {
   const check = inCheck(pos, side);
   if (check && !s.turn.inCheck) ctx.log.emit({ t: 'CHECK', side });
   s.turn.inCheck = check;
-  // Card constraints (Compulsion, Provoke) only bind when satisfiable, so "any legal move" is
-  // decided by the unconstrained generator, which can short-circuit.
-  if (hasLegal(pos, side)) {
+  // Card constraints (Compulsion, Provoke) only bind when satisfiable; zone self-check does
+  // count (a block that a visible zone would undo is no move at all).
+  if (hasMainMove(s, side, pos)) {
     if (s.turn.lastChance) {
       s.turn.lastChance = null;
       ctx.log.emit({ t: 'LAST_CHANCE_CLEARED', side });

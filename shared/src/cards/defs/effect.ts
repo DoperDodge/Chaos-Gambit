@@ -734,10 +734,12 @@ const massStatus = (
   n: number,
   pred: (p: Piece) => boolean,
   none: string,
+  text?: string,
 ) =>
   defineCard({
     id,
     icon,
+    ...(text ? { text } : {}),
     placement: 'instant',
     targets: [],
     canPlay: (c) => (ownPieces(c, pred).length ? true : none),
@@ -750,7 +752,17 @@ const massStatus = (
 
 massStatus('EFF-E02', '🧱', 'shielded', 3, isPawn, 'You have no pawns.');
 massStatus('EFF-E03', '🐎', 'hasted', 2, (p) => p.type === 'N', 'You have no knights.');
-massStatus('EFF-E04', '👻', 'ghost', 2, (p) => p.type !== 'K', 'You have no pieces.');
+// M7 balance: Ghost 1, not 2 (a mass X-ray for three moves won 69 % of the bot games it was
+// played in, +20 % over the field; see docs/DECISIONS.md).
+massStatus(
+  'EFF-E04',
+  '👻',
+  'ghost',
+  1,
+  (p) => p.type !== 'K',
+  'You have no pieces.',
+  'All your pieces are Ghost for 1 turn.',
+);
 
 defineCard({
   id: 'EFF-E05',

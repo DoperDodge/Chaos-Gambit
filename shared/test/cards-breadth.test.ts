@@ -234,3 +234,69 @@ describe('wheel & economy (§5)', () => {
     }
   });
 });
+
+describe('Last Chance edge cases (M7)', () => {
+  const mateFen = '4r1k1/8/8/8/8/8/5PPP/6K1 b - - 0 1';
+
+  it('stalemate with a rescuing card: Last Chance; giving up is a draw', () => {
+    // Qc6-b6 stalemates the bare king on a8, but Black holds Shove (push the queen away).
+    let s = cardGame({ fen: 'k7/8/2Q5/8/8/8/8/7K w - - 0 1', hands: [[], ['ATK-C01']] });
+    s = mv(s, 'c6b6');
+    expect(s.result).toBeNull();
+    expect(s.turn.lastChance).toEqual({ kind: 'stalemate' });
+    const gave = applyOrThrow(s, 1, { t: 'END_LAST_CHANCE' }).state;
+    expect(gave.result).toEqual({ winner: null, reason: 'stalemate' });
+    const saved = playCardOk(s, 1, 'ATK-C01', [P(s, 'b6'), Q('c5')]);
+    expect(saved.turn.lastChance).toBeNull();
+    expect(saved.result).toBeNull();
+    expect(legalMovesFor(saved, 1).length).toBeGreaterThan(0);
+  });
+
+  it('a locked card cannot rescue: the mate ends the game at once', () => {
+    let s = cardGame({ fen: mateFen, hands: [['ATK-C01'], []] });
+    s.players[0].hand[0]!.locked = 2;
+    s = mv(s, 'e8e1');
+    expect(s.turn.lastChance).toBeNull();
+    expect(s.result).toEqual({ winner: 1, reason: 'checkmate' });
+  });
+
+  it('playing a card that does not fix the mate ends the game', () => {
+    let s = cardGame({ fen: mateFen, hands: [['ATK-C01', 'EFF-C01'], []] });
+    s = mv(s, 'e8e1');
+    expect(s.turn.lastChance).toEqual({ kind: 'mate' });
+    const r = applyOrThrow(s, 0, { t: 'PLAY_CARD', iid: iidOf(s, 0, 'EFF-C01'), picks: [P(s, 'h2')] });
+    expect(r.state.result).toEqual({ winner: 1, reason: 'checkmate' });
+  });
+
+  it('a hidden Counter that cancels the rescue lets the mate stand', () => {
+    // The rescue search may not read Black's face-down cards, so White gets the Last Chance; the
+    // Counter then cancels Banish (a Rare Attack on Black's rook) and the mate stands.
+    let s = cardGame({ fen: mateFen, hands: [['ATK-R04'], ['CTR-C01']] });
+    s = playCardOk(s, 1, 'CTR-C01');
+    s = mv(s, 'e8e1');
+    expect(s.turn.lastChance).toEqual({ kind: 'mate' });
+    const r = applyOrThrow(s, 0, { t: 'PLAY_CARD', iid: iidOf(s, 0, 'ATK-R04'), picks: [P(s, 'e1')] });
+    expect(r.events.some((e) => e.ev.t === 'CARD_CANCELLED')).toBe(true);
+    expect(r.state.result).toEqual({ winner: 1, reason: 'checkmate' });
+  });
+
+  it('a block that your own zone would undo is no move: mate, not a stuck game (sim regression)', () => {
+    // White sets a Retreat Tile on g3, then ...Qh4+: g2-g3 is the only block, but the tile would
+    // send the pawn straight back, so the move is filtered out and White is mated.
+    let s = cardGame({
+      fen: 'rnbqkbnr/ppp3pp/4p3/P2p1p2/5P2/8/1PPPP1PP/RNBQKBNR w KQkq - 0 4',
+      hands: [['STG-C12'], []],
+    });
+    s = playCardOk(s, 0, 'STG-C12', [Q('g3')]);
+    s = moves(s, 'a5a6', 'd8h4');
+    expect(legalMovesFor(s, 0)).toHaveLength(0);
+    expect(s.result).toEqual({ winner: 1, reason: 'checkmate' });
+  });
+
+  it('no chess move is accepted during a Last Chance, and only the mated side can end it', () => {
+    let s = cardGame({ fen: mateFen, hands: [['ATK-C01'], []] });
+    s = mv(s, 'e8e1');
+    expect(apply(s, 0, { t: 'MOVE', from: parseSq('g1'), to: parseSq('f1') }).ok).toBe(false);
+    expect(apply(s, 1, { t: 'END_LAST_CHANCE' }).ok).toBe(false);
+  });
+});

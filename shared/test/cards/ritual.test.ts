@@ -249,15 +249,29 @@ describe('RIT-E04 Altar of Fate', () => {
 });
 
 describe('RIT-E05 Coronation Rite', () => {
-  it('sacrifice two pawns: a third becomes a permanent Queen', () => {
-    let s = cardGame({ hands: [['RIT-E05'], []] });
-    s = playCardOk(s, 0, 'RIT-E05', [P(s, 'a2'), P(s, 'b2'), P(s, 'e2')]);
-    expect(at(s, 'e2')?.type).toBe('Q');
-    expect(at(s, 'e2')?.baseType).toBe('Q');
+  // M7 balance: only with no queen, and the price adds a knight or bishop (docs/DECISIONS.md).
+  const QUEENLESS = 'r1b1k2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1B1K2R w KQkq - 0 1';
+  it('with no queen: two pawns and a knight or bishop crown a third pawn as a permanent Queen', () => {
+    let s = cardGame({ fen: QUEENLESS, hands: [['RIT-E05'], []] });
+    s = playCardOk(s, 0, 'RIT-E05', [P(s, 'a2'), P(s, 'b2'), P(s, 'c3'), P(s, 'd2')]);
+    expect(at(s, 'd2')?.type).toBe('Q');
+    expect(at(s, 'd2')?.baseType).toBe('Q');
+    for (const sq of ['a2', 'b2', 'c3']) expect(at(s, sq)).toBeUndefined();
   });
-  it('needs three pawns', () => {
-    const s = cardGame({ fen: '4k3/7p/8/8/8/8/6PP/4K3 w - - 0 1', hands: [['RIT-E05'], []] });
-    expect(ok(s, 'RIT-E05', [P(s, 'g2'), P(s, 'h2')])).toBe(false);
+  it('not while you still have a queen, and not without a knight or bishop', () => {
+    const withQueen = cardGame({ hands: [['RIT-E05'], []] });
+    expect(
+      tryPlay(withQueen, 0, 'RIT-E05', [
+        P(withQueen, 'a2'),
+        P(withQueen, 'b2'),
+        P(withQueen, 'b1'),
+        P(withQueen, 'e2'),
+      ]).ok,
+    ).toBe(false);
+    const noMinor = cardGame({ fen: '4k3/7p/8/8/8/8/5PPP/R3K3 w - - 0 1', hands: [['RIT-E05'], []] });
+    expect(
+      ok(noMinor, 'RIT-E05', [P(noMinor, 'f2'), P(noMinor, 'g2'), P(noMinor, 'a1'), P(noMinor, 'h2')]),
+    ).toBe(false);
   });
 });
 

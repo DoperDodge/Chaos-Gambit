@@ -5,7 +5,8 @@
  */
 import { RuleError } from '../engine/actions.js';
 import { EventLog } from '../engine/events.js';
-import { buildPosition, hasLegal, inCheck } from '../engine/movegen.js';
+import { buildPosition, inCheck } from '../engine/movegen.js';
+import { hasMainMove } from '../engine/rules.js';
 import type { Ctx } from '../engine/registry.js';
 import { cloneState } from '../engine/state.js';
 import type { GameState, Side } from '../engine/types.js';
@@ -21,7 +22,7 @@ function rescued(s: GameState, side: Side): boolean {
   if (s.realm || s.prompt) return false;
   const pos = buildPosition(s, 0);
   if (s.turn.moved) return !inCheck(pos, side); // the card was the move (consumesMove)
-  return hasLegal(pos, side);
+  return hasMainMove(s, side, pos);
 }
 
 function attempt(s: GameState, side: Side, run: (ctx: Ctx) => void): boolean {

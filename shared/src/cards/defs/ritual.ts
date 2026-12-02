@@ -52,6 +52,8 @@ function ritual(o: {
   icon: string;
   targets: TargetSpec[];
   sacrifices?: number;
+  /** Rules text when it differs from Plan.md (M7 balance patches). */
+  text?: string;
   long?: string;
   canPlay?: Parameters<typeof defineCard>[0]['canPlay'];
   resolve: (
@@ -66,6 +68,7 @@ function ritual(o: {
     id: o.id,
     icon: o.icon,
     placement: 'instant',
+    ...(o.text ? { text: o.text } : {}),
     ...(o.long ? { long: o.long } : {}),
     targets: o.targets,
     ...(o.canPlay ? { canPlay: o.canPlay } : {}),
@@ -346,17 +349,24 @@ ritual({
   resolve: (rc) => void spinWheel(rc.ctx, rc.me, { kind: 'altar', how: rc.src }),
 });
 
-// RIT-E05 Coronation Rite
+// RIT-E05 Coronation Rite. M7 balance: the price adds a knight or bishop and the throne must be
+// empty (the plan's two pawns won 80 % of the bot games it was played in, +31 % over the field;
+// see docs/DECISIONS.md).
+/** Any queen you own, wherever it is (a realm, banished for a while). */
+const hasQueen = (s: ResolveCtx['s'], side: Side) => s.pieces.some((p) => p.color === side && p.type === 'Q');
 ritual({
   id: 'RIT-E05',
   icon: '👑',
-  sacrifices: 2,
+  sacrifices: 3,
+  text: 'If you have no queen: sacrifice two pawns and a knight or bishop, and a third pawn of yours becomes a Queen permanently.',
+  canPlay: (c) => (hasQueen(c.s, c.me) ? 'You still have a queen.' : true),
   targets: [
     sacPawn('Sacrifice a pawn.'),
     sacPawn('Sacrifice a second pawn.'),
+    T.own(F.minor, { prompt: 'Sacrifice a knight or bishop.', role: 'sacrifice' }),
     T.own(F.pawn, { prompt: 'Crown which pawn?' }),
   ],
-  resolve: (rc, picks) => void transform(rc.ctx, pc(rc, picks, 2), 'Q', null, rc.me, rc.src),
+  resolve: (rc, picks) => void transform(rc.ctx, pc(rc, picks, 3), 'Q', null, rc.me, rc.src),
   anim: anim('ritual.epic', '👑'),
 });
 

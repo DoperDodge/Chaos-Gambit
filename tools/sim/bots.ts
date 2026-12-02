@@ -2,6 +2,11 @@
  * Dev-only bots (§12): `random`, `greedy-capture`, `card-aware`. They act for whoever must act
  * (main move, extra move, wheel choice, prompt, realm move, Last Chance), always through the real
  * reducer, so every action they take is a legal one.
+ *
+ * Styles: `random` / `greedy` move only; `cards` = card-aware with greedy moves (the fuzz tests);
+ * `smart` = card-aware with a 1-ply chess sense (mate in one, safe captures, does not hang the
+ * piece it moves, avoids stalemating) and `chess` = the same moves without playing cards. The
+ * balance simulator uses `smart`: greedy bots trade everything down to bare kings and draw.
  */
 import {
   PIECE_VALUE,
@@ -9,9 +14,15 @@ import {
   actorOf,
   activateBlockReason,
   apply,
+  attackersOf,
+  buildPosition,
   cardDef,
   getPiece,
+  hasLegal,
+  inCheck,
+  isAttacked,
   legalMovesFor,
+  makeMove,
   mustCard,
   phaseOf,
   playBlockReason,
@@ -20,15 +31,21 @@ import {
   rngFloat,
   rngInt,
   rngPick,
+  unmakeMove,
   type Action,
   type ApplyResult,
   type GameState,
   type Move,
+  type PPiece,
+  type Position,
   type RngState,
   type Side,
 } from '../../shared/src/index.js';
 
-export type BotStyle = 'random' | 'greedy' | 'cards';
+export type BotStyle = 'random' | 'greedy' | 'cards' | 'smart' | 'chess';
+
+/** Styles that play cards in their main phase. */
+const CARD_STYLES: readonly BotStyle[] = ['cards', 'smart'];
 
 export interface BotTurn {
   actor: Side;
@@ -42,7 +59,54 @@ function moveAction(m: Move): Action {
   return { t: 'MOVE', from: m.from, to: m.to, ...(m.promo ? { promo: m.promo } : {}) };
 }
 
-function pickMove(s: GameState, moves: Move[], rng: RngState, style: BotStyle): Move {
+const val = (p: PPiece) => (p.type === 'K' ? 0 : PIECE_VALUE[p.type]);
+
+/** What `side` stands to lose on `sq` (1-ply: undefended = all of it, defended = the trade). */
+function threat(pos: Position, p: PPiece, side: Side): number {
+  if (p.type === 'K' || !isAttacked(pos, p.sq, side)) return 0;
+  const opp: Side = side === 0 ? 1 : 0;
+  const cheapest = Math.min(...attackersOf(pos, p.sq, side).map((a) => (a.type === 'K' ? 100 : val(a))));
+  return isAttacked(pos, p.sq, opp) ? Math.max(0, val(p) - cheapest) : val(p);
+}
+
+/** 1-ply move choice on the chess geometry (cards' movement rules included, permissions not). */
+function smartMove(s: GameState, side: Side, moves: Move[], rng: RngState, board: number): Move {
+  const pos = buildPosition(s, board);
+  const opp: Side = side === 0 ? 1 : 0;
+  let material = 0;
+  for (const p of pos.pieces) if (p.sq >= 0) material += (p.color === side ? 1 : -1) * val(p);
+  let best = moves[0]!;
+  let bestScore = -Infinity;
+  for (const m of moves) {
+    const mover = pos.cells[m.from];
+    if (!mover || mover.ctrl !== side) continue;
+    let score = 0;
+    const victim = m.cap !== undefined ? pos.cells[m.capSq ?? m.to] : null;
+    if (victim) score += victim.color === side ? -val(victim) : val(victim);
+    if (m.promo) score += PIECE_VALUE[m.promo] - 1;
+    const before = threat(pos, mover, side);
+    const u = makeMove(pos, m);
+    if (!hasLegal(pos, opp)) {
+      // Mate on the board (the engine may still grant a Last Chance) or stalemate.
+      score += inCheck(pos, opp) ? 1000 : material > 2 ? -40 : 2;
+    } else {
+      if (inCheck(pos, opp)) score += 0.35;
+      score += before - threat(pos, mover, side);
+      if (mover.type === 'P') score += 0.04;
+    }
+    unmakeMove(pos, m, u);
+    score += rngFloat(rng) * 0.3;
+    if (score > bestScore) {
+      bestScore = score;
+      best = m;
+    }
+  }
+  return best;
+}
+
+function pickMove(s: GameState, moves: Move[], rng: RngState, style: BotStyle, side?: Side, board = 0): Move {
+  if ((style === 'smart' || style === 'chess') && side !== undefined)
+    return smartMove(s, side, moves, rng, board);
   if (style !== 'random') {
     const caps = moves.filter((m) => m.cap !== undefined);
     if (caps.length && rngFloat(rng) < 0.85) {
@@ -139,14 +203,14 @@ export function botStep(
   if (ph === 'realm') {
     const moves = legalMovesFor(s, actor);
     if (!moves.length) return null;
-    const m = pickMove(s, moves, rng, style === 'random' ? 'random' : 'greedy');
+    const m = pickMove(s, moves, rng, style === 'random' ? 'random' : style, actor, s.realm!.board);
     return act({ t: 'REALM_MOVE', from: m.from, to: m.to });
   }
 
   if (ph === 'extra') {
     const moves = legalMovesFor(s, actor);
     if (!moves.length || rngFloat(rng) < 0.25) return act({ t: 'END_TURN' });
-    return act(moveAction(pickMove(s, moves, rng, style)));
+    return act(moveAction(pickMove(s, moves, rng, style, actor)));
   }
 
   // main phase
@@ -155,7 +219,7 @@ export function botStep(
     if (saved && !saved.result.state.turn.lastChance) return saved;
     return act({ t: 'END_LAST_CHANCE' });
   }
-  if (style === 'cards' && s.config.cards) {
+  if (CARD_STYLES.includes(style) && s.config.cards) {
     if (s.players[actor].redrawTokens > 0 && rngFloat(rng) < 0.15) {
       const r = act({ t: 'REDRAW' });
       if (r) return r;
@@ -166,7 +230,7 @@ export function botStep(
     }
   }
   const moves = legalMovesFor(s, actor);
-  if (moves.length) return act(moveAction(pickMove(s, moves, rng, style)));
+  if (moves.length) return act(moveAction(pickMove(s, moves, rng, style, actor)));
   return null;
 }
 

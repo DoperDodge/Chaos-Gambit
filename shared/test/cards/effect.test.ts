@@ -910,12 +910,17 @@ describe('EFF-E03 Cavalry Charge', () => {
 });
 
 describe('EFF-E04 Ethereal Legion', () => {
-  it('all your pieces are Ghost for 2 turns', () => {
+  it('all your pieces are Ghost this turn and your next one (M7 balance: was 2)', () => {
     let s = cardGame({ hands: [['EFF-E04'], []] });
     s = playCardOk(s, 0, 'EFF-E04');
     expect(canMove(s, 'a1a6')).toBe(true);
     expect(canMove(s, 'd1d7')).toBe(true);
     expect(canMove(s, 'f1b5')).toBe(true);
+    s = moves(s, 'g1f3', 'a7a6');
+    expect(canMove(s, 'a1a5')).toBe(true);
+    s = moves(s, 'f3g1', 'a6a5');
+    expect(canMove(s, 'a1a4')).toBe(false);
+    expect(hasSt(s, 'a1', 'ghost')).toBe(false);
   });
   it('the king is not a ghost', () => {
     let s = cardGame({ hands: [['EFF-E04'], []] });
