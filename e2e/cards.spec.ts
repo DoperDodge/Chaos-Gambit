@@ -29,9 +29,11 @@ async function playAnyCard(page: Page, board: Locator): Promise<string | null> {
   );
   const n = await cards.count();
   for (let i = 0; i < n; i++) {
+    // The hand can change under us (a card played, stolen, a trap sprung): re-check each time.
+    if (i >= (await cards.count())) break;
     const card = cards.nth(i);
-    const label = (await card.getAttribute('aria-label')) ?? '';
-    await card.click();
+    const label = (await card.getAttribute('aria-label', { timeout: 2000 })) ?? '';
+    await card.click({ timeout: 2000 });
     const action = page.getByRole('button', { name: /^(Play|Set face-down)$/ });
     if (!(await action.count()) || !(await action.isEnabled())) {
       await page.keyboard.press('Escape');
@@ -39,10 +41,17 @@ async function playAnyCard(page: Page, board: Locator): Promise<string | null> {
       continue;
     }
     await action.click();
-    await page.waitForTimeout(150);
+    // Cards without targets are played at once: no picker opens.
+    const picker = page.getByRole('region', { name: 'Choose targets' });
+    const opened = await picker
+      .waitFor({ state: 'visible', timeout: 1500 })
+      .then(() => true)
+      .catch(() => false);
+    if (!opened) return label.split(',')[0]!;
     for (let step = 0; step < 12; step++) {
+      if (!(await picker.count())) return label.split(',')[0]!; // auto-confirmed
       const confirm = page.getByRole('button', { name: 'Confirm' });
-      if (await confirm.count()) {
+      if ((await confirm.count()) && (await confirm.isEnabled())) {
         await confirm.click();
         await page.waitForTimeout(300);
         return label.split(',')[0]!;

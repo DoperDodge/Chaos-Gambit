@@ -1,5 +1,17 @@
 import type { ReactNode } from 'react';
-import { CLASS_META, EFFECT_KINDS, STATUS_KINDS, cardDef, sqName, type PlayerView } from '@cg/shared';
+import {
+  CLASS_META,
+  EFFECT_KINDS,
+  PLAYER_STATUS_KINDS,
+  STATUS_KINDS,
+  cardDef,
+  sqName,
+  type CardClass,
+  type PlayerView,
+} from '@cg/shared';
+
+/** Player statuses whose value counts remaining charges ("next 2 spins"). */
+const CHARGES = new Set(['wheelRareBoost', 'wheelCommonReroll', 'wheelMinRare', 'foresight']);
 import type { SquareMark } from '../board/Board';
 import styles from './overlays.module.css';
 
@@ -153,10 +165,17 @@ export function effectChips(view: PlayerView): Chip[] {
   }
   for (const seat of view.players) {
     for (const st of seat.st) {
+      const pk = PLAYER_STATUS_KINDS[st.k];
+      const extra =
+        st.k === 'jammed' && typeof st.v === 'string'
+          ? ` (${CLASS_META[st.v as CardClass]?.name ?? st.v})`
+          : CHARGES.has(st.k) && typeof st.v === 'number' && st.v > 1
+            ? ` ×${st.v}`
+            : '';
       chips.push({
         key: `p${st.id}`,
-        icon: '◆',
-        name: `${st.k}${typeof st.v === 'string' ? ` (${st.v})` : ''}`,
+        icon: pk?.icon ?? '◆',
+        name: `${pk?.name ?? st.k}${extra}`,
         owner: seat.side,
         left: unit(st.tick, st.n),
         sqs: [],
