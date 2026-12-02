@@ -75,6 +75,7 @@ function ritual(o: {
     resolve: o.resolve,
     ...(o.anim ? { anim: o.anim } : {}),
     tags: ['sacrifice', ...(o.tags ?? [])],
+    wild: true,
   });
 }
 

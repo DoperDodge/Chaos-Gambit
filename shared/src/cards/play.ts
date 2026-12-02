@@ -189,7 +189,14 @@ export function resolveGuarded(rc: ResolveCtx, run: () => void): 'ok' | 'fizzled
  * that would put `side`'s own king in check is rolled back (keeping the advanced RNG). Returns
  * false, with the state untouched, if no attempt works.
  */
-export function resolveAs(ctx: Ctx, side: Side, def: CardDef, pick: () => Pick[] | null, tries = 1): boolean {
+export function resolveAs(
+  ctx: Ctx,
+  side: Side,
+  def: CardDef,
+  pick: () => Pick[] | null,
+  tries = 1,
+  o: { withCost?: boolean } = {},
+): boolean {
   const s = ctx.s;
   for (let i = 0; i < tries; i++) {
     const picks = pick();
@@ -198,14 +205,34 @@ export function resolveAs(ctx: Ctx, side: Side, def: CardDef, pick: () => Pick[]
     const snap = deepClone(s);
     const evLen = ctx.log.list.length;
     const rc = resolveCtx(ctx, side, def, s.nextId++);
-    def.resolve(rc, picks);
-    if (wasInCheck || !!s.realm || !!s.prompt || !ownKingInCheck(s, side)) return true;
+    let failed = false;
+    try {
+      if (o.withCost) def.cost?.(rc, picks);
+      def.resolve(rc, picks);
+    } catch {
+      failed = true; // an effect that can't apply here (stale target...) counts as a failed attempt
+    }
+    if (!failed && (wasInCheck || !!s.realm || !!s.prompt || !ownKingInCheck(s, side))) return true;
     const rng = [...s.rng];
     restoreInto(s, snap);
     s.rng = rng as GameState['rng'];
     ctx.log.list.length = evLen;
   }
   return false;
+}
+
+/** Run `fn`; if it throws, put the state and event log back as they were. */
+export function tryRun(ctx: Ctx, fn: () => void): boolean {
+  const snap = deepClone(ctx.s);
+  const evLen = ctx.log.list.length;
+  try {
+    fn();
+    return true;
+  } catch {
+    restoreInto(ctx.s, snap);
+    ctx.log.list.length = evLen;
+    return false;
+  }
 }
 
 /** Hooks other cards register to react to card plays (Double or Nothing, Harvest...). */

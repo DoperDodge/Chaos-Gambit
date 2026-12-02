@@ -263,3 +263,30 @@ scripts` before installing. Verified by building the image and running the two-d
   captures made on your own turn. Scapegoat negates the capture (the capturer stays, the move is
   spent). Tithe's discard is revealed. Conversion is permanent (the pawn changes colour).
   Kamikaze Pawn and Dark Pact cannot target Shielded pieces.
+
+## Cards wave 5d — Realm + Chaos (M5)
+
+- **Realm layouts** are random but fair: the caster's pieces on its near ranks (pawns on its 2nd
+  rank), the others on the far ranks on squares the caster cannot hit with its first move when
+  possible (25 attempts). Skirmish falls back to a random enemy non-pawn piece when no piece of
+  the same type exists. Pawn Brawl / Cavalry Clash pick up to 3 pawns / 2 knights a side.
+- **Underworld Duel** takes up to 3 random captured pieces a side out of the captured lists; the
+  fallen go back there (fate `realm`); survivors land on random empty squares of their owner's
+  first two ranks (lost if there is no room).
+- **Dragon's Lair:** the slayer is the piece whose move took the Dragon; it becomes a permanent
+  Queen once back on the main board, and the Epic card follows full-hand rules.
+- **Rule-worlds:** Ceasefire is a capture permission (checks still count, cards still destroy);
+  the Great Divide binds kings too; Chrono Bubble's second move starts on your next turn.
+- **Wild Card / Wild Magic** draw from cards flagged `wild` (instant or persistent, sensible random
+  targets). Wild Card announces the card and lets you choose targets; Wild Magic pays costs
+  (rituals sacrifice at random) and tries 3 random target sets per card, up to 10 cards.
+- **Deck of Many Things** rolls the card when you pick (a blind pick makes this equivalent and
+  leaves nothing to peek at). **Double or Nothing** is consumed by the next card that resolves
+  (set cards don't); a second resolution that no longer fits does nothing.
+- **Card steps never promote** (Lucky Dice, Butterfly Effect stop before the last rank). Lucky
+  Pawn's pawn lands on your 2nd/3rd rank, the knight anywhere in your first three.
+- **Random outcomes** (rolls, wheel segments) are announced to both players. Random effects that
+  would expose your own king re-roll (25 tries) and then fizzle; Big Bang and Pandemonium reroll
+  arrangements that leave either king in check. Wheel of Gods' Echo chains at most 3 extra spins.
+- Round-based hazards (Tornado, Sinkhole Storm, Starfall, Pandemonium, Poltergeist) don't act in
+  the round they are cast.

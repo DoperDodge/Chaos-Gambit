@@ -142,6 +142,9 @@ export function realmMove(ctx: Ctx, actor: Side, from: number, to: number): void
 
 function doRealmMove(ctx: Ctx, m: Move): void {
   const t = ctx.s.turn;
+  // Remember who moved and what they took (Dragon's Lair rewards the slayer).
+  const r = ctx.s.realm;
+  if (r) r.d = { ...r.d, lastPid: m.pid, lastCap: m.cap ?? null };
   const keep = { ply: t.ply, noProgress: t.noProgress, lastMove: t.lastMove, captures: t.captures };
   const reps = ctx.s.history.reps;
   performMove(ctx, m);

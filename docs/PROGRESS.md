@@ -83,3 +83,9 @@
 - 5c Attack (37) + Ritual (21): statuses, control, banish, telegraphed Meteor, Snipe (replaces
   the move), Purge, captured-piece revival, Necromancy/Bloodlust/Scapegoat listeners. 72 Attack
   - 39 Ritual hand-written tests; 500-game wave fuzz and all-card fuzz clean.
+- 5d Realm (11) + Chaos (32): fair random realm layouts, Underworld revival, Dragon AI + slayer
+  reward, rule-worlds, Wild Card/Wild Magic via `resolveAs`, Double or Nothing wrapper, blind
+  Deck. 20 Realm + 64 Chaos hand-written tests (seed sweeps for random cards).
+- **M5 done:** catalog test green (250 cards, C100/R80/E50/L20, class totals, unique, anim, no
+  C/R/E card can target a king); 817 fast tests; 4×500-game wave fuzzes + 500-game all-card fuzz
+  with zero invariant/redaction violations; online card e2e plays ~10 random cards per game.

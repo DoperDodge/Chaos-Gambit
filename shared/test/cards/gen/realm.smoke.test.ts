@@ -4,5 +4,15 @@ import { describe, it } from 'vitest';
 import { smokeCard } from '../../helpers/smoke.js';
 
 describe('realm cards: generated smoke tests', () => {
+  it('RLM-R01 Skirmish', () => void smokeCard('RLM-R01'));
+  it('RLM-R02 Pawn Brawl', () => void smokeCard('RLM-R02'));
+  it('RLM-R03 Pocket Dimension', () => void smokeCard('RLM-R03'));
+  it('RLM-R04 Ceasefire', () => void smokeCard('RLM-R04'));
+  it('RLM-E01 Cavalry Clash', () => void smokeCard('RLM-E01'));
+  it('RLM-E02 Underworld Duel', () => void smokeCard('RLM-E02'));
+  it('RLM-E03 Gladiator Pit', () => void smokeCard('RLM-E03'));
+  it('RLM-E04 Great Divide', () => void smokeCard('RLM-E04'));
   it('RLM-L01 Ambush', () => void smokeCard('RLM-L01'));
+  it('RLM-L02 Chrono Bubble', () => void smokeCard('RLM-L02'));
+  it('RLM-L03 Dragon\'s Lair', () => void smokeCard('RLM-L03'));
 });

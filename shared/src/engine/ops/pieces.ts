@@ -95,7 +95,7 @@ export function vanish(ctx: Ctx, p: Piece, src?: string): void {
 }
 
 /** Predicate for squares a non-chess displacement may end on: empty, no blocking terrain. */
-export function standable(ctx: Ctx, board = 0): (sq: number) => boolean {
+export function standable(ctx: { s: GameState }, board = 0): (sq: number) => boolean {
   const b = ctx.s.boards[board];
   if (!b) return () => false;
   const terr = board === 0 ? terrainFor(ctx.s, 0).terrain : null;
@@ -346,7 +346,7 @@ export function nearestEmpty(
 }
 
 /** Empty standable squares on a side's first `n` ranks of the main board. */
-export function emptyInFirstRanks(ctx: Ctx, side: Side, n: number): number[] {
+export function emptyInFirstRanks(ctx: { s: GameState }, side: Side, n: number): number[] {
   const out: number[] = [];
   const b = ctx.s.boards[0]!;
   const ok = standable(ctx, 0);
