@@ -102,3 +102,18 @@
   heaviest scenes (Big Bang, Wheel of Gods, Dragon's Lair, Meteor, Labyrinth, Orbital Lance) hold
   60 fps on desktop and 59–60 fps at 390×844 with a 4× CPU throttle, never dropping quality.
   Showcase frames reviewed (desktop + phone). Real-device check is on the M8 device list.
+
+### M6 feedback round (Ulo)
+
+- Pixel-art card art replaces emoji everywhere (cards, chips, tokens, banners, VFX glyphs);
+  ~240 sprites, 100 % card coverage test, contact-sheet tool; class-tinted card bodies.
+- Wheel rebuilt as a diner ticket wheel (20 clipped cards spinning, the front one is the draw);
+  the opponent's spin is no longer shown (tinted card back in their hand instead); the drawn
+  card reaches the hand only when the wheel lands.
+- Opponent's played card shown full size and held to read; their trap/Counter flips face up
+  readable; last played card on their panel.
+- `e2e/wheel.spec.ts`: my spin vs. theirs, hand timing, the opponent's reveal + last-card
+  sheet, wheel frame budget (desktop 54 fps; 390×844 with 4× CPU: 57 fps, worst frame 47 ms).
+- Opponent's panel: last card + fanned card backs / face-down tokens (pixel knight, pixel "?") so
+  it stays one row on a 390 px phone.
+- **M6 done**: full e2e 31/31, `npm test` 826/826, build green, screenshots reviewed.

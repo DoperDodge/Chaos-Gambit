@@ -74,14 +74,14 @@ function rain(color: string | string[], n: number): void {
 export const SCENES: Record<BespokeKey, Scene> = {
   // ---- Legendaries ----------------------------------------------------------------------------
   worldSpin() {
-    glyph(MIDDLE(), '🔄', 1400, 1.4);
+    glyph(MIDDLE(), 'cycle', 1400, 1.4);
     ring(MIDDLE(), GOLD, 1400, 5);
     // the board turn itself plays on BOARD_ROTATED
   },
   reaper(a) {
     vignette('rgba(15,23,42,0.95)', 2200);
     burst(a.main, SHADOW, 40, { speed: 0.6, gravity: -0.2, life: 1.4, size: 0.12 });
-    glyph(a.main, '💀', 1800, 1.1);
+    glyph(a.main, 'skull', 1800, 1.1);
     ring(a.main, '#94a3b8', 1200, 2.5);
   },
   labyrinth(_a, c) {
@@ -107,7 +107,7 @@ export const SCENES: Record<BespokeKey, Scene> = {
       burst(a.main, ['#fde68a', '#ffffff'], 40, { spark: true, speed: 1.4 });
       shake(6, 450);
     });
-    glyph(a.main, '⚖️', 1600, 1);
+    glyph(a.main, 'scales', 1600, 1);
   },
   noMansLand(_a, c) {
     const mines = zoneSqs(c.rest, 'mines');
@@ -119,7 +119,7 @@ export const SCENES: Record<BespokeKey, Scene> = {
       }
     } else {
       vignette('rgba(127,29,29,0.9)', 1800);
-      glyph(MIDDLE(), '☠️', 1600, 1.3);
+      glyph(MIDDLE(), 'skullbones', 1600, 1.3);
     }
   },
   divineSmite(a) {
@@ -146,28 +146,28 @@ export const SCENES: Record<BespokeKey, Scene> = {
   },
   coup(a) {
     for (const id of a.pieceIds) pieceFx(id, 'spin', 900);
-    glyph(a.main, '👑', 1500, 1);
+    glyph(a.main, 'crown', 1500, 1);
     ring(a.main, GOLD, 900, 2);
   },
   timeRewind() {
     vignette('rgba(120,53,15,0.85)', 2200);
     sigil(MIDDLE(), '#fbbf24', 2200, 3.4);
-    glyph(MIDDLE(), '⏳', 1800, 1.3);
+    glyph(MIDDLE(), 'hourglass', 1800, 1.3);
   },
   warriorKing(a) {
     aura(a.main, GOLD, 2000, 1.2);
     sigil(a.main, '#fbbf24', 1800, 1.1);
-    glyph(a.main, '⚔️', 1600, 0.9);
+    glyph(a.main, 'swords', 1600, 0.9);
   },
   mobilization(_a, c) {
     const sqs = spawned(c.rest);
-    glyph(MIDDLE(), '🎺', 1200, 1.1);
+    glyph(MIDDLE(), 'trumpet', 1200, 1.1);
     sqs.forEach((sq, i) => after(150 + i * 160, () => ring(sq, '#e5e7eb', 600, 1.2)));
   },
   stolenFate(a) {
     vignette('rgba(88,28,135,0.85)', 1600);
     trail({ x: -1, y: 4 }, { x: 9, y: 4 }, '#c084fc', 700, 0.3);
-    glyph(a.main, '🔮', 1400, 1.1);
+    glyph(a.main, 'crystal', 1400, 1.1);
   },
   resurrection(_a, c) {
     const sqs = spawned(c.rest);
@@ -181,28 +181,28 @@ export const SCENES: Record<BespokeKey, Scene> = {
     dim(0.5, 2000);
     sigil(a.main, '#dc2626', 1800, 1.6);
     burst(a.main, FIRE, 30, { gravity: -0.6, speed: 0.6 });
-    glyph(a.main, '😈', 1600, 1.1);
+    glyph(a.main, 'devil', 1600, 1.1);
   },
   necromancy(a) {
     dim(0.45, 2000);
     sigil(a.main, '#22c55e', 1800, 1.5);
     burst(a.main, NECRO, 28, { gravity: -0.4, speed: 0.5, life: 1.2 });
-    glyph(a.main, '💀', 1500, 1);
+    glyph(a.main, 'skull', 1500, 1);
   },
   ambush() {
     vignette('rgba(76,29,149,0.9)', 1600);
     push(0.94, 900);
-    glyph(MIDDLE(), '🗡️', 1300, 1.2);
+    glyph(MIDDLE(), 'dagger', 1300, 1.2);
   },
   chronoBubble(a) {
     ring(a.main, '#a5f3fc', 1600, 3, 0.08);
     ring(a.main, '#67e8f9', 1600, 2.2, 0.05);
-    glyph(a.main, '⏳', 1500, 1);
+    glyph(a.main, 'hourglass', 1500, 1);
   },
   dragonsLair() {
     vignette('rgba(127,29,29,0.95)', 2200);
     burst(MIDDLE(), FIRE, 60, { speed: 1.3, gravity: -0.2, life: 1.1 });
-    glyph(MIDDLE(), '🐉', 1800, 1.6);
+    glyph(MIDDLE(), 'dragon', 1800, 1.6);
     after(400, () => shake(6, 500));
   },
   bigBang(_a, c) {
@@ -227,7 +227,7 @@ export const SCENES: Record<BespokeKey, Scene> = {
         ),
       );
     }
-    glyph(centre, '🎡', 2000, 1.6);
+    glyph(centre, 'roulette', 2000, 1.6);
     after(800, () => burst(centre, CONFETTI, 50, { speed: 1.4, gravity: 0.8 }));
   },
 
@@ -235,11 +235,11 @@ export const SCENES: Record<BespokeKey, Scene> = {
   meteor(a) {
     zone(a.sqs, '#f97316', 1600);
     trail({ x: 9, y: -2 }, a.main, '#fb923c', 800, 0.3);
-    after(700, () => glyph(a.main, '☄️', 1200, 1));
+    after(700, () => glyph(a.main, 'meteor', 1200, 1));
   },
   wildfire(a) {
     burst(a.main, FIRE, 40, { gravity: -0.8, speed: 0.6, life: 1.2 });
-    glyph(a.main, '🔥', 1400, 1);
+    glyph(a.main, 'fire', 1400, 1);
     ring(a.main, '#f97316', 900, 1.8);
   },
   fog() {
@@ -254,44 +254,44 @@ export const SCENES: Record<BespokeKey, Scene> = {
   singularity(a) {
     ring(a.main, '#a78bfa', 1400, -3);
     implode(a.main, [...SHADOW, '#a78bfa'], 40, 2.6, 1.1);
-    glyph(a.main, '⚫', 1300, 1);
+    glyph(a.main, 'blackhole', 1300, 1);
   },
   hercules(a) {
     aura(a.main, GOLD, 1600, 1.1);
     burst(a.main, ['#fde68a', '#ffffff'], 30, { gravity: -0.5, speed: 0.6 });
-    glyph(a.main, '💪', 1400, 1);
+    glyph(a.main, 'arm', 1400, 1);
     after(300, () => shake(4, 350));
   },
   phoenix(_a, c) {
     const at: Where = spawned(c.rest)[0] ?? MIDDLE();
     burst(at, FIRE, 50, { gravity: -1, speed: 0.8, life: 1.3 });
-    glyph(at, '🐦‍🔥', 1600, 1.2);
+    glyph(at, 'phoenix', 1600, 1.2);
     ring(at, '#f97316', 1000, 2);
   },
   possession(a) {
     for (const id of a.pieceIds) pieceFx(id, 'glow', 1200);
     aura(a.main, '#a855f7', 1500, 1.1);
     burst(a.main, ['#c084fc', '#581c87'], 24, { speed: 0.5, gravity: -0.2 });
-    glyph(a.main, '👁️', 1400, 1);
+    glyph(a.main, 'eye', 1400, 1);
   },
   oubliette(a) {
     ring(a.main, '#1e1b4b', 900, -1.6, 0.3);
     implode(a.main, [...SHADOW, '#6366f1'], 28, 1.6, 0.8);
-    glyph(a.main, '🗝️', 1200, 0.9);
+    glyph(a.main, 'key', 1200, 0.9);
   },
   timeBomb(a) {
-    glyph(a.main, '⏲️', 1400, 1);
+    glyph(a.main, 'timebomb', 1400, 1);
     ring(a.main, '#ef4444', 600, 1.2);
     after(500, () => ring(a.main, '#ef4444', 600, 1.2));
   },
   cavalryClash() {
     vignette('rgba(120,53,15,0.85)', 1500);
-    glyph(MIDDLE(), '🐎', 1400, 1.3);
+    glyph(MIDDLE(), 'knight', 1400, 1.3);
     burst(MIDDLE(), ['#d6d3d1', '#a8a29e'], 30, { speed: 1, gravity: 0.6 });
   },
   underworldDuel() {
     dim(0.5, 1800);
-    glyph(MIDDLE(), '💀', 1500, 1.3);
+    glyph(MIDDLE(), 'skull', 1500, 1.3);
     embers(
       allSquares().filter((_, i) => i % 5 === 0),
       NECRO,
@@ -305,10 +305,10 @@ export const SCENES: Record<BespokeKey, Scene> = {
   timeStop() {
     vignette('rgba(14,116,144,0.85)', 1600);
     sigil(MIDDLE(), '#67e8f9', 1600, 2.6);
-    glyph(MIDDLE(), '⏸️', 1300, 1.2);
+    glyph(MIDDLE(), 'pause', 1300, 1.2);
   },
   tornado() {
-    glyph(MIDDLE(), '🌪️', 1300, 1.2);
+    glyph(MIDDLE(), 'tornado', 1300, 1.2);
     rain(['#cbd5e1', '#94a3b8'], 10);
   },
 };

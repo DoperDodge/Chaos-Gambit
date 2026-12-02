@@ -9,8 +9,8 @@ export interface SquareMark {
   sq: number;
   /** CSS colour / gradient for a tint layer. */
   tint?: string;
-  /** Small label (e.g. occupancy pips "2/3"). */
-  label?: string;
+  /** Small label (e.g. occupancy pips "2/3", a token sprite). */
+  label?: ReactNode;
   /** Extra class names from Board.module.css (e.g. 'wall', 'hole'). */
   kind?: string;
   title?: string;

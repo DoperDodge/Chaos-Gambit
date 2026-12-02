@@ -18,6 +18,7 @@ import {
   type Side,
 } from '@cg/shared';
 import { pushUpdate, resetDisplay } from '../fx/director';
+import { resetLastPlayed } from '../fx/lastPlayed';
 import { formatEvents, type LogEntry } from './log';
 
 export type SessionKind = 'local' | 'online' | 'sandbox';
@@ -96,6 +97,7 @@ export function startLocalGame(
   const viewer = (actorOf(state) ?? 0) as Side;
   const view = projectFor(state, viewer);
   resetDisplay(view);
+  resetLastPlayed();
   useSession.setState({ kind: 'local', local: state, view, names, log: [], error: null, remoteSend: null });
 }
 
@@ -116,12 +118,14 @@ export function setSandboxState(state: GameState, opts: { keepHistory?: boolean 
 
 export function startSandbox(config: GameConfig, seed = randomSeed()): void {
   const state = createGame(config, seed);
+  resetLastPlayed();
   useSession.setState({ kind: 'sandbox', history: [], lastEvents: [], log: [], names: ['White', 'Black'] });
   setSandboxState(state, { keepHistory: true });
 }
 
 export function endSession(): void {
   resetDisplay(null);
+  resetLastPlayed();
   useSession.setState({ kind: null, local: null, view: null, log: [], error: null, remoteSend: null });
 }
 

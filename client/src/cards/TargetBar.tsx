@@ -4,6 +4,8 @@ import { useSettings } from '../app/settings';
 import { currentSpec, currentState, isBoardSpec, optionsNow, useTargeting } from './targeting';
 import { infoOf } from './info';
 import { Card } from './Card';
+import { spriteForCard } from './pixel/iconMap';
+import { PixelIcon } from './pixel/PixelIcon';
 import styles from './TargetBar.module.css';
 
 const DEFAULT_PROMPT: Record<string, string> = {
@@ -87,9 +89,7 @@ export function TargetBar({ view }: { view: PlayerView }) {
   return (
     <div className={styles.bar} role="region" aria-label="Choose targets">
       <div className={styles.row}>
-        <span className={styles.icon} aria-hidden="true">
-          {def.icon}
-        </span>
+        <PixelIcon icon={spriteForCard(def.id, def.icon)} size={30} className={styles.icon} />
         <div className={styles.text}>
           <strong>{def.name}</strong>
           <span aria-live="polite">{label}</span>

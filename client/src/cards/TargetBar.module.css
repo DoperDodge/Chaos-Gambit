@@ -22,7 +22,7 @@
   gap: 10px;
 }
 .icon {
-  font-size: 26px;
+  flex: none;
 }
 .text {
   display: grid;

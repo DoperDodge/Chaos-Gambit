@@ -19,6 +19,7 @@ Milestone log: `docs/PROGRESS.md`.
 | `npm run e2e`                          | Playwright (Chromium only in this container; see DECISIONS)                   |
 | `npm run sim -- --games 5000 --seed 1` | bot simulator -> `reports/balance.md`                                         |
 | `npm run gen:card-tests`               | regenerate per-card smoke tests (`-- --skeleton` appends `it.todo` blocks)    |
+| `npx tsx tools/pixel-sheet.ts <dir>`   | pixel-art contact sheets (all sprites + card art) for visual review           |
 
 A milestone is done only when its acceptance list passes, `npm test` and `npm run build`
 are green, screenshots were reviewed (UI work) and it is committed.
@@ -31,7 +32,7 @@ shared/src/      pure engine + cards + protocol (@cg/shared, TS source, no build
   cards/         defs/<class>.ts catalog classMeta glossary wheel modes
   protocol/      messages.ts (zod, v:1)
 server/src/      index http ws lobby game session limits (Express + ws, single process)
-client/src/      app/ (store, routes) screens/ board/ cards/ fx/ net/ styles/
+client/src/      app/ (store, routes) screens/ board/ cards/ (pixel/ = sprite art) fx/ net/ styles/
 tools/           sim/ (bot simulator) gen-card-tests.ts
 e2e/             Playwright specs + viewport screenshots
 docs/            DECISIONS.md PROGRESS.md
@@ -81,6 +82,11 @@ docs/            DECISIONS.md PROGRESS.md
 
 Screenshots for the viewport matrix (§10.1) via `npm run e2e` (writes `e2e/screenshots/`).
 Never mark UI work done from reading code — look at the screenshots.
+
+Card art is pixel art, never emoji: card defs keep an emoji `icon` as data, the client maps it to
+a 16x16 sprite (`client/src/cards/pixel/iconMap.ts`; `tools/pixel.test.ts` requires one for every
+card and status/effect kind). The wheel is a ticket wheel shown only to the spinner
+(`e2e/wheel.spec.ts`).
 
 Animations: `e2e/fx.spec.ts` (showcase frames in `e2e/screenshots/fx/`, skip/Fast/Off, frame
 budget -> `perf.json`) and `e2e/fx-sweep.spec.ts` (all 250 cards animate). They drive the sandbox

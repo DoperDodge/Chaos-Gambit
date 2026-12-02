@@ -9,6 +9,7 @@
 import type { Side } from '@cg/shared';
 import { reducedMotion, speedFactor } from '../app/settings';
 import { toDisplay } from '../board/geometry';
+import { spriteCanvas } from '../cards/pixel/art';
 
 /** A board square, or a point in fractional cell units of display space (0,0 = top-left). */
 export type Where = number | { x: number; y: number };
@@ -612,23 +613,21 @@ export function sigil(at: Where, color: string, t = 1200, r = 1.2): void {
   });
 }
 
-/** A glyph or short text rising from a point (status icons, dice rolls). */
-export function glyph(at: Where, text: string, t = 900, size = 0.55): void {
+/** A pixel sprite rising from a point (status icons, tokens, card icons). Takes an emoji or a sprite key. */
+export function glyph(at: Where, icon: string, t = 900, size = 0.55): void {
+  const sprite = spriteCanvas(icon);
   add({
     dur: ms(t),
     draw(g, k, geo) {
       const c = cellPx(geo);
       const p = center(at, geo);
       const rise = reducedMotion() ? 0 : k * 0.6 * c;
+      const pop = reducedMotion() ? 1 : 0.85 + 0.15 * Math.min(1, k * 6);
+      const s = Math.round(size * c * 1.25 * pop);
       g.globalAlpha = env(k);
-      g.font = `700 ${size * c}px system-ui, sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.lineWidth = Math.max(2, c * 0.06);
-      g.strokeStyle = 'rgba(0,0,0,0.55)';
-      g.strokeText(text, p.x, p.y - rise);
-      g.fillStyle = '#ffffff';
-      g.fillText(text, p.x, p.y - rise);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(sprite, Math.round(p.x - s / 2), Math.round(p.y - rise - s / 2), s, s);
+      g.imageSmoothingEnabled = true;
     },
   });
 }

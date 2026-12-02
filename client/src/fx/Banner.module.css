@@ -26,6 +26,10 @@
   font-size: clamp(19px, 4.6vw, 26px);
   letter-spacing: 0.04em;
 }
+.icon {
+  margin-right: 0.35em;
+  vertical-align: -0.25em;
+}
 .sub {
   margin-top: 2px;
   color: var(--text-2);

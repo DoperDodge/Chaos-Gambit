@@ -17,9 +17,11 @@ import {
   type Rarity,
 } from '@cg/shared';
 import { useSession } from '../app/game';
-import { playSpin } from '../cards/Wheel';
+import { cardSprite } from '../cards/pixel/art';
+import { noteOpponentDraw, playSpin, spinBeatMs } from '../cards/Wheel';
 import { cardFx } from './CardFx';
 import { flash, registerBeat, showBanner, useDisplay } from './director';
+import { noteCardShown } from './lastPlayed';
 import { SCENES } from './scenes';
 import { sfx } from './sfx';
 import { anchorOf, playTemplate, type Anchor } from './templates';
@@ -29,6 +31,10 @@ import * as vfx from './vfx';
 const TIER_MS: Record<Rarity, number> = { common: 650, rare: 950, epic: 1500, legendary: 2600 };
 /** When the board effect starts, as a share of the card beat (the card lands first). */
 const LEAD: Record<Rarity, number> = { common: 0.3, rare: 0.35, epic: 0.38, legendary: 0.4 };
+/** The opponent's played card is held up this long (fly-in included) so it can be read. */
+const READ_MS: Record<Rarity, number> = { common: 1900, rare: 2000, epic: 2100, legendary: 2200 };
+/** Extra hold when an opponent's face-down card flips face up (trap sprung, Counter fired). */
+const FLIP_READ_MS = 1300;
 
 const DUST = ['#e7e5e4', '#a8a29e', '#d6d3d1'];
 const ARCANE = ['#c4b5fd', '#a78bfa', '#ffffff'];
@@ -59,6 +65,32 @@ function syncAll(d: Draft): void {
   const t = target();
   if (t) d.view = { ...t };
 }
+type Seat = PlayerView['players'][number];
+function patchSeat(d: Draft, side: 0 | 1, fn: (p: Seat) => Seat): void {
+  const players: PlayerView['players'] = [d.view.players[0], d.view.players[1]];
+  players[side] = fn(players[side]);
+  d.view = { ...d.view, players };
+}
+/** A card leaves `side`'s hand on screen when its beat starts (not when the server says so). */
+function leaveHand(d: Draft, side: 0 | 1, iid: number | undefined): void {
+  patchSeat(d, side, (p) => ({
+    ...p,
+    ...(p.hand ? { hand: p.hand.filter((c) => c.iid !== iid) } : {}),
+    handCount: Math.max(0, p.handCount - 1),
+  }));
+}
+/** Hands catch up with the server (a won card shows up once the wheel has finished). */
+function syncHands(d: Draft): void {
+  const t = target();
+  if (!t) return;
+  for (const side of [0, 1] as const)
+    patchSeat(d, side, (p) => ({
+      ...p,
+      ...(t.players[side].hand ? { hand: t.players[side].hand } : {}),
+      handCount: t.players[side].handCount,
+      pendingWheel: t.players[side].pendingWheel,
+    }));
+}
 function pieceSq(d: Draft, pid: number | undefined): number | undefined {
   if (pid === undefined) return undefined;
   const p = d.view.pieces.find((x) => x.id === pid && x.board === 0);
@@ -81,29 +113,40 @@ function anchorAt(d: Draft, side: 0 | 1, sq: number | undefined, pid?: number): 
 registerBeat('CARD_PLAYED', (ev, { rest }) => {
   if (ev.t !== 'CARD_PLAYED') return null;
   const def = cardDef(ev.card);
-  const ms = TIER_MS[ev.rarity] ?? 800;
+  const tier = TIER_MS[ev.rarity] ?? 800;
+  // The opponent's card comes up full size and holds long enough to read before it resolves
+  // (I know my own card already, so mine just flies to the table).
+  const theirs = ev.side !== target()?.me;
+  const lead = theirs ? READ_MS[ev.rarity] : tier * LEAD[ev.rarity];
+  // A Counter stops it: no board effect (the Cancelled stamp follows).
+  const cancelled = rest.some((e) => e.t === 'CARD_CANCELLED' && e.side === ev.side && e.card === ev.card);
+  const ms = theirs ? lead + tier * (1 - LEAD[ev.rarity]) : tier;
   return {
     ms,
     start(d) {
       sfx('card');
+      noteCardShown(ev.side, ev.card);
+      leaveHand(d, ev.side, ev.iid);
       showBanner(
-        `${def?.icon ?? ''} ${def?.name ?? ev.card}`,
+        def?.name ?? ev.card,
         `${nameOf(ev.side)} · ${RARITY_META[ev.rarity].shape} ${RARITY_META[ev.rarity].name} ${CLASS_META[ev.cls].name}`,
         ev.rarity,
         ms,
+        def ? cardSprite(def.id, def.icon) : undefined,
       );
       const a = def && here(0) ? anchorOf(d.view, def, ev.picks, ev.side) : null;
       const to = a && typeof a.main === 'number' ? vfx.screenOffsetOf(a.main) : null;
       cardFx({
-        mode: 'play',
+        mode: theirs ? 'reveal' : 'play',
         card: ev.card,
         rarity: ev.rarity,
-        mine: ev.side === d.view.me,
-        ms: ms + 200,
+        mine: !theirs,
+        ms: theirs ? lead + 420 : tier + 200,
+        ...(theirs ? { read: lead, big: true } : {}),
         ...(to ? { to } : {}),
       });
-      if (!def || !a) return;
-      vfx.after(ms * LEAD[ev.rarity], () => {
+      if (!def || !a || cancelled) return;
+      vfx.after(lead, () => {
         playTemplate(def, a);
         if (def.anim.bespoke) SCENES[def.anim.bespoke](a, { def, rest });
       });
@@ -117,9 +160,16 @@ registerBeat('CARD_SET', (ev) => {
     ms: 650,
     start(d) {
       sfx('card');
+      leaveHand(d, ev.side, ev.iid);
       const mine = ev.side === d.view.me;
       const def = ev.card ? cardDef(ev.card) : undefined;
-      showBanner(def ? `${def.icon} ${def.name} set` : 'Card set face-down', nameOf(ev.side), 'common', 650);
+      showBanner(
+        def ? `${def.name} set` : 'Card set face-down',
+        nameOf(ev.side),
+        'common',
+        650,
+        def ? cardSprite(def.id, def.icon) : undefined,
+      );
       const sq = ev.sq ?? pieceSq(d, ev.pid);
       const to = sq !== undefined && here(0) ? vfx.screenOffsetOf(sq) : null;
       cardFx({
@@ -172,33 +222,64 @@ registerBeat('CARD_CANCELLED', (ev, { rest }) => {
 registerBeat('TRAP_SPRUNG', (ev, { rest }) => {
   if (ev.t !== 'TRAP_SPRUNG') return null;
   const def = cardDef(ev.card);
+  // The opponent's trap flips face up and holds so I can read what got me.
+  const theirs = ev.side !== target()?.me;
+  const read = theirs ? FLIP_READ_MS : 0;
   return {
-    ms: 850,
+    ms: 850 + read,
     start(d) {
       sfx('trap');
+      noteCardShown(ev.side, ev.card);
       showBanner(
-        `${def?.icon ?? '⚙'} ${def?.name ?? 'Trap'}!`,
+        `${def?.name ?? 'Trap'}!`,
         `${nameOf(ev.side)}'s trap springs`,
         'trap',
-        850,
+        850 + read,
+        def ? cardSprite(def.id, def.icon) : 'beartrap',
       );
       cardFx({
         mode: 'flip',
         card: ev.card,
         rarity: def?.rarity ?? 'common',
-        mine: ev.side === d.view.me,
-        ms: 1000,
+        mine: !theirs,
+        ms: 1000 + read,
+        ...(theirs ? { read: 600 + read, big: true } : {}),
       });
       if (ev.sq !== undefined) flash(0, [ev.sq], 'trap', 800);
       if (!here(0)) return;
       const a = anchorAt(d, ev.side, ev.sq, ev.pid);
       const c = def?.anim.palette ?? CLASS_META.trap.color;
-      vfx.crackle(vfx.SKY(), a.main, c, 380);
-      vfx.after(220, () => {
-        vfx.ring(a.main, c, 600, 1.5);
-        vfx.burst(a.main, [c, '#ffffff', '#fecaca'], 18, { spark: true, speed: 1 });
+      vfx.after(read, () => {
+        vfx.crackle(vfx.SKY(), a.main, c, 380);
+        vfx.after(220, () => {
+          vfx.ring(a.main, c, 600, 1.5);
+          vfx.burst(a.main, [c, '#ffffff', '#fecaca'], 18, { spark: true, speed: 1 });
+        });
+        if (def?.anim.bespoke) SCENES[def.anim.bespoke](a, { def, rest });
       });
-      if (def?.anim.bespoke) SCENES[def.anim.bespoke](a, { def, rest });
+    },
+  };
+});
+
+/** A face-down card turned face up (a Counter firing, Bait & Switch, a sweep). */
+registerBeat('CARD_REVEALED', (ev) => {
+  if (ev.t !== 'CARD_REVEALED') return null;
+  const def = cardDef(ev.card);
+  const theirs = ev.side !== target()?.me;
+  const read = theirs ? FLIP_READ_MS : 0;
+  return {
+    ms: 700 + read,
+    start() {
+      sfx('card');
+      noteCardShown(ev.side, ev.card);
+      cardFx({
+        mode: 'flip',
+        card: ev.card,
+        rarity: def?.rarity ?? 'common',
+        mine: !theirs,
+        ms: 900 + read,
+        ...(theirs ? { read: 500 + read, big: true } : {}),
+      });
     },
   };
 });
@@ -214,19 +295,37 @@ registerBeat('CARD_FIZZLED', (ev) => {
   };
 });
 
-registerBeat('WHEEL_SPUN', (ev) => {
+registerBeat('WHEEL_SPUN', (ev, { next, rest }) => {
   if (ev.t !== 'WHEEL_SPUN') return null;
-  const mine = ev.side === target()?.me;
+  // The opponent's spin is not animated on my screen: a card back tinted with the (public)
+  // rarity pops into their hand instead.
+  const t = target();
+  if (ev.side !== t?.me) {
+    const count = t?.players[ev.side].handCount ?? 0;
+    return {
+      ms: 280,
+      start() {
+        noteOpponentDraw(ev.rarity, count);
+        sfx('card');
+      },
+    };
+  }
+  // Rerolls, Redraw's three draws, cards' special wheels and all but the last of several spins
+  // in a row (Windfall) are quick spins.
+  const quick =
+    ev.wheel !== 'normal' ||
+    !!ev.reroll ||
+    (next?.t === 'CARD_GAINED' && next.how === 'redraw') ||
+    rest.some((e) => e.t === 'WHEEL_SPUN' && e.side === ev.side);
   return {
-    ms: ev.wheel !== 'normal' ? 1300 : mine ? 3900 : 1900,
+    ms: spinBeatMs(quick),
     start() {
       playSpin({
-        mine,
         wedge: ev.wedge,
         rarity: ev.rarity,
         ...(ev.card ? { card: ev.card } : {}),
         wheel: ev.wheel,
-        who: nameOf(ev.side),
+        quick,
       });
     },
   };
@@ -245,6 +344,16 @@ registerBeat('CARD_STOLEN', (ev) => {
         mine: ev.to === d.view.me,
         ms: 900,
       });
+    },
+  };
+});
+
+registerBeat('CARD_GAINED', (ev) => {
+  if (ev.t !== 'CARD_GAINED') return null;
+  return {
+    ms: 0,
+    start(d) {
+      syncHands(d);
     },
   };
 });
@@ -280,7 +389,7 @@ registerBeat('ZONE_TRIGGERED', (ev) => {
         vfx.flash([ev.sq], '#ef4444', 450, 0.8);
         vfx.burst(ev.sq, ['#f97316', '#fbbf24', '#ef4444', '#44403c'], 32, { spark: true, speed: 1.3 });
         vfx.ring(ev.sq, '#f97316', 600, 2);
-        vfx.glyph(ev.sq, '💣', 700, 0.6);
+        vfx.glyph(ev.sq, 'bomb', 700, 0.6);
         vfx.shake(4, 300);
       } else vfx.ring(ev.sq, '#fbbf24', 450, 1);
     },
@@ -478,10 +587,11 @@ registerBeat('REALM_ENTERED', (ev) => {
     start(d) {
       syncAll(d);
       showBanner(
-        `${cardDef(ev.card)?.icon ?? '◈'} ${cardDef(ev.card)?.name ?? 'Realm'}`,
+        cardDef(ev.card)?.name ?? 'Realm',
         `A realm opens — ${ev.turns} turns`,
         'legendary',
         1400,
+        cardDef(ev.card) ? cardSprite(ev.card, cardDef(ev.card)!.icon) : 'portal',
       );
       // The sub-board unfolds out of the table on the next frame (once it is rendered).
       requestAnimationFrame(() => {
@@ -532,6 +642,7 @@ registerBeat('PRIMED_ACTIVATED', (ev, { rest }) => {
   return {
     ms: 900,
     start(d) {
+      noteCardShown(ev.side, ev.card);
       showBanner(`${def?.name ?? ''} activated!`, nameOf(ev.side), 'epic', 900);
       if (!here(0)) return;
       const a = anchorAt(d, ev.side, undefined);
@@ -594,11 +705,11 @@ const FX: Record<string, (sqs: number[]) => void> = {
   },
   shieldBlock(sqs) {
     vfx.ring(sqs[0]!, '#fde68a', 500, 1.1, 0.2);
-    vfx.glyph(sqs[0]!, '🛡️', 600, 0.5);
+    vfx.glyph(sqs[0]!, 'shield', 600, 0.5);
   },
   resisted(sqs) {
     vfx.ring(sqs[0]!, '#e2e8f0', 450, 1, 0.12);
-    vfx.glyph(sqs[0]!, '✋', 600, 0.45);
+    vfx.glyph(sqs[0]!, 'hand', 600, 0.45);
   },
   scapegoat(sqs) {
     vfx.sigil(sqs[0]!, '#e11d48', 700, 0.8);

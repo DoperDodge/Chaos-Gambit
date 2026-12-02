@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PlayerView } from '@cg/shared';
 import { effectChips } from './overlays';
+import { PixelIcon } from './pixel/PixelIcon';
 import styles from './EffectsPanel.module.css';
 
 /** Effects panel (§10.6): chips with owner colour and remaining duration; tap to highlight. */
@@ -33,7 +34,7 @@ export function EffectsPanel({
             aria-label={`${c.name}${c.owner !== null ? `, ${names[c.owner]}` : ''}${c.left ? `, ${c.left} left` : ''}`}
           >
             <span className={`${styles.owner} ${c.owner === 0 ? styles.w : c.owner === 1 ? styles.b : ''}`} />
-            <span aria-hidden="true">{c.icon}</span>
+            <PixelIcon icon={c.icon} size="1.35em" />
             <span className={styles.name}>{c.name}</span>
             {c.left && <span className={styles.left}>{c.left}</span>}
           </button>

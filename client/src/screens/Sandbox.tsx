@@ -16,6 +16,8 @@ import { pushUpdate, resetDisplay } from '../fx/director';
 import { go } from '../app/router';
 import { projectFor, actorOf, eventsFor } from '@cg/shared';
 import styles from './Sandbox.module.css';
+import { spriteForCard } from '../cards/pixel/iconMap';
+import { PixelIcon } from '../cards/pixel/PixelIcon';
 
 /** Developer sandbox (§10.7): two seats on one device, inject any card, undo, replay animations. */
 export function SandboxScreen() {
@@ -127,7 +129,7 @@ export function SandboxScreen() {
           <ul className={`${styles.list} scroll-y`}>
             {cards.map((c) => (
               <li key={c.id} className={styles.item}>
-                <span className={styles.icon}>{c.icon}</span>
+                <PixelIcon icon={spriteForCard(c.id, c.icon)} size={26} className={styles.icon} />
                 <span className={styles.name}>
                   <strong>{c.name}</strong>
                   <small>

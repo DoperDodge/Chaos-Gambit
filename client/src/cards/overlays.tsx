@@ -13,6 +13,8 @@ import {
 /** Player statuses whose value counts remaining charges ("next 2 spins"). */
 const CHARGES = new Set(['wheelRareBoost', 'wheelCommonReroll', 'wheelMinRare', 'foresight']);
 import type { SquareMark } from '../board/Board';
+import { spriteForCard } from './pixel/iconMap';
+import { PixelIcon } from './pixel/PixelIcon';
 import styles from './overlays.module.css';
 
 /** Terrain-like effect kinds rendered with a dedicated square style. */
@@ -55,7 +57,7 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
       const m: SquareMark = { sq, title: kind?.name ?? e.k };
       if (style) m.kind = style;
       else m.tint = effectTint(e.k, e.src);
-      if (kind?.token) m.label = kind.icon;
+      if (kind?.token) m.label = <PixelIcon icon={kind.icon} size="1.6em" />;
       marks.push(m);
     }
     if (e.k === 'graveyard') {
@@ -68,7 +70,12 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
   // My hidden traps.
   for (const fd of view.players[view.me].faceDown) {
     if (fd.sq !== undefined && (fd.board ?? 0) === board)
-      marks.push({ sq: fd.sq, kind: 'trapMine', label: '🪤', title: 'Your trap' });
+      marks.push({
+        sq: fd.sq,
+        kind: 'trapMine',
+        label: <PixelIcon icon="mousetrap" size="1.6em" />,
+        title: 'Your trap',
+      });
   }
   if (highlight) for (const sq of highlight) marks.push({ sq, kind: 'chipHighlight' });
 
@@ -85,7 +92,7 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
             key={st.id}
             className={`${styles.badge} ${STATUS_KINDS[st.k]!.negative ? styles.neg : styles.pos}`}
           >
-            {STATUS_KINDS[st.k]!.icon}
+            <PixelIcon icon={STATUS_KINDS[st.k]!.icon} size="1.45em" />
             {st.n > 0 && st.tick !== 'turn' && st.tick !== 'none' ? <b>{st.n}</b> : null}
           </span>
         ))}
@@ -121,7 +128,7 @@ export function effectChips(view: PlayerView): Chip[] {
     const card = cardDef(view.realm.card);
     chips.push({
       key: 'realm',
-      icon: card?.icon ?? '◈',
+      icon: card ? spriteForCard(card.id, card.icon) : 'portal',
       name: card?.name ?? 'Realm',
       owner: view.realm.caster,
       left: `${view.realm.casterTurnsLeft} turns`,
@@ -132,7 +139,7 @@ export function effectChips(view: PlayerView): Chip[] {
     const kind = EFFECT_KINDS[e.k];
     chips.push({
       key: `e${e.id}`,
-      icon: kind?.icon ?? '✦',
+      icon: kind?.icon ?? 'sparkle',
       name: kind?.name ?? e.k,
       owner: e.owner,
       left: unit(e.tick, e.n),
@@ -174,7 +181,7 @@ export function effectChips(view: PlayerView): Chip[] {
             : '';
       chips.push({
         key: `p${st.id}`,
-        icon: pk?.icon ?? '◆',
+        icon: pk?.icon ?? 'gem',
         name: `${pk?.name ?? st.k}${extra}`,
         owner: seat.side,
         left: unit(st.tick, st.n),
@@ -185,7 +192,7 @@ export function effectChips(view: PlayerView): Chip[] {
       const d = cardDef(pr.id);
       chips.push({
         key: `pr${pr.iid}`,
-        icon: d?.icon ?? '⏳',
+        icon: d ? spriteForCard(d.id, d.icon) : 'hourglass',
         name: `${d?.name ?? pr.id} (primed)`,
         owner: seat.side,
         left: `${pr.n} turns`,

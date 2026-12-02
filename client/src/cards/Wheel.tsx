@@ -1,39 +1,63 @@
-import { useEffect, useRef, useState } from 'react';
+/**
+ * The wheel (§2 #3-6, §11), drawn as an old diner ticket wheel: a metal ring hung from the
+ * ceiling with a card clipped to each of its 20 clips (10 Common / 6 Rare / 3 Epic / 1 Legendary,
+ * so the picture still equals the odds, §2 #5). It spins, slows down card by card (a tick and a
+ * haptic as each one passes the front), clacks to a stop with the cards swinging on their clips,
+ * and the card at the front is the one you draw: it unclips and comes up to you.
+ *
+ * Only the spinner sees this. The opponent's spin plays no animation; a card back tinted with the
+ * public rarity (§2 #13) just pops into their hand (`useOppDraw`).
+ */
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { create } from 'zustand';
-import { RARITY_META, WEDGES, type PlayerView, type Rarity } from '@cg/shared';
+import { RARITY_META, SPECIAL_WEIGHTS, WEDGES, allCards, type PlayerView, type Rarity } from '@cg/shared';
 import { useSession } from '../app/game';
 import { haptic, reducedMotion, speedFactor } from '../app/settings';
+import { skipAnimations } from '../fx/director';
 import { sfx } from '../fx/sfx';
-import { Card } from './Card';
+import { Card, CardBack } from './Card';
 import { infoOf } from './info';
+import { cardArtUrl } from './pixel/art';
+import { PixelIcon } from './pixel/PixelIcon';
 import styles from './Wheel.module.css';
 
 export interface SpinFx {
   id: number;
-  mine: boolean;
+  /** Wedge the server landed on (normal wheel); special wheels report 0. */
   wedge: number;
   rarity: Rarity;
   card?: string;
   wheel: string;
-  who: string;
+  /** A short spin: a Foresight / Clover reroll, a Redraw, or a card's special wheel. */
+  quick: boolean;
+}
+
+/** Overlay timing at Normal speed (ms): the spin, then the drawn card comes forward. */
+const TIMING = {
+  full: { spin: 2500, total: 4000 },
+  quick: { spin: 1050, total: 2100 },
+} as const;
+
+/** How long the director waits for a spin of mine (ms at Normal speed). */
+export function spinBeatMs(quick: boolean): number {
+  return TIMING[quick ? 'quick' : 'full'].total;
 }
 
 export const useWheelFx = create<{ spin: SpinFx | null }>(() => ({ spin: null }));
 let spinSeq = 1;
 
-/** Called by the director for WHEEL_SPUN (the beat itself waits for the animation). */
+/** Called by the director for my own WHEEL_SPUN (the beat waits for the overlay). */
 export function playSpin(s: Omit<SpinFx, 'id'>): void {
   const f = speedFactor();
   // Animations off: no overlay (a full hand still gets the Swap/Decline dialog).
   if (f === 0) return;
   const id = spinSeq++;
   useWheelFx.setState({ spin: { ...s, id } });
-  const total = s.wheel !== 'normal' ? 1300 : s.mine ? 3900 : 1900;
   window.setTimeout(
     () => {
       if (useWheelFx.getState().spin?.id === id) useWheelFx.setState({ spin: null });
     },
-    Math.max(250, total * (f || 0.15)),
+    Math.max(250, spinBeatMs(s.quick) * f),
   );
 }
 
@@ -41,148 +65,362 @@ export function clearSpin(): void {
   useWheelFx.setState({ spin: null });
 }
 
-const SEG = 360 / WEDGES.length;
+/**
+ * The opponent's latest wheel result: only the rarity is public (§2 #13). `count` is their hand
+ * size once the card is in, so the right card back gets tinted when the display catches up.
+ */
+export const useOppDraw = create<{ seq: number; rarity: Rarity | null; count: number }>(() => ({
+  seq: 0,
+  rarity: null,
+  count: 0,
+}));
 
-function WheelSvg({ size }: { size: number }) {
-  const r = size / 2;
-  const paths = WEDGES.map((rar, i) => {
-    const a0 = ((i * SEG - 90) * Math.PI) / 180;
-    const a1 = (((i + 1) * SEG - 90) * Math.PI) / 180;
-    const x0 = r + r * Math.cos(a0);
-    const y0 = r + r * Math.sin(a0);
-    const x1 = r + r * Math.cos(a1);
-    const y1 = r + r * Math.sin(a1);
-    const mid = (((i + 0.5) * SEG - 90) * Math.PI) / 180;
-    const tx = r + r * 0.74 * Math.cos(mid);
-    const ty = r + r * 0.74 * Math.sin(mid);
-    return (
-      <g key={i}>
-        <path
-          d={`M${r},${r} L${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1} Z`}
-          fill={RARITY_META[rar].color}
-          opacity={i % 2 ? 0.88 : 1}
-          stroke="#0c0a14"
-          strokeWidth={1.5}
-        />
-        <text
-          x={tx}
-          y={ty}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontSize={size * 0.06}
-          fill="#0c0a14"
-        >
-          {RARITY_META[rar].shape}
-        </text>
-      </g>
-    );
-  });
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
-      {paths}
-      <circle cx={r} cy={r} r={r * 0.16} fill="#1b1530" stroke="#f5f3ff" strokeWidth={2} />
-    </svg>
-  );
+export function noteOpponentDraw(rarity: Rarity, count: number): void {
+  const seq = useOppDraw.getState().seq + 1;
+  useOppDraw.setState({ seq, rarity, count });
+  window.setTimeout(() => {
+    if (useOppDraw.getState().seq === seq) useOppDraw.setState({ rarity: null });
+  }, 6000);
 }
 
-/** The wedge under the pointer (12 o'clock) when the wheel is turned `angle` degrees clockwise. */
-const wedgeAt = (angle: number) => Math.floor((((360 - (angle % 360)) % 360) / SEG) % WEDGES.length);
+// ------------------------------------------------------------------------------- geometry
+
+const N = WEDGES.length;
+const SEG = 360 / N;
+/** Ring radius (px, before the stage is scaled to fit the screen). */
+const R = 236;
+/** Camera tilt: we look down on the ring a little. */
+const TILT = -13;
+const STAGE_W = 430;
+const STAGE_H = 250;
+/** Height of the ring plane (the clips) inside the stage. */
+const RING_Y = 112;
+const TICKET_W = 64;
+const TICKET_H = (TICKET_W * 7) / 5;
+const CLIP_H = 8;
+
+const mod = (a: number, m: number) => ((a % m) + m) % m;
+
+/** Ticket rarities around the ring: the normal wheel is WEDGES; special wheels follow their odds. */
+export function slotRarities(kind: string): Rarity[] {
+  const w = kind === 'normal' ? undefined : SPECIAL_WEIGHTS[kind as keyof typeof SPECIAL_WEIGHTS];
+  if (!w) return [...WEDGES];
+  // Largest remainder: whole ticket counts that sum to N...
+  const ents = (Object.entries(w) as [Rarity, number][]).filter(([, v]) => v > 0);
+  const tot = ents.reduce((a, [, v]) => a + v, 0);
+  const counts = ents.map(([r, v]) => ({ r, exact: (v / tot) * N, n: Math.floor((v / tot) * N) }));
+  let left = N - counts.reduce((a, c) => a + c.n, 0);
+  for (const c of [...counts].sort((a, b) => b.exact - b.n - (a.exact - a.n))) {
+    if (left-- <= 0) break;
+    c.n++;
+  }
+  // ...spread evenly around the ring (each slot goes to the rarity furthest behind its share).
+  const out: Rarity[] = [];
+  const placed = new Map<Rarity, number>();
+  for (let i = 0; i < N; i++) {
+    let best = counts[0]!;
+    let bestD = -Infinity;
+    for (const c of counts) {
+      const d = (c.n * (i + 1)) / N - (placed.get(c.r) ?? 0);
+      if (d > bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    out.push(best.r);
+    placed.set(best.r, (placed.get(best.r) ?? 0) + 1);
+  }
+  return out;
+}
+
+let pool: Record<Rarity, string[]> | null = null;
+function cardsOf(r: Rarity): string[] {
+  if (!pool) {
+    pool = { common: [], rare: [], epic: [], legendary: [] };
+    for (const c of allCards()) pool[c.rarity].push(c.id);
+  }
+  return pool[r];
+}
+
+function shuffled<T>(a: readonly T[]): T[] {
+  const out = [...a];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/** Decoys per rarity picked once per session (enough for the 10/6/3/1 wheel without repeats). */
+const WARM: Record<Rarity, number> = { common: 14, rare: 9, epic: 5, legendary: 3 };
+let decoys: Record<Rarity, string[]> | null = null;
 
 /**
- * Full-screen wheel animation layer (§11): a decelerating ~3.2 s spin driven frame by frame so
- * every wedge passing the pointer flicks the flapper and (for my own spin) ticks a haptic and a
- * click; a rarity burst on landing, then the card flips face up. Reduced motion: no spin, the
- * wheel fades in already on its result.
+ * Pick this session's decoy cards and draw their pixel art while the browser is idle: a fresh
+ * card's art costs a few ms, and 19 of them at once would stall the first frame of a spin.
  */
+export function warmWheel(): void {
+  if (decoys || typeof window === 'undefined') return;
+  const picked: Record<Rarity, string[]> = { common: [], rare: [], epic: [], legendary: [] };
+  for (const r of Object.keys(WARM) as Rarity[]) picked[r] = shuffled(cardsOf(r)).slice(0, WARM[r]);
+  decoys = picked;
+  const queue = Object.values(picked).flat();
+  const later = (fn: () => void) =>
+    'requestIdleCallback' in window
+      ? window.requestIdleCallback(fn, { timeout: 3000 })
+      : globalThis.setTimeout(fn, 40);
+  const step = () => {
+    const id = queue.shift();
+    if (!id) return;
+    const img = new Image();
+    img.src = cardArtUrl(infoOf(id));
+    img.decode?.().catch(() => undefined);
+    later(step);
+  };
+  later(step);
+}
+
+interface Plan {
+  ids: string[];
+  rarities: Rarity[];
+  /** The slot that stops at the front: the drawn card. */
+  front: number;
+  /** Ring angles (deg): where it starts (where the last spin stopped) and where it stops. */
+  from: number;
+  to: number;
+}
+
+/** The ring keeps its angle between spins, like the real thing. */
+let restAngle = 0;
+const plans = new Map<number, Plan>();
+
+/** One plan per spin id (render may run twice in dev; the plan must not change). */
+function planFor(spin: SpinFx): Plan {
+  const have = plans.get(spin.id);
+  if (have) return have;
+  const rarities = slotRarities(spin.wheel);
+  let front = spin.wheel === 'normal' ? mod(spin.wedge, N) : -1;
+  if (front < 0 || rarities[front] !== spin.rarity) {
+    // Special wheels report no wedge: any ticket of the landed rarity will do (cosmetic).
+    const opts = rarities.flatMap((r, i) => (r === spin.rarity ? [i] : []));
+    front = opts.length ? opts[Math.floor(Math.random() * opts.length)]! : 0;
+    rarities[front] = spin.rarity;
+  }
+  // Decoys: cards of each ticket's rarity (purely visual; the real card is at `front`), from the
+  // session's pre-drawn set first, shuffled so the wheel looks different every spin.
+  warmWheel();
+  const used = new Set<string>(spin.card ? [spin.card] : []);
+  const offer: Partial<Record<Rarity, string[]>> = {};
+  const ids = rarities.map((r, i) => {
+    if (i === front && spin.card) return spin.card;
+    const list = (offer[r] ??= [...shuffled(decoys?.[r] ?? []), ...shuffled(cardsOf(r))]);
+    while (list.length) {
+      const id = list.shift()!;
+      if (!used.has(id)) {
+        used.add(id);
+        return id;
+      }
+    }
+    return cardsOf(r)[0]!;
+  });
+  const from = -mod(-restAngle, 360);
+  const base = from - (spin.quick ? 1 : 3) * 360;
+  // Slot i faces the front when the ring is turned to -i * SEG (mod 360).
+  const to = base - mod(base + front * SEG, 360);
+  restAngle = to;
+  const plan = { ids, rarities, front, from, to };
+  plans.set(spin.id, plan);
+  for (const k of plans.keys()) if (k < spin.id - 4) plans.delete(k);
+  return plan;
+}
+
+/**
+ * Scale the stage to the screen: the ring may run off the sides a little on a phone (its far
+ * sides fade out anyway); it grows on tablets and desktops.
+ */
+function fitScale(): number {
+  if (typeof window === 'undefined') return 1;
+  return Math.max(0.6, Math.min(1.5, (window.innerWidth - 8) / 400, (window.innerHeight * 0.5) / STAGE_H));
+}
+
+// ------------------------------------------------------------------------------- overlay
+
 export function WheelOverlay() {
   const spin = useWheelFx((s) => s.spin);
-  const [phase, setPhase] = useState<'spin' | 'land' | 'reveal'>('spin');
-  const wheelRef = useRef<HTMLDivElement>(null);
-  const pointerRef = useRef<HTMLDivElement>(null);
+  const cards = useSession((s) => !!s.view?.config.cards);
   useEffect(() => {
-    if (!spin) return;
+    if (cards) warmWheel();
+  }, [cards]);
+  if (!spin) return null;
+  return <TicketWheel key={spin.id} spin={spin} />;
+}
+
+type Phase = 'spin' | 'land' | 'reveal';
+
+function TicketWheel({ spin }: { spin: SpinFx }) {
+  const plan = planFor(spin);
+  const [phase, setPhase] = useState<Phase>('spin');
+  const ringRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef<HTMLDivElement>(null);
+  const scale = useMemo(fitScale, []);
+
+  useEffect(() => {
     const f = speedFactor() || 0.15;
-    const turns = spin.mine ? 6 : 3;
-    const jitter = ((spin.id * 7) % 9) - 4;
-    const target = turns * 360 + (360 - (spin.wedge * SEG + SEG / 2)) + jitter;
-    const spinMs = reducedMotion() || spin.wheel !== 'normal' ? 0 : (spin.mine ? 3200 : 1400) * f;
-    setPhase(spinMs ? 'spin' : 'land');
+    const t = TIMING[spin.quick ? 'quick' : 'full'];
+    const still = reducedMotion();
+    const spinMs = still ? 0 : t.spin * f;
+    const settleMs = still ? 0 : 300 * f;
+    // Ratchet: run a few degrees past the ticket, then clack back onto it.
+    const over = still ? 0 : -4;
+    const { from, to } = plan;
+    const ring = ringRef.current;
+    let leanShown = NaN;
+    const put = (a: number, lean: number) => {
+      if (!ring) return;
+      ring.style.transform = `translateZ(${-R}px) rotateY(${a}deg)`;
+      // Whole degrees only: --lean restyles every ticket, so it changes a few dozen times per
+      // spin instead of every frame.
+      const l = Math.round(lean);
+      if (l !== leanShown) {
+        leanShown = l;
+        ring.style.setProperty('--lean', `${l}deg`);
+      }
+    };
     let raf = 0;
-    let lastWedge = -1;
+    let lastIdx = Math.round(-from / SEG);
     let lastBuzz = -1e9;
     const t0 = performance.now();
     const tick = (now: number) => {
-      pointerRef.current?.animate?.([{ transform: 'rotate(-18deg)' }, { transform: 'rotate(0deg)' }], {
-        duration: 110,
+      pointerRef.current?.animate?.([{ transform: 'rotate(-24deg)' }, { transform: 'rotate(0deg)' }], {
+        duration: 130,
         easing: 'ease-out',
       });
-      if (spin.mine && now - lastBuzz > 45) {
+      if (now - lastBuzz > 45) {
         lastBuzz = now;
         haptic(4);
         sfx('tick');
       }
     };
     const frame = (now: number) => {
-      const k = Math.min(1, (now - t0) / spinMs);
-      const angle = target * (1 - Math.pow(1 - k, 4));
-      if (wheelRef.current) wheelRef.current.style.transform = `rotate(${angle}deg)`;
-      const under = wedgeAt(angle);
-      if (under !== lastWedge) {
-        if (lastWedge !== -1) tick(now);
-        lastWedge = under;
+      const el = now - t0;
+      let a = to;
+      let lean = 0;
+      if (el < spinMs) {
+        const k = el / spinMs;
+        const span = to + over - from;
+        a = from + span * (1 - Math.pow(1 - k, 4));
+        // The cards trail behind while the ring is fast (deg per ms -> a few degrees of lean).
+        const vel = (span * 4 * Math.pow(1 - k, 3)) / spinMs;
+        lean = Math.max(-18, Math.min(18, -vel * 11));
+      } else if (el < spinMs + settleMs) {
+        const k = (el - spinMs) / settleMs;
+        a = to + over * (1 - k) * (1 - k);
       }
-      if (k < 1) raf = requestAnimationFrame(frame);
+      put(a, lean);
+      const idx = Math.round(-a / SEG);
+      if (idx !== lastIdx) {
+        lastIdx = idx;
+        tick(now);
+      }
+      if (el < spinMs + settleMs) raf = requestAnimationFrame(frame);
     };
-    if (spinMs) raf = requestAnimationFrame(frame);
-    else if (wheelRef.current) wheelRef.current.style.transform = `rotate(${target}deg)`;
+    if (spinMs) {
+      put(from, 0);
+      raf = requestAnimationFrame(frame);
+    } else put(to, 0);
     const t1 = window.setTimeout(() => {
       setPhase('land');
-      if (spin.mine) {
-        sfx('land');
-        haptic([12, 40, 18]);
-      }
+      sfx('land');
+      haptic([12, 40, 18]);
     }, spinMs);
-    const t2 = window.setTimeout(() => setPhase('reveal'), spinMs + 250 * f);
+    const t2 = window.setTimeout(() => setPhase('reveal'), spinMs + settleMs + 420 * f);
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, [spin]);
-  if (!spin) return null;
-  const size = spin.mine ? Math.min(300, window.innerWidth * 0.72) : 150;
+  }, [spin, plan]);
+
   const rar = RARITY_META[spin.rarity];
-  const special = spin.wheel !== 'normal';
+  const landed = phase !== 'spin';
+  const skip = () => {
+    skipAnimations();
+    clearSpin();
+  };
   return (
     <div
-      className={`${styles.overlay} ${spin.mine ? styles.mine : styles.theirs}`}
-      aria-live="polite"
+      className={`${styles.overlay} ${landed ? styles.landed : ''} ${reducedMotion() ? styles.still : ''}`}
+      data-phase={phase}
+      style={{ ['--rar' as string]: rar.color } as CSSProperties}
       role="status"
+      aria-live="polite"
+      aria-label={
+        landed && spin.card ? `You drew ${infoOf(spin.card).name}, ${rar.name}` : 'The wheel is spinning'
+      }
+      onPointerDown={skip}
     >
       <div className={styles.title}>
-        {spin.mine ? (special ? 'Card!' : 'The wheel spins…') : `${spin.who} spins the wheel…`}
+        {landed ? 'Order up!' : spin.wheel === 'normal' ? 'The wheel spins…' : 'Bonus spin…'}
       </div>
-      {!special && (
-        <div className={styles.wheelBox} style={{ width: size, height: size }}>
-          <div ref={wheelRef} className={styles.wheel}>
-            <WheelSvg size={size} />
+      <div className={styles.stage} style={{ width: STAGE_W * scale, height: STAGE_H * scale }}>
+        <div
+          className={styles.scaler}
+          style={
+            {
+              width: STAGE_W,
+              height: STAGE_H,
+              transform: `scale(${scale})`,
+              ['--ring-y' as string]: `${RING_Y}px`,
+              ['--tw' as string]: `${TICKET_W}px`,
+              ['--th' as string]: `${TICKET_H}px`,
+              ['--clip' as string]: `${CLIP_H}px`,
+              ['--r' as string]: `${R}px`,
+            } as CSSProperties
+          }
+        >
+          <span className={styles.spot} aria-hidden="true" />
+          <div className={styles.view} aria-hidden="true">
+            <div className={styles.rig} style={{ transform: `rotateX(${TILT}deg)` }}>
+              <span className={styles.post} />
+              <div ref={ringRef} className={`${styles.ring} ${landed ? styles.settle : ''}`}>
+                <span className={styles.rim} />
+                {plan.ids.map((id, i) => (
+                  <div
+                    key={i}
+                    className={[
+                      styles.slot,
+                      landed && i === plan.front ? styles.front : '',
+                      phase === 'reveal' && i === plan.front ? styles.taken : '',
+                    ].join(' ')}
+                    style={{ transform: `rotateY(${i * SEG}deg) translateZ(${R}px)` }}
+                  >
+                    <span className={styles.clip} />
+                    <div className={styles.ticket}>
+                      <div className={styles.face}>
+                        <Card info={infoOf(id)} size="mini" />
+                      </div>
+                      <div className={`${styles.face} ${styles.backFace}`}>
+                        <CardBack size="mini" rarity={plan.rarities[i]} />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
           <div ref={pointerRef} className={styles.pointer} aria-hidden="true" />
-        </div>
-      )}
-      {(phase !== 'spin' || special) && (
-        <div className={styles.result} style={{ ['--rar' as string]: rar.color }}>
-          <span className={styles.burst} aria-hidden="true" />
-          <span className={styles.rarity}>
-            {rar.shape} {rar.name}
-          </span>
-          {spin.mine && spin.card && (phase === 'reveal' || special) && (
-            <div className={styles.reveal}>
+          {landed && <span className={styles.burst} aria-hidden="true" />}
+          {phase === 'reveal' && spin.card && (
+            <div className={styles.pop}>
               <Card info={infoOf(spin.card)} size="hand" />
             </div>
           )}
         </div>
-      )}
+      </div>
+      <div className={styles.caption}>
+        {phase === 'reveal' && spin.card && <b className={styles.cardName}>{infoOf(spin.card).name}</b>}
+        <span className={styles.rarity}>{landed ? `${rar.shape} ${rar.name}` : ''}</span>
+      </div>
     </div>
   );
 }
@@ -220,7 +458,7 @@ export function WheelChoice({ view }: { view: PlayerView }) {
         <div className={styles.actions}>
           {pw.canReroll && (
             <button className="btn" onClick={() => send({ t: 'WHEEL_CHOICE', choice: 'reroll' })}>
-              🔮 Reroll
+              <PixelIcon icon="crystal" size="1.25em" /> Reroll
             </button>
           )}
           <button className="btn" onClick={() => send({ t: 'WHEEL_CHOICE', choice: 'decline' })}>

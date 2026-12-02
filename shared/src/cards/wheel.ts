@@ -45,7 +45,8 @@ export type WheelKind =
   | 'altar'
   | 'deck';
 
-const SPECIAL_WEIGHTS: Record<Exclude<WheelKind, 'normal'>, Partial<Record<Rarity, number>>> = {
+/** Odds of the special wheels (the client draws their tickets from these, §2 #5). */
+export const SPECIAL_WEIGHTS: Record<Exclude<WheelKind, 'normal'>, Partial<Record<Rarity, number>>> = {
   cr: { common: 50, rare: 30 },
   common: { common: 1 },
   rare: { rare: 1 },

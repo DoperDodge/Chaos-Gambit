@@ -25,6 +25,8 @@ export interface Banner {
   title: string;
   sub?: string;
   tone: string;
+  /** Pixel sprite shown before the title (an emoji icon or a sprite key). */
+  icon?: string;
 }
 
 interface DisplayStore {
@@ -79,8 +81,14 @@ export function flash(board: number, sqs: number[], kind: string, ms = 700): voi
   }, ms);
 }
 
-export function showBanner(title: string, sub: string | undefined, tone: string, ms = 1600): void {
-  const b: Banner = { id: flashSeq++, title, ...(sub ? { sub } : {}), tone };
+export function showBanner(
+  title: string,
+  sub: string | undefined,
+  tone: string,
+  ms = 1600,
+  icon?: string,
+): void {
+  const b: Banner = { id: flashSeq++, title, ...(sub ? { sub } : {}), tone, ...(icon ? { icon } : {}) };
   useDisplay.setState({ banner: b });
   window.setTimeout(
     () => {

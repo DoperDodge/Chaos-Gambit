@@ -1,23 +1,13 @@
-import { memo, type CSSProperties } from 'react';
+import { memo, type CSSProperties, type ReactNode } from 'react';
 import { CLASS_META, RARITY_META, type CardClass, type CardInfo, type Rarity } from '@cg/shared';
+import { cardArtUrl } from './pixel/art';
+import { PixelIcon } from './pixel/PixelIcon';
 import styles from './Card.module.css';
 
-/** Deterministic hue from the card id (procedural art seed, §2 #20). */
-function seedHue(id: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0) % 360;
-}
-
-export function cardVars(info: { id: string; rarity: Rarity; cls: CardClass }): CSSProperties {
-  const hue = seedHue(info.id);
+export function cardVars(info: { rarity: Rarity; cls: CardClass }): CSSProperties {
   return {
     ['--rar' as string]: RARITY_META[info.rarity].color,
     ['--cls' as string]: CLASS_META[info.cls].color,
-    ['--hue' as string]: String(hue),
   };
 }
 
@@ -28,7 +18,7 @@ export interface CardProps {
   size?: CardSize;
   dimmed?: boolean;
   selected?: boolean;
-  badge?: string;
+  badge?: ReactNode;
   onClick?: () => void;
   className?: string;
   ariaLabel?: string;
@@ -73,7 +63,7 @@ function CardImpl({
         </span>
       </span>
       <span className={styles.art} aria-hidden="true">
-        <span className={styles.icon}>{info.icon}</span>
+        <img className={styles.artImg} src={cardArtUrl(info)} alt="" draggable={false} />
       </span>
       {size === 'mini' && <span className={styles.miniName}>{info.name}</span>}
       {size === 'full' && (
@@ -104,21 +94,27 @@ export function CardBack({
   rarity,
   size = 'mini',
   label,
+  className,
 }: {
   rarity?: Rarity;
   size?: CardSize;
   label?: string;
+  className?: string;
 }) {
   return (
     <span
-      className={`${styles.card} ${styles[size]} ${styles.back}`}
+      className={`${styles.card} ${styles[size]} ${styles.back} ${className ?? ''}`}
       style={rarity ? { ['--rar' as string]: RARITY_META[rarity].color } : undefined}
       aria-label={label ?? (rarity ? `${RARITY_META[rarity].name} card` : 'Hidden card')}
       role="img"
     >
-      <span className={styles.backEmblem} aria-hidden="true">
-        {rarity ? RARITY_META[rarity].shape : '♞'}
-      </span>
+      {rarity ? (
+        <span className={styles.backEmblem} aria-hidden="true">
+          {RARITY_META[rarity].shape}
+        </span>
+      ) : (
+        <PixelIcon icon="knight" className={styles.backKnight} />
+      )}
     </span>
   );
 }

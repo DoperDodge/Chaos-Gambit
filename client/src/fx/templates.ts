@@ -39,6 +39,7 @@ import {
   zone,
   type Where,
 } from './vfx';
+import { spriteForCard } from '../cards/pixel/iconMap';
 
 export interface Anchor {
   side: Side;
@@ -167,7 +168,7 @@ const CLASS_FX: Record<CardClass, (a: Anchor, color: string, s: Scale) => void> 
   },
   chaos(a, _c, s) {
     burst(a.main, CONFETTI, Math.round(26 * s.n), { gravity: 1, speed: 1.2 });
-    glyph(a.main, '🎲', 900, 0.6);
+    glyph(a.main, 'dice', 900, 0.6);
   },
 };
 
@@ -181,6 +182,6 @@ export function playTemplate(def: CardDef, a: Anchor): void {
     push(1.045, 1100);
   }
   CLASS_FX[def.cls](a, color, s);
-  if (def.rarity !== 'common') glyph(a.main, def.anim.icon ?? def.icon, 1000, 0.6);
+  if (def.rarity !== 'common') glyph(a.main, def.anim.icon ?? spriteForCard(def.id, def.icon), 1000, 0.6);
   if (s.shake) after(320, () => shake(s.shake, 380));
 }

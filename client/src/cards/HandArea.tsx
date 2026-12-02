@@ -1,9 +1,29 @@
-import type { PlayerView } from '@cg/shared';
+import type { ReactNode } from 'react';
+import { RARITY_META, type PlayerView, type Side } from '@cg/shared';
+import { useLastPlayed } from '../fx/lastPlayed';
 import { Card, CardBack } from './Card';
 import { infoOf } from './info';
+import { PixelIcon } from './pixel/PixelIcon';
 import { blockReasonFor } from './targeting';
 import type { SheetTarget } from './CardSheet';
+import { useOppDraw } from './Wheel';
 import styles from './HandArea.module.css';
+
+/** A small pixel icon + number badge for a card (locked turns, primed window...). */
+function Badge({ icon, n }: { icon: string; n?: number }) {
+  return (
+    <span className={styles.badge}>
+      <PixelIcon icon={icon} size="1.15em" />
+      {n !== undefined && n > 0 ? n : null}
+    </span>
+  );
+}
+
+function handBadge(c: { locked?: number; keep?: boolean }): { badge?: ReactNode } {
+  if (c.locked) return { badge: <Badge icon="lock" n={c.locked} /> };
+  if (c.keep) return { badge: <Badge icon="pin" /> };
+  return {};
+}
 
 export interface HandAreaProps {
   view: PlayerView;
@@ -37,7 +57,7 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
                 info={infoOf(c.id)}
                 size="mini"
                 dimmed={!interactive || !!blocked}
-                {...(c.locked ? { badge: `🔒${c.locked}` } : c.keep ? { badge: '📌' } : {})}
+                {...handBadge(c)}
                 onClick={() => onOpen({ kind: 'hand', iid: c.iid, id: c.id })}
               />
             );
@@ -66,14 +86,14 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
               key={`pr${pr.iid}`}
               info={infoOf(pr.id)}
               size="mini"
-              badge={`⏳${pr.n}`}
+              badge={<Badge icon="hourglass" n={pr.n} />}
               selected={interactive && blockReasonFor(view, pr.iid, true) === null}
               onClick={() => onOpen({ kind: 'primed', iid: pr.iid, id: pr.id })}
             />
           ))}
           {canRedraw && (
-            <button className={`btn ${styles.redraw}`} onClick={onRedraw}>
-              ♻
+            <button className={`btn ${styles.redraw}`} onClick={onRedraw} aria-label="Redraw">
+              <PixelIcon icon="recycle" size="1.4em" />
             </button>
           )}
         </div>
@@ -92,7 +112,7 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
               info={infoOf(c.id)}
               size="hand"
               dimmed={!interactive || !!blocked}
-              {...(c.locked ? { badge: `🔒${c.locked}` } : c.keep ? { badge: '📌' } : {})}
+              {...handBadge(c)}
               onClick={() => onOpen({ kind: 'hand', iid: c.iid, id: c.id })}
             />
           );
@@ -125,7 +145,7 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
                 key={`pr${pr.iid}`}
                 info={infoOf(pr.id)}
                 size="mini"
-                badge={`⏳${pr.n}`}
+                badge={<Badge icon="hourglass" n={pr.n} />}
                 selected={ready}
                 onClick={() => onOpen({ kind: 'primed', iid: pr.iid, id: pr.id })}
               />
@@ -133,7 +153,7 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
           })}
           {canRedraw && (
             <button className={`btn ${styles.redraw}`} onClick={onRedraw}>
-              ♻ Redraw
+              <PixelIcon icon="recycle" size="1.3em" /> Redraw
             </button>
           )}
         </div>
@@ -144,51 +164,93 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
 
 /** Opponent: card backs for their hand, face-down tokens, primed cards (public). */
 export function OpponentCards({ view, onOpen }: { view: PlayerView; onOpen: (t: SheetTarget) => void }) {
-  const opp = view.players[view.me === 0 ? 1 : 0];
+  const side: Side = view.me === 0 ? 1 : 0;
+  const opp = view.players[side];
+  const last = useLastPlayed((s) => s.cards[side]);
+  const draw = useOppDraw();
+  // Their newest card back carries the public rarity of the spin for a few seconds (§2 #13).
+  const fresh = draw.rarity && draw.count === opp.handCount ? opp.handCount - 1 : -1;
+  const lastInfo = last ? infoOf(last) : null;
   return (
     <div
       className={styles.opp}
       aria-label={`Opponent: ${opp.handCount} cards in hand, ${opp.faceDown.length} face-down`}
     >
-      {opp.hand
-        ? opp.hand.map((c) => (
-            <Card
-              key={c.iid}
-              info={infoOf(c.id)}
-              size="mini"
-              onClick={() => onOpen({ kind: 'view', id: c.id })}
-            />
-          ))
-        : Array.from({ length: opp.handCount }, (_, i) => <CardBack key={i} label="Card in hand" />)}
-      {opp.faceDown.map((fd) =>
-        fd.id ? (
-          <Card
-            key={`f${fd.slot}`}
-            info={infoOf(fd.id)}
-            size="mini"
-            badge="SET"
-            onClick={() => onOpen({ kind: 'view', id: fd.id! })}
-          />
-        ) : (
-          <span
-            key={`f${fd.slot}`}
-            className={styles.token}
-            title="Face-down card"
-            aria-label="Face-down card"
-          >
-            ⛉
-          </span>
-        ),
+      {lastInfo && (
+        <button
+          type="button"
+          className={styles.last}
+          onClick={() => onOpen({ kind: 'view', id: lastInfo.id })}
+          aria-label={`Last card they played: ${lastInfo.name}. Tap to read it.`}
+          title={`Last played: ${lastInfo.name}`}
+        >
+          <Card key={lastInfo.id} info={lastInfo} size="mini" className={styles.lastCard} />
+          <span className={styles.lastTag}>last</span>
+        </button>
       )}
-      {opp.primed.map((pr) => (
-        <Card
-          key={`p${pr.iid}`}
-          info={infoOf(pr.id)}
-          size="mini"
-          badge={`⏳${pr.n}`}
-          onClick={() => onOpen({ kind: 'view', id: pr.id })}
-        />
-      ))}
+      {(opp.hand ? opp.hand.length : opp.handCount) > 0 && (
+        <div className={styles.stack}>
+          {opp.hand
+            ? opp.hand.map((c) => (
+                <Card
+                  key={c.iid}
+                  info={infoOf(c.id)}
+                  size="mini"
+                  onClick={() => onOpen({ kind: 'view', id: c.id })}
+                />
+              ))
+            : Array.from({ length: opp.handCount }, (_, i) =>
+                i === fresh ? (
+                  <CardBack
+                    key={`new${draw.seq}`}
+                    rarity={draw.rarity!}
+                    className={styles.fresh}
+                    label={`New ${RARITY_META[draw.rarity!].name} card in hand`}
+                  />
+                ) : (
+                  <CardBack key={i} label="Card in hand" />
+                ),
+              )}
+        </div>
+      )}
+      {opp.faceDown.length > 0 && (
+        <div className={styles.stack}>
+          {opp.faceDown.map((fd) =>
+            fd.id ? (
+              <Card
+                key={`f${fd.slot}`}
+                info={infoOf(fd.id)}
+                size="mini"
+                badge="SET"
+                onClick={() => onOpen({ kind: 'view', id: fd.id! })}
+              />
+            ) : (
+              <span
+                key={`f${fd.slot}`}
+                className={styles.token}
+                title="Face-down card"
+                role="img"
+                aria-label="Face-down card"
+              >
+                <PixelIcon icon="question" size={16} />
+              </span>
+            ),
+          )}
+        </div>
+      )}
+      {opp.primed.length > 0 && (
+        <div className={styles.stack}>
+          {opp.primed.map((pr) => (
+            <Card
+              key={`p${pr.iid}`}
+              info={infoOf(pr.id)}
+              size="mini"
+              badge={<Badge icon="hourglass" n={pr.n} />}
+              onClick={() => onOpen({ kind: 'view', id: pr.id })}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

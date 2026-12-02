@@ -27,7 +27,7 @@ reason. Newest entries at the bottom of each section. Config keys refer to `Game
 | 17  | Draws            | Stalemate, agreement, insufficient material, threefold (hash includes effects), 100 plies w/o capture/pawn move/card | `noProgressPlies: 100`              |
 | 18  | Timer            | Off by default; 30/60/120 s per move; paused during wheel + Swap/Decline (max 20 s)                                  | `timer`                             |
 | 19  | Modes            | normal / chaos (wheel every turn, Legendary weight 8) / pure (no cards)                                              | `modes.ts`                          |
-| 20  | Card art         | Procedural frame + class glyph + icon + seeded gradient                                                              | `artSeed`                           |
+| 20  | Card art         | Procedural frame + class glyph + **pixel-art** picture (was: icon + seeded gradient; changed at Ulo's request, M6)   | `artSeed`                           |
 | 21  | Pieces           | Custom SVG set drawn for this project (no third-party art)                                                           | –                                   |
 | 22  | Persistence      | None; in-memory on one instance; client handles restarts                                                             | –                                   |
 
@@ -322,11 +322,10 @@ scripts` before installing. Verified by building the image and running the two-d
   wheel doesn't spin), plus an added **Off** (0: no animations, no wheel overlay; a full hand
   still gets the Swap/Decline dialog). The OS reduce-motion preference turns Normal/Fast into
   Reduced. e2e runs with Off.
-- **Wheel:** the spin is driven per frame (quartic ease-out, ~3.2 s for my spin, 1.4 s for theirs)
-  so each wedge passing the pointer flicks the flapper and, on my spins, ticks a haptic and a
-  click (at most every 45 ms). iOS has no Vibration API: `haptic()` toggles a hidden native
-  switch (`<input type="checkbox" switch>`, iOS 18+), which gives a light system tick and is
-  ignored elsewhere.
+- **Wheel:** (superseded by the ticket wheel below) the spin is driven per frame so each wedge
+  passing the pointer flicks the flapper and ticks a haptic and a click (at most every 45 ms).
+  iOS has no Vibration API: `haptic()` toggles a hidden native switch (`<input type="checkbox"
+switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
 - **Performance evidence:** no iPad or phone in this container, so Chromium numbers stand in: the
   heaviest scenes at a 390×844 viewport with the CPU throttled 4×, plus desktop
   (`e2e/fx.spec.ts` writes `e2e/screenshots/fx/perf.json`). Real-device numbers go in the M8
@@ -336,3 +335,40 @@ scripts` before installing. Verified by building the image and running the two-d
 - The log names a card's targets from the position before the play ("Shove on rook a8"); the
   realm name moved from a floating title (it collided with the header on short screens) into
   the status line.
+
+## M6 feedback round (Ulo: pixel art, ticket wheel, opponent's cards)
+
+- **Pixel art instead of emoji** (Ulo: "no emojis for the card art, pixel art instead").
+  Overrides the emoji picture of §2 #20. 16×16 hand-made and procedurally drawn sprites
+  (`client/src/cards/pixel/sprites/`, ~240 of them) on a 32-colour palette, auto-shaded and
+  outlined, composed onto a 40×24 class backdrop (seeded by card id, rarity glow/sparkles) and
+  scaled up nearest-neighbour to cached data URLs. Card defs keep their emoji `icon` as data
+  (tests, logs, the catalog); the client maps icon/card id → sprite (`iconMap.ts`), and
+  `tools/pixel.test.ts` requires a sprite for all 250 cards and every status/effect kind.
+  `npx tsx tools/pixel-sheet.ts <dir>` writes contact sheets for review. Every card, status chip,
+  token, banner and VFX glyph uses the sprites; card bodies are tinted by class (the seeded hue
+  read as noise next to the art).
+- **Ticket wheel** (Ulo: "like the receipt wheels at old restaurants … the one on top when it
+  stops is the card you draw"). A diner order wheel: a metal ring with 20 clipped cards (the 20
+  wedges, 10/6/3/1, so the picture still equals the odds, §2 #5), seen slightly from above. It
+  spins ~2.5 s (quartic ease-out, ratchet overshoot and clack back), the cards trail while it is
+  fast and swing on their clips when it stops, a flapper under the front card ticks (haptic +
+  click) per card, and the front card is the server's wedge: it unclips and comes forward large
+  with its full name and rarity. Decoys are cosmetic and client-random (they never reveal
+  anything); a session pool of decoys is drawn in idle time so a spin does not stall on its
+  first frame. Card special wheels (Fortune Cookie, Altar of Fate, Deck…) show tickets in their
+  own odds. Rerolls, Redraw's draws and all but the last of several spins in one batch are quick
+  (~1 s spin). Reduced motion: no spin, the result fades in. A tap skips.
+- **The hand follows the animation**, not the server: a won card reaches the hand when the
+  wheel finishes (it used to appear while the wheel was still turning) and a played or set card
+  leaves the hand when its beat starts.
+- **The opponent's spin is not shown** (Ulo). Overrides §4's "opponent sees a small wheel
+  (~1.5 s)". The public rarity (§2 #13) is still shown: a card back tinted with that rarity pops
+  into their hand and glows for a few seconds.
+- **The opponent's played card is shown, readable** (Ulo): it comes up as the full card (all its
+  text) in the middle of the screen and holds 1.9–2.2 s (fly-in included, scaled by the speed
+  setting; a tap skips) before shrinking into its target as the board effect starts. My own
+  cards keep the short flight. Face-down sets stay card backs (§2 hidden info); when the
+  opponent's trap springs or Counter fires, it flips face up (a real card back turning over)
+  and holds +1.3 s. Their last played/revealed card stays on their panel: tap to read it again.
+  A card stopped by a Counter no longer plays its board effect before the "Cancelled" stamp.

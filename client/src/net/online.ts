@@ -20,6 +20,7 @@ import { useSettings } from '../app/settings';
 import { loadString, saveString } from '../app/storage';
 import { receiveOnline, useSession } from '../app/game';
 import { resetDisplay } from '../fx/director';
+import { resetLastPlayed } from '../fx/lastPlayed';
 import { Socket, type NetStatus, type OutMsg } from './socket';
 
 const TOKEN_KEY = 'cg.token';
@@ -121,6 +122,7 @@ function handle(m: ServerMsg): void {
         reveal: null,
       });
       resetDisplay(m.view);
+      resetLastPlayed();
       useSession.setState({
         kind: 'online',
         view: m.view,

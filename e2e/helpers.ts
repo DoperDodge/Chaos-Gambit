@@ -30,7 +30,10 @@ export async function setSettings(page: Page, patch: Record<string, unknown>) {
 /** Dev-only sandbox hooks installed by client/src/app/devtools.ts under `vite dev`. */
 export interface DevHooks {
   reset(o?: { fen?: string; seed?: number; rich?: boolean; moves?: string[] }): string | null;
-  play(id: string, pick?: number): string | null;
+  /** With `as`, the play is shown to that side (the other side sees the opponent's reveal). */
+  play(id: string, pick?: number, as?: 0 | 1): string | null;
+  /** Spin a wheel for `side` (default: the side to move), seen by the side to move. */
+  spin(side?: 0 | 1, kind?: string): string | null;
   busy(): boolean;
   skip(): void;
   cards(): string[];

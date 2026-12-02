@@ -28,6 +28,8 @@ import {
   useTargeting,
 } from '../cards/targeting';
 import styles from './Game.module.css';
+import { spriteForCard } from '../cards/pixel/iconMap';
+import { PixelIcon } from '../cards/pixel/PixelIcon';
 
 export interface GameScreenProps {
   onLeave: () => void;
@@ -61,8 +63,9 @@ function PhaseBar({ view, names }: { view: PlayerView; names: [string, string] }
     return (
       <div className={`${styles.phase} ${styles.realm}`} role="status">
         <span>
-          {card?.icon} <strong>{card?.name}</strong> ·{' '}
-          {mine ? 'your move' : `${names[view.realm.toMove]} to move`} · {view.realm.casterTurnsLeft} turn
+          {card && <PixelIcon icon={spriteForCard(card.id, card.icon)} size="1.3em" />}{' '}
+          <strong>{card?.name}</strong> · {mine ? 'your move' : `${names[view.realm.toMove]} to move`} ·{' '}
+          {view.realm.casterTurnsLeft} turn
           {view.realm.casterTurnsLeft === 1 ? '' : 's'} left
         </span>
       </div>
@@ -296,7 +299,7 @@ export function GameScreen({
     !display.busy && !target.result && target.turn.side === target.me && target.turn.phase === 'main' && !a;
   const hand = cards ? (
     <HandArea
-      view={target}
+      view={shown}
       compact={layout.mode !== 'wide'}
       onOpen={setSheet}
       interactive={handInteractive}
@@ -316,7 +319,7 @@ export function GameScreen({
   const turnText = target.result
     ? 'Game over'
     : target.realm
-      ? `${cardDef(target.realm.card)?.icon ?? '◈'} ${cardDef(target.realm.card)?.name ?? 'Realm'} — ${names[target.realm.toMove]} to move`
+      ? `${cardDef(target.realm.card)?.name ?? 'Realm'} — ${names[target.realm.toMove]} to move`
       : `${names[target.turn.side]} to move${target.turn.inCheck !== null ? ' — check!' : ''}`;
 
   const menuButton = (

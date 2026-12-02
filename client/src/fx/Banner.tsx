@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { PixelIcon } from '../cards/pixel/PixelIcon';
 import { useDisplay } from './director';
 import styles from './Banner.module.css';
 
@@ -17,7 +18,10 @@ export function BannerLayer() {
             exit={{ scale: 1.05, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 380, damping: 26 }}
           >
-            <div className={styles.title}>{banner.title}</div>
+            <div className={styles.title}>
+              {banner.icon && <PixelIcon icon={banner.icon} size="1.3em" className={styles.icon} />}
+              {banner.title}
+            </div>
             {banner.sub && <div className={styles.sub}>{banner.sub}</div>}
           </motion.div>
         )}

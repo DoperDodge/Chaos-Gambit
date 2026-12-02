@@ -1,7 +1,6 @@
 .card {
   --rar: #9aa3af;
   --cls: #94a3b8;
-  --hue: 260;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -12,8 +11,14 @@
   text-align: left;
   border: 0;
   padding: 0;
+  /* Tinted by class so a hand reads at a glance (the pixel art carries the per-card look). */
   background:
-    linear-gradient(160deg, hsl(var(--hue) 45% 22%), hsl(calc(var(--hue) + 40) 40% 12%) 70%), #191526;
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--cls) 26%, #1c1630),
+      color-mix(in srgb, var(--cls) 8%, #110e1b) 70%
+    ),
+    #191526;
   box-shadow:
     0 0 0 2px var(--rar),
     0 6px 18px rgba(0, 0, 0, 0.45);
@@ -92,20 +97,26 @@ button.card:active {
 .art {
   position: relative;
   flex: 1 1 42%;
-  display: grid;
-  place-items: center;
+  display: block;
   margin: 2px 6px;
-  border-radius: 6px;
-  background:
-    radial-gradient(circle at 30% 25%, hsl(var(--hue) 80% 70% / 0.55), transparent 55%),
-    radial-gradient(circle at 75% 80%, hsl(calc(var(--hue) + 90) 80% 55% / 0.5), transparent 60%),
-    linear-gradient(135deg, color-mix(in srgb, var(--cls) 35%, #120f1d), #120f1d);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--cls) 30%, #120f1d);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--rar) 40%, transparent);
   min-height: 0;
 }
-.icon {
-  font-size: 34px;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+/* Pixel art (40x24, pre-scaled 8x with nearest-neighbour; the browser only scales it down). */
+.artImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
 }
 .body {
   position: relative;
@@ -177,9 +188,6 @@ button.card:active {
 .full .art {
   flex: 0 0 38%;
 }
-.full .icon {
-  font-size: 64px;
-}
 .full .foot {
   font-size: 11px;
 }
@@ -212,9 +220,6 @@ button.card:active {
 }
 .mini .art {
   margin: 2px 4px;
-}
-.mini .icon {
-  font-size: 24px;
 }
 .miniName {
   position: relative;
@@ -281,4 +286,12 @@ button.card:active {
 }
 .hand.back .backEmblem {
   font-size: 34px;
+}
+/* The plain card back: a pixel knight. */
+.backKnight {
+  width: 54% !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 6px rgba(139, 92, 246, 0.55));
 }

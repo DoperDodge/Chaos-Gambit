@@ -14,7 +14,10 @@ export function CreditsScreen() {
         <h2>Art &amp; sound</h2>
         <ul>
           <li>Chess pieces: the “Chaos” and “Minimal” sets were drawn for this project as inline SVG.</li>
-          <li>Card art is procedural: rarity frame, class glyph, per-card icon and a seeded gradient.</li>
+          <li>
+            Card art: original 16×16 pixel art drawn for this project (in code, no image files), framed by
+            rarity and class colour.
+          </li>
           <li>Sound effects are synthesized in the browser with the Web Audio API — no audio files.</li>
           <li>Fonts: your device’s system fonts.</li>
         </ul>
