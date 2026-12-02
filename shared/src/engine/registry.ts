@@ -21,6 +21,14 @@ export interface CardSystem {
   rescuePossible?(s: GameState, side: Side, kind: 'mate' | 'stalemate'): boolean;
 }
 
+export interface MoveInfo {
+  captured: boolean;
+  extra: boolean;
+  /** The piece that was captured (already off the board). */
+  victim?: Piece;
+  capSq?: number;
+}
+
 export interface MoveHooks {
   /**
    * Before a capture resolves. Return 'reverse' (capture cancelled, capturer destroyed,
@@ -31,7 +39,7 @@ export interface MoveHooks {
   /** After a piece was captured by a chess capture (attached traps, Soulbound...). */
   afterCapture?(ctx: Ctx, capturer: Piece | null, victim: Piece, sq: number, board: number): void;
   /** After any chess move resolved (zones onLand, traps, haste, sentinel...). */
-  afterMove?(ctx: Ctx, mover: Piece, m: Move, info: { captured: boolean; extra: boolean }): void;
+  afterMove?(ctx: Ctx, mover: Piece, m: Move, info: MoveInfo): void;
   /** End-of-turn processing for `side` before durations tick (occupancy, permafrost...). */
   turnEnd?(ctx: Ctx, side: Side): void;
   /** Duration ticking for `side` (statuses, effects, set/primed cards...). */

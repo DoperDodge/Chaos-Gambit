@@ -75,7 +75,11 @@ export type StatusKind =
   | 'hunted'
   | 'sanctum'
   | 'rallied'
-  | 'shieldAura';
+  | 'shieldAura'
+  | 'banished'
+  | 'reverseFrozen'
+  | 'mimic'
+  | 'soulbound';
 
 export interface Status {
   id: number;
@@ -131,6 +135,8 @@ export interface CardInstance {
   id: string;
   /** Locked for N more of the owner's turns (0 = not locked). */
   locked?: number;
+  /** turn.seq when the lock was applied (that turn's end doesn't count). */
+  lockBorn?: number;
   /** Keepsake: can't be discarded, stolen or locked until played. */
   keep?: boolean;
   /** turn.seq when gained (order = age). */

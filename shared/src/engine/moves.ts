@@ -49,9 +49,12 @@ export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): 
   const wasPawn = p.type === 'P';
   let captured = false;
   let intercepted: MoveOutcome['intercepted'] = null;
+  let victim: Piece | undefined;
+  let capSq: number | undefined;
 
   if (m.cap !== undefined) {
-    const victim = mustPiece(s, m.cap);
+    victim = mustPiece(s, m.cap);
+    capSq = victim.sq;
     const verdict = SYSTEM.moves.beforeCapture?.(ctx, p, victim, m);
     if (verdict) {
       intercepted = verdict;
@@ -59,6 +62,17 @@ export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): 
       capturePiece(ctx, victim, p);
       captured = true;
     }
+  }
+
+  if (captured && !s.pieces.includes(p)) {
+    // The capturer died in the act (Trojan Pawn): the move is spent, nothing lands.
+    s.ep = null;
+    t.ply++;
+    t.noProgress = 0;
+    s.history.reps = [];
+    t.captures++;
+    t.lastMove = { board: m.board, from: m.from, to: m.to, pid: m.pid, capture: true };
+    return { captured, intercepted: null };
   }
 
   if (intercepted) {
@@ -130,6 +144,10 @@ export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): 
   if (captured) t.captures++;
   t.lastMove = { board: m.board, from: m.from, to: m.to, pid: p.id, capture: captured };
 
-  SYSTEM.moves.afterMove?.(ctx, p, m, { captured, extra: !!opts.extra });
+  SYSTEM.moves.afterMove?.(ctx, p, m, {
+    captured,
+    extra: !!opts.extra,
+    ...(victim && captured ? { victim, capSq: capSq! } : {}),
+  });
   return { captured, intercepted: null };
 }

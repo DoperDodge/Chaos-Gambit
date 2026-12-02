@@ -178,6 +178,33 @@ export function profOf(p: Piece): Prof | null {
   return prof;
 }
 
+/** Square flags + global rules from the active effects on one board (cheap, no pieces). */
+export function terrainFor(
+  state: GameState,
+  board = 0,
+): { terrain: Uint16Array | null; rules: Rules | null } {
+  const b = state.boards[board];
+  if (!b) return { terrain: null, rules: null };
+  const n = b.w * b.h;
+  let terrain: Uint16Array | null = null;
+  let rules: Rules | null = null;
+  for (const e of state.effects) {
+    if (e.board !== board) continue;
+    const def = EFFECT_TERRAIN[e.k];
+    if (!def) continue;
+    const flag = (def.flag ?? 0) | (def.flagFor ? def.flagFor(e) : 0);
+    if (flag && e.sqs) {
+      terrain ??= new Uint16Array(n);
+      for (const s of e.sqs) if (s >= 0 && s < n) terrain[s] = terrain[s]! | flag;
+    }
+    if (def.rule) {
+      rules ??= emptyRules();
+      def.rule(e, rules, n);
+    }
+  }
+  return { terrain, rules };
+}
+
 export function buildPosition(state: GameState, board = 0): Position {
   const b = state.boards[board];
   if (!b) throw new Error(`no board ${board}`);
@@ -205,22 +232,7 @@ export function buildPosition(state: GameState, board = 0): Position {
     if (p.st.length && p.st.some((s) => s.k === 'shieldAura')) auraBearers.push(pp);
   }
 
-  let terrain: Uint16Array | null = null;
-  let rules: Rules | null = null;
-  for (const e of state.effects) {
-    if (e.board !== board) continue;
-    const def = EFFECT_TERRAIN[e.k];
-    if (!def) continue;
-    const flag = (def.flag ?? 0) | (def.flagFor ? def.flagFor(e) : 0);
-    if (flag && e.sqs) {
-      terrain ??= new Uint16Array(n);
-      for (const s of e.sqs) if (s >= 0 && s < n) terrain[s] = terrain[s]! | flag;
-    }
-    if (def.rule) {
-      rules ??= emptyRules();
-      def.rule(e, rules, n);
-    }
-  }
+  const { terrain, rules } = terrainFor(state, board);
 
   // Shield auras (Standard Bearer): friendly pieces adjacent to the bearer are Shielded.
   for (const pp of auraBearers) {
