@@ -14,7 +14,7 @@ import { recordLoss } from '../moves.js';
 import type { Ctx } from '../registry.js';
 import { NO_LAND, STEP_BLOCK } from '../terrain.js';
 import { terrainFor } from '../movegen.js';
-import type { Json, Piece, PieceType, Side, TickUnit } from '../types.js';
+import type { GameState, Json, Piece, PieceType, Side, TickUnit } from '../types.js';
 import { addStatus, hasStatus, removeStatus } from './status.js';
 
 export type DestroyCause = 'card' | 'trap' | 'hazard' | 'timer' | 'occupancy' | 'sacrifice' | 'realm';
@@ -23,9 +23,10 @@ export type DestroyCause = 'card' | 'trap' | 'hazard' | 'timer' | 'occupancy' | 
 const IGNORES_SHIELD = new Set<DestroyCause>(['timer', 'occupancy', 'sacrifice', 'realm']);
 
 /** Is the piece protected by Shield right now (status, Sanctum or a Standard Bearer aura)? */
-export function isShielded(ctx: Ctx, p: Piece): boolean {
+export function isShielded(ctx: { s: GameState }, p: Piece): boolean {
   if (p.type === 'K' || p.sq < 0) return false;
   if (hasStatus(p, 'shielded') || hasStatus(p, 'sanctum')) return true;
+  if (hasStatus(p, 'marked')) return false; // Marked pieces can't be shielded by an aura
   for (const q of ctx.s.pieces) {
     if (q === p || q.board !== p.board || q.sq < 0 || q.ctrl !== p.ctrl) continue;
     if (hasStatus(q, 'shieldAura') && chebyshev(ctx.s.boards[p.board]!.w, q.sq, p.sq) === 1) return true;

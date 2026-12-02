@@ -239,3 +239,27 @@ scripts` before installing. Verified by building the image and running the two-d
   Sacrificial Ward discards every non-Keepsake card, revealed. Bluff expires after 5 turns.
 - **Marked** pieces are not offered to Buckler/Bulwark and get no Standard Bearer aura. A Doomed
   status earned by the capture itself (Poison Dart) is not cleared by that capture.
+
+## Cards wave 5c — Attack + Ritual (M5)
+
+- **Snipe** lands the slider on the captured piece's square (it stays put if a capture hook
+  refilled the square) and is the turn's move. **Assassinate**'s "defended" means another piece
+  of the same side attacks the square (geometry; permissions ignored, like check).
+- **Gravity Crush** counts chess moves only (being pushed by a card is not moving); a piece
+  that never moved qualifies once its side has had 3 turns.
+- **Purge** strips every status the enemy's cards put on pieces in the area, good or bad:
+  control and transformations revert, Doomed/Fuse simply end, decoys are left alone. Enemy zones
+  lose the purged squares (and vanish if none remain); global effects are untouched.
+- **Meteor Strike** is a public, telegraphed zone that resolves at the start of the caster's next
+  turn; Shield saves a piece. **Orbital Lance** hits your own pieces too, and the own-king guard
+  forbids a file that would expose your king. **Coup d'État** may leave the enemy in check.
+- **Scramble** picks 4 of the rank's enemy pieces at random when there are more, then applies a
+  random permutation (some may stay put). **Shockwave** blasts diagonal neighbours diagonally; a
+  piece needs both squares free or it is destroyed (Shield saves it).
+- **Hunter's Mark** pays only if the piece is still Marked when you capture it.
+- **Rituals** pay their sacrifices as costs before the Counter window (never refunded). Revived
+  pieces leave the captured list. Necromancy's risen pieces appear at the start of your next
+  turn on a random empty square of your back rank (lost if it is full). Bloodlust triggers on
+  captures made on your own turn. Scapegoat negates the capture (the capturer stays, the move is
+  spent). Tithe's discard is revealed. Conversion is permanent (the pawn changes colour).
+  Kamikaze Pawn and Dark Pact cannot target Shielded pieces.

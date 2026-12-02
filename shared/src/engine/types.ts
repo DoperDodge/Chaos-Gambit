@@ -198,7 +198,8 @@ export type PlayerStatusKind =
   | 'forcedMover'
   | 'pendingExtraMove'
   | 'peek'
-  | 'cantCard';
+  | 'cantCard'
+  | 'pendingRevive';
 
 export interface PlayerStatus {
   id: number;

@@ -4,6 +4,25 @@ import { describe, it } from 'vitest';
 import { smokeCard } from '../../helpers/smoke.js';
 
 describe('ritual cards: generated smoke tests', () => {
+  it('RIT-C01 Pawn Offering', () => void smokeCard('RIT-C01'));
   it('RIT-C02 Blood for Cards', () => void smokeCard('RIT-C02'));
+  it('RIT-C03 Pact of Speed', () => void smokeCard('RIT-C03'));
+  it('RIT-C04 Kamikaze Pawn', () => void smokeCard('RIT-C04'));
+  it('RIT-C05 Tithe', () => void smokeCard('RIT-C05'));
+  it('RIT-C06 Sacrificial Swap', () => void smokeCard('RIT-C06'));
+  it('RIT-R01 Reanimate', () => void smokeCard('RIT-R01'));
+  it('RIT-R02 Dark Pact', () => void smokeCard('RIT-R02'));
+  it('RIT-R03 Pawn Bomb', () => void smokeCard('RIT-R03'));
+  it('RIT-R04 Conversion Ritual', () => void smokeCard('RIT-R04'));
+  it('RIT-R05 Rite of Passage', () => void smokeCard('RIT-R05'));
+  it('RIT-R06 Ritual of Haste', () => void smokeCard('RIT-R06'));
   it('RIT-E01 Hercules', () => void smokeCard('RIT-E01'));
+  it('RIT-E02 Phoenix Rite', () => void smokeCard('RIT-E02'));
+  it('RIT-E03 Bloodlust', () => void smokeCard('RIT-E03'));
+  it('RIT-E04 Altar of Fate', () => void smokeCard('RIT-E04'));
+  it('RIT-E05 Coronation Rite', () => void smokeCard('RIT-E05'));
+  it('RIT-E06 Scapegoat Rite', () => void smokeCard('RIT-E06'));
+  it('RIT-L01 Rite of Resurrection', () => void smokeCard('RIT-L01'));
+  it('RIT-L02 Faustian Bargain', () => void smokeCard('RIT-L02'));
+  it('RIT-L03 Necromancy', () => void smokeCard('RIT-L03'));
 });

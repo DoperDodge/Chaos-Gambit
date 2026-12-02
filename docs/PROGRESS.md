@@ -80,3 +80,6 @@
   prompts (Switcheroo, Whistle, Parry, Stolen Fate), `resolveAs` for Mirror Ward/Stolen Fate,
   owner-only mines. 109 hand-written tests; 500-game wave fuzz + 500-game all-card fuzz clean.
   Fixed on the way: Marked vs shields/aura, Poison Dart doom, realm-dead attached traps.
+- 5c Attack (37) + Ritual (21): statuses, control, banish, telegraphed Meteor, Snipe (replaces
+  the move), Purge, captured-piece revival, Necromancy/Bloodlust/Scapegoat listeners. 72 Attack
+  - 39 Ritual hand-written tests; 500-game wave fuzz and all-card fuzz clean.

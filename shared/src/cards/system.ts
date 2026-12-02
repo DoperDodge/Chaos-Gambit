@@ -530,6 +530,7 @@ P({ k: 'forcedMover', name: 'Compelled', icon: '🧲', negative: true });
 P({ k: 'pendingExtraMove', name: 'Extra move', icon: '⏭️', negative: false });
 P({ k: 'peek', name: 'Peeking', icon: '👀', negative: false });
 P({ k: 'cantCard', name: 'No cards', icon: '🚷', negative: true });
+P({ k: 'pendingRevive', name: 'Rising dead', icon: '🧟', negative: false });
 
 // ---------------------------------------------------------------------------------------------
 // Visibility: Fog of War and reveals (§7.9)
