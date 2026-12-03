@@ -24,7 +24,17 @@ export interface LogEntry {
   kind: 'move' | 'card' | 'system' | 'check' | 'result';
 }
 
-const ICON: Record<PieceType, string> = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', D: '🐉' };
+const ICON: Record<PieceType, string> = {
+  K: '♔',
+  Q: '♕',
+  R: '♖',
+  B: '♗',
+  N: '♘',
+  P: '♙',
+  D: '🐉',
+  T: 'T',
+  U: 'U',
+};
 let seq = 1;
 
 export function resultText(r: NonNullable<PlayerView['result']>, names: [string, string]): string {
@@ -178,7 +188,14 @@ export function formatEvents(
         });
         break;
       case 'CARD_DISCARDED':
-        if (ev.reason !== 'swap' && ev.reason !== 'declined' && ev.reason !== 'redraw')
+        if (ev.reason === 'unset')
+          out.push({
+            id: seq++,
+            side: ev.side,
+            text: `${names[ev.side]} took ${ev.card ? cname(ev.card) : 'a face-down card'} off the table`,
+            kind: 'card',
+          });
+        else if (ev.reason !== 'swap' && ev.reason !== 'declined' && ev.reason !== 'redraw')
           out.push({
             id: seq++,
             side: ev.side,
@@ -187,7 +204,14 @@ export function formatEvents(
           });
         break;
       case 'PIECE_DESTROYED':
-        if (ev.cause !== 'sacrifice')
+        if (ev.cause === 'parry')
+          out.push({
+            id: seq++,
+            side: null,
+            text: `Parried! ${PIECE_NAME[ev.type]} on ${sqName(ev.sq)} destroyed`,
+            kind: 'system',
+          });
+        else if (ev.cause !== 'sacrifice')
           out.push({
             id: seq++,
             side: null,

@@ -9,6 +9,7 @@ import {
   rankSquares,
 } from '../../engine/board.js';
 import { buildPosition, inCheck } from '../../engine/movegen.js';
+import { cardImmune } from '../../engine/mythic.js';
 import { cloneState } from '../../engine/state.js';
 import type { GameState, Pick, Piece, PieceType, Side } from '../../engine/types.js';
 import type { BespokeKey } from '../anim.js';
@@ -204,8 +205,9 @@ export const F = {
 
 export const ownPawns = (c: { s: GameState; me: Side }) =>
   boardPieces(c.s, (p) => p.ctrl === c.me && p.type === 'P');
+/** Enemy pieces a card of yours can affect (Warded pieces and a bouncing Bounce Back are out). */
 export const enemyPieces = (c: { s: GameState; enemy: Side }, pred: (p: Piece) => boolean = notKing) =>
-  boardPieces(c.s, (p) => p.ctrl === c.enemy && pred(p));
+  boardPieces(c.s, (p) => p.ctrl === c.enemy && !cardImmune(c.s, p) && pred(p));
 export const ownPieces = (c: { s: GameState; me: Side }, pred: (p: Piece) => boolean = notKing) =>
   boardPieces(c.s, (p) => p.ctrl === c.me && pred(p));
 

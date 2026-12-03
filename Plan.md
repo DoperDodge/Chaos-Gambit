@@ -561,7 +561,7 @@ Home, Lobby, Game, Game Over (result + reveal of hidden cards), **Codex** (brows
 
 ## Appendix A — Card catalog (250)
 
-**ID format:** `<CLS>-<R><NN>` where CLS = STG/TRP/ATK/EFF/CTR/RIT/RLM/CHS and R = C/R/E/L. Rules text uses the glossary in §8.4. Durations default to the **owner's turns**. "Set" = placed face-down (§5). "Free" = doesn't use your chess move or card play. Totals: **Common 100 · Rare 80 · Epic 50 · Legendary 20**. Classes: Stage 35 · Trap 34 · Attack 37 · Effect 58 · Counter 22 · Ritual 21 · Realm 11 · Chaos 32.
+**ID format:** `<CLS>-<R><NN>` where CLS = STG/TRP/ATK/EFF/CTR/RIT/RLM/CHS and R = C/R/E/L (M = Mythic, added in M9, see A9). Rules text uses the glossary in §8.4. Durations default to the **owner's turns**. "Set" = placed face-down (§5). "Free" = doesn't use your chess move or card play. Totals: **Common 100 · Rare 80 · Epic 50 · Legendary 20** (+ 2 Mythic). Classes: Stage 35 · Trap 34 · Attack 37 · Effect 58 · Counter 22 · Ritual 21 · Realm 11 · Chaos 32 (+ 2 Mythic Effects).
 
 Traps trigger when an **enemy piece lands on the square** (or captures the attached piece) unless the text says otherwise. A trap on a square can only be set on an empty square.
 
@@ -994,6 +994,22 @@ All randomness uses the seeded server RNG (§7.1). Random effects follow the own
 | CHS-L01 | Big Bang | Shuffle all non-king, non-pawn pieces on the board (both colors) randomly among the squares they occupy (rerolled up to 25 times so that neither king ends in check). |
 | CHS-L02 | Wheel of Gods | Spin a 12-segment mega wheel. **6 boons:** Crown (spawn a Queen on a random empty square of your first 3 ranks), Smite (destroy a random enemy non-king piece), Bounty (refill your hand with Epics), Time (take an extra turn), Aegis (Shield all your pieces for 3 turns), Mutiny (control a random enemy non-queen piece for 3 turns). **4 banes:** Plague (lose 2 random pawns), Amnesia (discard your hand), Reshuffle (Chess960 Shuffle on yourself), Tribute (the enemy gets a free Rare card). **2 wild:** Calm (nothing), Echo (spin again). |
 
+
+### A9. MYTHIC (2) — added in M9 at Ulo's request
+
+Mythic is a fifth rarity above Legendary: about one pull per player every 15 games (a tiny wheel
+weight per mode, calibrated with the simulator; see DECISIONS M9). Mythics come only from the
+regular wheel, can't be Countered, and can be turned off in the lobby ("Mythic cards"). Each
+summons a unique piece on the centre of your third rank (the rank in front of your starting
+pawns): you choose d3 or e3 (d6 or e6 for Black); if both are taken, the nearest empty squares
+are offered instead.
+
+**Mythic (2)**
+
+| ID | Name | Rules |
+|---|---|---|
+| EFF-M01 | Parry Terry | Summon Parry Terry on the centre of your third rank. He moves like a mini queen: up to 2 squares in any straight or diagonal line. **Parry:** on every other enemy turn (starting with the next one) his parry is up for that turn. The first enemy attack on him that turn is parried: a piece that captures him is destroyed instead (a Shielded or Warded attacker is only stopped; a king can't capture him then), and an enemy Attack card or Stage effect does nothing to him. One parry per turn. |
+| EFF-M02 | Bounce Back | Summon Bounce Back on the centre of your third rank. He moves 1 square forward, left or right (and captures the same way). **Ward:** while he stands, your two most valuable pieces besides him and your king are Warded: enemy pieces can't capture them and enemy cards don't affect them. **Bounce:** on every other enemy turn (starting with the next one) nothing of the enemy's can capture or affect him. |
 ---
 
 ## Appendix B — Implementation order inside M5 (suggested)

@@ -1,5 +1,6 @@
 /** Zones, rule-worlds, hazards and triggers (all live in `state.effects`). */
 import { EFFECT_KINDS } from '../kinds.js';
+import { withSource } from '../mythic.js';
 import type { Ctx } from '../registry.js';
 import type { Effect, JsonObject, Side, TickUnit } from '../types.js';
 
@@ -50,7 +51,7 @@ export function removeEffect(ctx: Ctx, e: Effect, reason: 'expired' | 'purged' |
   const i = ctx.s.effects.indexOf(e);
   if (i < 0) return;
   ctx.s.effects.splice(i, 1);
-  if (reason === 'expired') EFFECT_KINDS[e.k]?.onExpire?.(ctx, e);
+  if (reason === 'expired') EFFECT_KINDS[e.k]?.onExpire?.(withSource(ctx, e.owner, e.src), e);
   const ev = { t: 'ZONE_EXPIRED' as const, eid: e.id, k: e.k, ...(e.src ? { src: e.src } : {}) };
   if (e.hidden) ctx.log.emitPrivate(e.owner, ev);
   else ctx.log.emit(ev);

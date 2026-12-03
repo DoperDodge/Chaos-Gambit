@@ -4,6 +4,8 @@
  */
 import { buildPosition, inCheck } from './movegen.js';
 import { positionKey } from './hash.js';
+import { MYTHIC_REASON, flipMythicPhases, refreshMythics } from './mythic.js';
+import { addStatus, removeStatus } from './ops/status.js';
 import { SYSTEM, type Ctx } from './registry.js';
 import { hasMainMove, insufficientMaterial, legalMovesFor } from './rules.js';
 import { deepClone } from './state.js';
@@ -64,6 +66,7 @@ export function endTurn(ctx: Ctx): Side {
   SYSTEM.moves.turnEnd?.(ctx, side);
   if (s.result) return side;
   SYSTEM.moves.tick?.(ctx, side);
+  flipMythicPhases(ctx, side);
   ctx.log.emit({ t: 'TURN_ENDED', side, seq: s.turn.seq });
   // A draw offer lapses once its recipient finishes a turn without accepting.
   if (s.drawOffer !== null && s.drawOffer !== side) s.drawOffer = null;
@@ -128,10 +131,20 @@ export function evaluateTurn(ctx: Ctx): void {
   );
 }
 
+/** Mythic passives follow the board: fresh statuses for new Terrys / Bounce Backs, wards moved. */
+function refreshPassives(ctx: Ctx): void {
+  refreshMythics(
+    ctx,
+    (p, k, by, v) => void addStatus(ctx, p, k, { n: -1, by, v, force: true, allowKing: true }),
+    (p, k) => void removeStatus(ctx, p, (st) => st.k === k, MYTHIC_REASON),
+  );
+}
+
 /** Advance the state machine until a player has to act (or the game is over). */
 export function settle(ctx: Ctx): void {
   const s = ctx.s;
   for (let guard = 0; guard < 64; guard++) {
+    refreshPassives(ctx);
     if (s.result || s.prompt || s.realm) return;
     const t = s.turn;
     if (s.players[t.side].pendingWheel.length) return;

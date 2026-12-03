@@ -273,6 +273,14 @@ export function renderReport(input: ReportInput): string {
       `those landed Epic+ (target ${pct((2 * (cfg.wheelWeights.epic + cfg.wheelWeights.legendary)) / (cfg.wheelWeights.common + cfg.wheelWeights.rare + 2 * (cfg.wheelWeights.epic + cfg.wheelWeights.legendary)))}).`,
   );
   p();
+  const perPlayer = (w.clean + w.modified) / Math.max(1, 2 * st.games);
+  p(
+    `Mythic: ${int(w.mythic)} Mythic cards dealt in ${int(st.games)} games, ${(
+      (w.mythic / Math.max(1, 2 * st.games)) *
+      15
+    ).toFixed(2)} per player per 15 games (target about 1; ${perPlayer.toFixed(1)} normal spins per player per game).`,
+  );
+  p();
   if (vs) {
     const c = vs.styles.smart;
     const g = vs.styles.chess;

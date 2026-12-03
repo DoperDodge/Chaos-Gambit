@@ -6,7 +6,7 @@
 import type { Emitted, GameEvent } from './events.js';
 import { buildPosition, inCheck } from './movegen.js';
 import { legalMovesFor } from './rules.js';
-import { phaseOf, type Phase } from './state.js';
+import { DISCARD_SET_AFTER, phaseOf, setAge, type Phase } from './state.js';
 import type {
   CardInstance,
   Controller,
@@ -51,6 +51,8 @@ export interface FaceDownView {
   choice?: string;
   /** Remaining turns before expiry (owner only). */
   n?: number;
+  /** Owner only: own turns until it can be discarded (0 = it can be now). */
+  discardIn?: number;
   /** Index in set order (public): tokens are shown in order. */
   slot: number;
   revealed?: boolean;
@@ -198,6 +200,7 @@ function projectSeat(
       if (fd.pieceId !== undefined) v.pieceId = fd.pieceId;
       if (fd.choice !== undefined) v.choice = fd.choice;
       v.n = fd.n;
+      v.discardIn = Math.max(0, DISCARD_SET_AFTER - setAge(s, seat, fd));
     } else v.revealed = true;
     return v;
   });

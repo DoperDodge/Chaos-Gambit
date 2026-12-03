@@ -23,6 +23,8 @@ export const BESPOKE_KEYS = [
   'noMansLand',
   'orbitalLance',
   'oubliette',
+  'parryTerry',
+  'bounceBack',
   'phoenix',
   'possession',
   'reaper',
@@ -42,7 +44,7 @@ export const BESPOKE_KEYS = [
 
 export type BespokeKey = (typeof BESPOKE_KEYS)[number];
 
-/** §11 "always bespoke": every Legendary plus these signature Epics. */
+/** §11 "always bespoke": every Legendary and Mythic plus these signature Epics. */
 export const SIGNATURE_EPICS: readonly string[] = [
   'ATK-E01', // Meteor Strike
   'STG-E02', // Wildfire

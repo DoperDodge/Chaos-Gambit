@@ -10,12 +10,16 @@ export const BLACK: Side = 1;
 export type Controller = Side | 2;
 export const NEUTRAL = 2 as const;
 
-/** P N B R Q K plus D = Dragon (neutral realm monster: queen + knight movement). */
-export type PieceType = 'P' | 'N' | 'B' | 'R' | 'Q' | 'K' | 'D';
+/**
+ * P N B R Q K plus D = Dragon (neutral realm monster: queen + knight movement) and the two Mythic
+ * summons (M9): T = Parry Terry (a queen limited to two squares), U = Bounce Back (one square
+ * forward, left or right).
+ */
+export type PieceType = 'P' | 'N' | 'B' | 'R' | 'Q' | 'K' | 'D' | 'T' | 'U';
 export type PromoType = 'N' | 'B' | 'R' | 'Q';
 
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
-export const RARITIES: readonly Rarity[] = ['common', 'rare', 'epic', 'legendary'];
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export const RARITIES: readonly Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythic'];
 export type CardClass = 'stage' | 'trap' | 'attack' | 'effect' | 'counter' | 'ritual' | 'realm' | 'chaos';
 export const CARD_CLASSES: readonly CardClass[] = [
   'stage',
@@ -79,7 +83,11 @@ export type StatusKind =
   | 'banished'
   | 'reverseFrozen'
   | 'mimic'
-  | 'soulbound';
+  | 'soulbound'
+  // Mythic passives (M9): intrinsic, never cleansed or dispelled.
+  | 'parry'
+  | 'bounce'
+  | 'warded';
 
 export interface Status {
   id: number;
@@ -148,6 +156,8 @@ export interface SetCard {
   id: string;
   /** turn.seq when set. */
   born: number;
+  /** The owner's own-turn number when it was set (Discard unlocks after DISCARD_SET_AFTER of them). */
+  own?: number;
   /** Remaining owner turns before it expires; -1 = never. */
   n: number;
   sq?: number;
@@ -385,6 +395,8 @@ export interface GameConfig {
   noProgressPlies: number;
   publicRarity: boolean;
   disableLegendary: boolean;
+  /** Lobby option: the wheel never lands on Mythic (M9). */
+  disableMythic: boolean;
   /** Per-move timer in seconds (0 = off). Enforced by the server, not the engine. */
   timer: number;
   /** Optional allow-list of card ids (Sandbox / wave fuzz). Empty = whole catalog. */
@@ -437,6 +449,11 @@ export interface Move {
   castle?: { rid: number; rfrom: number; rto: number };
   ep?: boolean;
   double?: boolean;
+  /**
+   * The victim is a Parry Terry with his parry up (M9): 1 = the capturer is destroyed instead,
+   * 2 = the capture is only blocked (the capturer is Shielded or Warded). Either way nothing moves.
+   */
+  parry?: 1 | 2;
 }
 
 export const otherSide = (s: Side): Side => (s === 0 ? 1 : 0);

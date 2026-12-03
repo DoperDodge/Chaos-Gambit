@@ -57,6 +57,7 @@ export function LobbyScreen({ code }: { code: string }) {
   const link = `${window.location.origin}/?join=${lobby.code}`;
   const set = (patch: Partial<LobbySettings>) => setLobbySettings(patch);
   const cards = lobby.settings.mode !== 'pure';
+  const blitz = lobby.settings.mode === 'blitz';
 
   const share = async () => {
     try {
@@ -152,12 +153,13 @@ export function LobbyScreen({ code }: { code: string }) {
         </div>
         <div className={page.field}>
           <span>
-            Move timer<small>Paused while the wheel spins.</small>
+            Move timer
+            <small>{blitz ? 'Blitz always gives 30 s per move.' : 'Paused while the wheel spins.'}</small>
           </span>
           <Seg<number>
             label="Move timer"
             value={lobby.settings.timer}
-            disabled={!isHost}
+            disabled={!isHost || blitz}
             options={[
               [0, 'Off'],
               [30, '30 s'],
@@ -179,6 +181,21 @@ export function LobbyScreen({ code }: { code: string }) {
               aria-label="Disable Legendary cards"
               disabled={!isHost}
               onClick={() => set({ disableLegendary: !lobby.settings.disableLegendary })}
+            />
+          </div>
+        )}
+        {cards && (
+          <div className={page.field}>
+            <span>
+              Mythic cards<small>Parry Terry and Bounce Back: about one pull in 15 games.</small>
+            </span>
+            <button
+              className={page.switch}
+              role="switch"
+              aria-checked={!lobby.settings.disableMythic}
+              aria-label="Mythic cards"
+              disabled={!isHost}
+              onClick={() => set({ disableMythic: !lobby.settings.disableMythic })}
             />
           </div>
         )}

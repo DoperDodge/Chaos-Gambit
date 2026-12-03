@@ -44,6 +44,7 @@ const ICE = ['#7dd3fc', '#e0f2fe', '#38bdf8'];
 const SHADOW = ['#1e1b4b', '#4c1d95', '#0f172a'];
 const NECRO = ['#22c55e', '#14532d', '#bbf7d0'];
 const CONFETTI = ['#f43f5e', '#f59e0b', '#22c55e', '#38bdf8', '#a855f7', '#fde047'];
+const PRISM = ['#ff4fd8', '#ffd84a', '#63e3ea', '#8ee07a', '#b05cff'];
 
 /** Squares of upcoming events of one type (look-ahead). */
 function upcoming(rest: readonly GameEvent[], pick: (e: GameEvent) => number[] | null): number[] {
@@ -229,6 +230,43 @@ export const SCENES: Record<BespokeKey, Scene> = {
     }
     glyph(centre, 'roulette', 2000, 1.6);
     after(800, () => burst(centre, CONFETTI, 50, { speed: 1.4, gravity: 0.8 }));
+  },
+
+  // ---- Mythics (M9): prism colours, a beat longer than a Legendary ----------------------------
+  parryTerry(a, c) {
+    const at = spawned(c.rest)[0] ?? a.main;
+    dim(0.5, 2000);
+    vignette('rgba(255,79,216,0.85)', 2200);
+    // He arrives in a flash of steel: two blades cross over his square, then the parry glints.
+    beam({ x: -1, y: -1 }, at, '#e2e8f0', 420, 0.12);
+    after(140, () => beam({ x: 9, y: -1 }, at, '#e2e8f0', 420, 0.12));
+    after(420, () => {
+      flash([at], '#ffffff', 300, 0.8);
+      burst(at, ['#ffffff', '#ffd84a', '#e2e8f0'], 40, { spark: true, speed: 1.6 });
+      PRISM.forEach((col, i) => after(i * 80, () => ring(at, col, 800, 1.4 + i * 0.4, 0.1)));
+      glyph(at, 'fencer', 1500, 1.1);
+      shake(5, 320);
+    });
+    after(1100, () => glyph(at, 'parry', 900, 0.7));
+  },
+  bounceBack(a, c) {
+    const at = spawned(c.rest)[0] ?? a.main;
+    dim(0.5, 2000);
+    vignette('rgba(99,227,234,0.8)', 2200);
+    // He drops in and bounces twice; the prism rings carry his ward outward.
+    trail(SKY(), at, '#ff4fd8', 420, 0.2);
+    after(400, () => {
+      ring(at, '#ff4fd8', 600, 1.6, 0.18);
+      burst(at, PRISM, 30, { speed: 1.2, gravity: 0.9 });
+      shake(5, 260);
+      glyph(at, 'bouncer', 1500, 1.1);
+    });
+    after(700, () => ring(at, '#63e3ea', 520, 1.2, 0.16));
+    after(950, () => ring(at, '#ffd84a', 460, 0.9, 0.14));
+    after(1150, () => {
+      PRISM.forEach((col, i) => after(i * 90, () => ring(at, col, 1000, 2 + i * 0.6, 0.08)));
+      glyph(at, 'ward', 900, 0.7);
+    });
   },
 
   // ---- Signature Epics and other set pieces -------------------------------------------------

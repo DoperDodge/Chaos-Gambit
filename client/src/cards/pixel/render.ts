@@ -276,19 +276,44 @@ const BACKDROPS: Record<CardClass, Backdrop> = {
   },
 };
 
-const RARITY_SPARKS: Record<Rarity, number> = { common: 0, rare: 2, epic: 3, legendary: 5 };
+const RARITY_SPARKS: Record<Rarity, number> = { common: 0, rare: 2, epic: 3, legendary: 5, mythic: 8 };
 const RARITY_COLOR: Record<Rarity, string> = {
   common: '#9aa3af',
   rare: '#3b82f6',
   epic: '#a855f7',
   legendary: '#f59e0b',
+  mythic: '#ff4fd8',
 };
+/** Mythic sparkles cycle through the prism. */
+const PRISM = ['#ff4fd8', '#ffd84a', '#63e3ea', '#8ee07a', '#b05cff'].map(rgb);
+
+/** Mythic backdrop (any class): deep space, an aurora ribbon in prism colours and stars. */
+function mythicBackdrop(img: PixelImage, rnd: () => number): void {
+  fillV(img, rgb('#1d0b33'), rgb('#06050f'), 6);
+  const ph = rnd() * 6;
+  for (let x = 0; x < img.w; x++) {
+    const yc = img.h * 0.42 + Math.sin((x / img.w) * Math.PI * 2 + ph) * img.h * 0.2;
+    const c = PRISM[Math.floor((x / img.w) * PRISM.length) % PRISM.length]!;
+    for (let y = 0; y < img.h; y++) {
+      const d = Math.abs(y - yc);
+      if (d < 4) put(img, x, y, c, d < 1 ? 0.55 : d < 2.5 ? 0.32 : 0.14);
+    }
+  }
+  for (let i = 0; i < 22; i++) {
+    const x = Math.floor(rnd() * img.w);
+    const y = Math.floor(rnd() * img.h);
+    put(img, x, y, rnd() < 0.3 ? rgb('#fff2a8') : rgb('#f7f3ff'), rnd() < 0.5 ? 1 : 0.6);
+  }
+}
 
 /** Full card art: backdrop + sprite. Stable for a given card id. */
 export function artImage(id: string, sprite: string, cls: CardClass, rarity: Rarity): PixelImage {
   const img = image(ART_W, ART_H);
   const rnd = prng(hashId(id));
-  BACKDROPS[cls](img, rnd);
+  if (rarity === 'mythic') {
+    mythicBackdrop(img, rnd);
+    glow(img, 20, 12, 13, rgb('#ff4fd8'), 0.2);
+  } else BACKDROPS[cls](img, rnd);
   if (rarity === 'legendary') glow(img, 20, 12, 12, rgb('#f59e0b'), 0.22);
   if (rarity === 'epic') glow(img, 20, 12, 12, rgb('#a855f7'), 0.2);
   const sp = spriteImage(sprite);
@@ -302,7 +327,7 @@ export function artImage(id: string, sprite: string, cls: CardClass, rarity: Rar
     const left = i % 2 === 0;
     const x = left ? 2 + Math.floor(rnd() * 7) : ART_W - 3 - Math.floor(rnd() * 7);
     const y = 2 + Math.floor(rnd() * (ART_H - 4));
-    sparkle(img, x, y, rc);
+    sparkle(img, x, y, rarity === 'mythic' ? PRISM[i % PRISM.length]! : rc);
   }
   return img;
 }

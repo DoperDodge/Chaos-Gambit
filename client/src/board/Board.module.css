@@ -362,3 +362,49 @@
     filter: drop-shadow(0 0 10px #fde68a) brightness(1.25);
   }
 }
+
+/* M9 Mythic pieces: a slow prism glow. Warded pieces: a cyan ward ring under them. */
+.mythic .svg {
+  animation: mythicGlow 3.2s ease-in-out infinite alternate;
+}
+@keyframes mythicGlow {
+  from {
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.05) #ff4fd8) drop-shadow(0 0 calc(var(--cell) * 0.1) rgba(255, 79, 216, 0.55));
+  }
+  to {
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.05) #63e3ea) drop-shadow(0 0 calc(var(--cell) * 0.1) rgba(99, 227, 234, 0.55));
+  }
+}
+.warded::before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 4%;
+  height: 22%;
+  border-radius: 50%;
+  border: max(1.5px, calc(var(--cell) * 0.035)) solid rgba(99, 227, 234, 0.9);
+  box-shadow:
+    0 0 calc(var(--cell) * 0.1) rgba(99, 227, 234, 0.75),
+    inset 0 0 calc(var(--cell) * 0.06) rgba(99, 227, 234, 0.6);
+  animation: wardPulse 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes wardPulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mythic .svg {
+    animation: none;
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.06) #ff4fd8);
+  }
+  .warded::before {
+    animation: none;
+  }
+}
+:root[data-speed='reduced'] .mythic .svg,
+:root[data-speed='reduced'] .warded::before {
+  animation: none;
+}

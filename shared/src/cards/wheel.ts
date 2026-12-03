@@ -76,6 +76,7 @@ export function excludedIds(s: GameState, side: Side): Set<string> {
 
 /** Eligible card ids of a rarity (catalog order). */
 export function eligiblePool(s: GameState, side: Side, rarity: Rarity, extraExclude?: Set<string>): string[] {
+  if (rarity === 'mythic' && s.config.disableMythic) return [];
   const ex = excludedIds(s, side);
   const allow = s.config.cardPool && s.config.cardPool.length ? new Set(s.config.cardPool) : null;
   return allCards()
@@ -98,7 +99,7 @@ export function pickCardId(
     if (pool.length) return { id: rngPick(ctx.s.rng, pool), rarity: rr };
   }
   // Nothing below: try above (tiny pools in Sandbox / wave fuzz).
-  for (let r = rarityRank(rarity) + 1; r < 4; r++) {
+  for (let r = rarityRank(rarity) + 1; r < RARITY_BY_RANK.length; r++) {
     const rr = RARITY_BY_RANK[r]!;
     const pool = eligiblePool(ctx.s, side, rr, extraExclude);
     if (pool.length) return { id: rngPick(ctx.s.rng, pool), rarity: rr };
@@ -108,10 +109,12 @@ export function pickCardId(
 
 function weightsFor(ctx: Ctx, side: Side, kind: WheelKind): Record<Rarity, number> {
   const s = ctx.s;
+  // Mythics only ever come off the regular wheel (M9).
   const base: Record<Rarity, number> =
     kind === 'normal'
-      ? { ...s.config.wheelWeights }
-      : { common: 0, rare: 0, epic: 0, legendary: 0, ...SPECIAL_WEIGHTS[kind] };
+      ? // configs from before M9 carry no Mythic weight
+        { ...s.config.wheelWeights, mythic: s.config.wheelWeights.mythic ?? 0 }
+      : { common: 0, rare: 0, epic: 0, legendary: 0, mythic: 0, ...SPECIAL_WEIGHTS[kind] };
   if (kind === 'normal') {
     const pl = s.players[side];
     if (pl.spinsSinceEpic >= s.config.pityAfter) {
@@ -122,12 +125,13 @@ function weightsFor(ctx: Ctx, side: Side, kind: WheelKind): Record<Rarity, numbe
     if (getPlayerStatus(s, side, 'wheelMinRare')) base.common = 0;
   }
   if (s.config.disableLegendary) base.legendary = 0;
+  if (s.config.disableMythic) base.mythic = 0;
   return base;
 }
 
 function rollRarity(ctx: Ctx, side: Side, kind: WheelKind): Rarity {
   const w = weightsFor(ctx, side, kind);
-  const order: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
+  const order = RARITY_BY_RANK;
   let r =
     order[
       rngWeighted(

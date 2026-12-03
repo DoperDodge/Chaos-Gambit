@@ -28,11 +28,23 @@ import { anchorOf, playTemplate, type Anchor } from './templates';
 import * as vfx from './vfx';
 
 /** Card beat lengths per rarity (§11 tier budgets; the board effect overlaps the next beats). */
-const TIER_MS: Record<Rarity, number> = { common: 650, rare: 950, epic: 1500, legendary: 2600 };
+const TIER_MS: Record<Rarity, number> = {
+  common: 650,
+  rare: 950,
+  epic: 1500,
+  legendary: 2600,
+  mythic: 3200,
+};
 /** When the board effect starts, as a share of the card beat (the card lands first). */
-const LEAD: Record<Rarity, number> = { common: 0.3, rare: 0.35, epic: 0.38, legendary: 0.4 };
+const LEAD: Record<Rarity, number> = { common: 0.3, rare: 0.35, epic: 0.38, legendary: 0.4, mythic: 0.42 };
 /** The opponent's played card is held up this long (fly-in included) so it can be read. */
-const READ_MS: Record<Rarity, number> = { common: 1900, rare: 2000, epic: 2100, legendary: 2200 };
+const READ_MS: Record<Rarity, number> = {
+  common: 1900,
+  rare: 2000,
+  epic: 2100,
+  legendary: 2200,
+  mythic: 2600,
+};
 /** Extra hold when an opponent's face-down card flips face up (trap sprung, Counter fired). */
 const FLIP_READ_MS = 1300;
 
@@ -714,6 +726,27 @@ const FX: Record<string, (sqs: number[]) => void> = {
   scapegoat(sqs) {
     vfx.sigil(sqs[0]!, '#e11d48', 700, 0.8);
     vfx.embers(sqs, ['#e11d48', '#7f1d1d'], 10);
+  },
+  // Mythic passives (M9)
+  parry(sqs) {
+    const at = sqs[0]!;
+    sfx('parry');
+    vfx.flash([at], '#ffffff', 260, 0.75);
+    vfx.crackle(vfx.SKY(), at, '#e2e8f0', 260);
+    vfx.burst(at, ['#ffffff', '#ffd84a', '#e2e8f0'], 26, { spark: true, speed: 1.5 });
+    vfx.ring(at, '#ffd84a', 520, 1.4, 0.12);
+    vfx.glyph(at, 'parry', 700, 0.62);
+    vfx.shake(4, 260);
+  },
+  warded(sqs) {
+    vfx.ring(sqs[0]!, '#63e3ea', 560, 1.15, 0.2);
+    vfx.glyph(sqs[0]!, 'ward', 650, 0.52);
+  },
+  bounce(sqs) {
+    const at = sqs[0]!;
+    vfx.ring(at, '#ff4fd8', 380, 1.05, 0.22);
+    vfx.after(160, () => vfx.ring(at, '#63e3ea', 420, 1.5, 0.14));
+    vfx.glyph(at, 'boomerang', 650, 0.52);
   },
 };
 

@@ -1,6 +1,7 @@
 /** Applying a chosen chess move to the real state (captures, castling, en passant, promotion). */
 import { deletePiece, mustPiece, relocate } from './board.js';
-import { forgetPiece } from './ops/pieces.js';
+import { guardBlocks, spendParry } from './mythic.js';
+import { destroyPiece, forgetPiece } from './ops/pieces.js';
 import { SYSTEM, type Ctx } from './registry.js';
 import type { Fate, Move, Piece } from './types.js';
 
@@ -38,16 +39,31 @@ function removeCaptured(ctx: Ctx, victim: Piece, by: Piece | null): { sq: number
   return { sq, board };
 }
 
-/** A capture outside a chess move (card effects): remove the victim, then run the capture hooks. */
-export function capturePiece(ctx: Ctx, victim: Piece, by: Piece | null): void {
+/**
+ * A capture outside a chess move (card effects): remove the victim, then run the capture hooks.
+ * False when a Mythic protection stopped it.
+ */
+export function capturePiece(ctx: Ctx, victim: Piece, by: Piece | null): boolean {
+  if (guardBlocks(ctx, victim)) return false;
   const { sq, board } = removeCaptured(ctx, victim, by);
   SYSTEM.moves.afterCapture?.(ctx, by, victim, sq, board);
   forgetPiece(ctx, victim.id);
+  return true;
+}
+
+/**
+ * Parry Terry turns a capture on the capturer (M9): his parry is spent and the capturer is
+ * destroyed, or only stopped when it can't be (Shielded / Warded, `m.parry === 2`).
+ */
+function parryCapture(ctx: Ctx, capturer: Piece, terry: Piece, m: Move): 'reverse' | 'negate' {
+  spendParry(ctx, terry);
+  if (m.parry === 1 && destroyPiece(ctx, capturer, 'parry', { src: 'parry' })) return 'reverse';
+  return 'negate';
 }
 
 export interface MoveOutcome {
   captured: boolean;
-  /** The capture was intercepted (Divine Retribution / Scapegoat). */
+  /** The capture was intercepted (Divine Retribution / Scapegoat / a parry). */
   intercepted: 'reverse' | 'negate' | null;
 }
 
@@ -65,7 +81,9 @@ export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): 
   if (m.cap !== undefined) {
     victim = mustPiece(s, m.cap);
     capSq = victim.sq;
-    const verdict = SYSTEM.moves.beforeCapture?.(ctx, p, victim, m);
+    const verdict = m.parry
+      ? parryCapture(ctx, p, victim, m)
+      : SYSTEM.moves.beforeCapture?.(ctx, p, victim, m);
     if (verdict) {
       intercepted = verdict;
     } else {

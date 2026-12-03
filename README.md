@@ -8,7 +8,7 @@ Plays in the browser on iPad, phone and desktop. Two players per game, online (l
 share link) or pass-and-play on one device.
 
 - New to it? **How to play** on the home screen explains it in 60 seconds.
-- **Codex**: all 250 cards by class and rarity; every card has an animation preview
+- **Codex**: all 252 cards by class and rarity; every card has an animation preview
   (`/codex/<card id>`, e.g. `/codex/TRP-C01`).
 - Modes: **Normal**, **Chaos** (the wheel spins every turn, Legendaries are more common) and **Pure** (plain chess).
 - Design spec: [`Plan.md`](Plan.md) · decisions where the spec was open:

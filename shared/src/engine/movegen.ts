@@ -15,6 +15,7 @@
  */
 import { PIECE_VALUE } from './board.js';
 import { EFFECT_TERRAIN, NO_LAND, SLIDER_BLOCK, STEP_BLOCK, TF, emptyRules, type Rules } from './terrain.js';
+import { mythicUp } from './mythic.js';
 import type { Controller, GameState, Move, Piece, PieceType, PromoType, Side } from './types.js';
 
 export interface Prof {
@@ -37,6 +38,10 @@ export interface Prof {
   rallied: boolean;
   /** Marked pieces can't be Shielded (Standard Bearer's aura skips them). */
   marked: boolean;
+  /** Can't be captured at all: Warded, or a Bounce Back bouncing this turn (M9). */
+  immune: boolean;
+  /** A Parry Terry whose parry is up this turn: a capture turns on the capturer (M9). */
+  parry: boolean;
 }
 
 export interface PPiece {
@@ -86,6 +91,19 @@ const K_OFF: readonly (readonly [number, number])[] = [
   [0, -1],
   [1, -1],
 ];
+/** Bounce Back: one square forward (White up the board), left or right. */
+const U_OFF: readonly [readonly (readonly [number, number])[], readonly (readonly [number, number])[]] = [
+  [
+    [0, 1],
+    [1, 0],
+    [-1, 0],
+  ],
+  [
+    [0, -1],
+    [1, 0],
+    [-1, 0],
+  ],
+];
 const R_DIRS = K_OFF.filter(([f, r]) => f === 0 || r === 0);
 const B_DIRS = K_OFF.filter(([f, r]) => f !== 0 && r !== 0);
 const Q_DIRS = K_OFF;
@@ -112,6 +130,8 @@ function emptyProf(): Prof {
     ironclad: false,
     rallied: false,
     marked: false,
+    immune: false,
+    parry: false,
   };
 }
 
@@ -211,6 +231,15 @@ export function terrainFor(
   return { terrain, rules };
 }
 
+/** Mythic passives that depend on whose turn it is (M9). */
+function mythicProf(state: GameState, p: Piece, pp: PPiece): void {
+  for (const st of p.st) {
+    if (st.k === 'warded') (pp.prof ??= emptyProf()).immune = true;
+    else if (st.k === 'bounce' && mythicUp(state, p, 'bounce')) (pp.prof ??= emptyProf()).immune = true;
+    else if (st.k === 'parry' && mythicUp(state, p, 'parry')) (pp.prof ??= emptyProf()).parry = true;
+  }
+}
+
 export function buildPosition(state: GameState, board = 0): Position {
   const b = state.boards[board];
   if (!b) throw new Error(`no board ${board}`);
@@ -232,6 +261,7 @@ export function buildPosition(state: GameState, board = 0): Position {
       // Realm sub-boards use standard movement: statuses are suspended there (§7.7).
       prof: board === 0 ? profOf(p) : null,
     };
+    if (board === 0 && p.st.length) mythicProf(state, p, pp);
     cells[p.sq] = pp;
     pieces.push(pp);
     if (p.type === 'K') kings[p.color] = pp;
@@ -341,6 +371,9 @@ export function captureAllowed(pos: Position, p: PPiece, t: PPiece, from: number
   }
   const tp = t.prof;
   if (tp) {
+    if (tp.immune) return false;
+    // A parrying Terry would turn on the capturer, and a king can never be destroyed.
+    if (tp.parry && p.type === 'K') return false;
     if (tp.shielded) return false;
     if (tp.ironclad && PIECE_VALUE[p.type] < PIECE_VALUE[t.type]) return false;
   }
@@ -372,12 +405,17 @@ function hobbledBlocks(pos: Position, p: PPiece, from: number, to: number): bool
 // Pseudo-legal generation
 // ---------------------------------------------------------------------------------------------
 
+function markParry(m: Move, p: PPiece, cap: PPiece): void {
+  if (cap.prof?.parry) m.parry = p.prof?.immune || p.prof?.shielded ? 2 : 1;
+}
+
 function push(out: Move[], pos: Position, p: PPiece, from: number, to: number, cap: PPiece | null): void {
   if (hobbledBlocks(pos, p, from, to)) return;
   const m: Move = { board: pos.board, from, to, pid: p.id };
   if (cap) {
     m.cap = cap.id;
     if (cap.sq !== to) m.capSq = cap.sq;
+    markParry(m, p, cap);
   }
   out.push(m);
 }
@@ -464,6 +502,7 @@ function pushPawn(
       if (cap) {
         m.cap = cap.id;
         if (cap.sq !== to) m.capSq = cap.sq;
+        markParry(m, p, cap);
       }
       out.push(m);
     }
@@ -473,6 +512,7 @@ function pushPawn(
   if (cap) {
     m.cap = cap.id;
     if (cap.sq !== to) m.capSq = cap.sq;
+    markParry(m, p, cap);
   }
   out.push(m);
 }
@@ -663,6 +703,12 @@ function genPieceMoves(pos: Position, p: PPiece, out: Move[], side: Side): void 
         genSlider(pos, p, Q_DIRS, capped ? 1 : 99, out);
         genLeaper(pos, p, N_OFF, out, true);
         break;
+      case 'T':
+        genSlider(pos, p, Q_DIRS, prof?.slowed || capped ? 1 : 2, out);
+        break;
+      case 'U':
+        genLeaper(pos, p, U_OFF[p.ctrl === 1 ? 1 : 0], out, false);
+        break;
     }
   }
   if (types.length > 1) dedupe(out, start);
@@ -780,6 +826,12 @@ function attacksAs(
         (adf === 2 && adr === 1) ||
         sliderHits(pos, p, df, dr, capped ? 1 : 99, true, true)
       );
+    case 'T':
+      return sliderHits(pos, p, df, dr, p.prof?.slowed || capped ? 1 : 2, true, true);
+    case 'U':
+      return (
+        ((df === 0 && dr === (p.ctrl === 1 ? -1 : 1)) || (dr === 0 && adf === 1)) && !crossesDivide(pos, pf, tf)
+      );
   }
 }
 
@@ -812,7 +864,9 @@ export function attacks(pos: Position, p: PPiece, target: number): boolean {
         if (df === 0 || dr === 0) return clearRay(pos, p.sq, Math.sign(df), Math.sign(dr), adf + adr);
         return false;
       case 'D':
-        return attacksAs(pos, p, 'D', pf, tf, df, dr, false);
+      case 'T':
+      case 'U':
+        return attacksAs(pos, p, p.type, pf, tf, df, dr, false);
     }
   }
 
@@ -872,11 +926,35 @@ export interface Undo {
   type: PieceType;
   rook: PPiece | null;
   rookMoved: boolean;
+  /** Parried capture: the capturer that was lifted off (parry 1), or the mover left in place. */
+  parried?: PPiece;
+}
+
+/** A parried capture (M9): the capturer is destroyed (1) or stays put (2); the victim stays. */
+function makeParried(pos: Position, m: Move): PPiece {
+  const p = pos.cells[m.from]!;
+  if (m.parry === 1) {
+    pos.cells[m.from] = null;
+    p.sq = -1;
+  }
+  return p;
+}
+
+function unmakeParried(pos: Position, m: Move, p: PPiece): void {
+  if (m.parry === 1) {
+    pos.cells[m.from] = p;
+    p.sq = m.from;
+  }
 }
 
 export function makeMove(pos: Position, m: Move): Undo {
   const p = pos.cells[m.from]!;
   const u: Undo = { cap: null, ep: pos.ep, moved: p.moved, type: p.type, rook: null, rookMoved: false };
+  if (m.parry) {
+    u.parried = makeParried(pos, m);
+    pos.ep = null;
+    return u;
+  }
   if (m.cap !== undefined) {
     const cs = m.capSq ?? m.to;
     const c = pos.cells[cs]!;
@@ -903,6 +981,11 @@ export function makeMove(pos: Position, m: Move): Undo {
 }
 
 export function unmakeMove(pos: Position, m: Move, u: Undo): void {
+  if (u.parried) {
+    unmakeParried(pos, m, u.parried);
+    pos.ep = u.ep;
+    return;
+  }
   const p = pos.cells[m.to]!;
   pos.cells[m.to] = null;
   pos.cells[m.from] = p;
@@ -965,6 +1048,12 @@ function unmakeLite(pos: Position, m: Move, cap: PPiece | null): void {
 
 /** Would `side`'s king be attacked after `m`? */
 export function leavesInCheck(pos: Position, m: Move, side: Side): boolean {
+  if (m.parry) {
+    const p = makeParried(pos, m);
+    const res = inCheck(pos, side);
+    unmakeParried(pos, m, p);
+    return res;
+  }
   const cap = makeLite(pos, m);
   const res = inCheck(pos, side);
   unmakeLite(pos, m, cap);

@@ -411,6 +411,8 @@ function BoardImpl(props: BoardProps) {
                 isDrag ? styles.dragging : '',
                 dying?.has(p.id) ? styles.dying : '',
                 p.ctrl !== p.color && p.ctrl !== 2 ? styles.controlled : '',
+                p.type === 'T' || p.type === 'U' ? styles.mythic : '',
+                p.st.some((x) => x.k === 'warded') ? styles.warded : '',
               ].join(' ')}
               style={isDrag ? undefined : { transform: `translate(${col * 100}%, ${row * 100}%)` }}
             >

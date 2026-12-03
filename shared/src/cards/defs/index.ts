@@ -6,3 +6,4 @@ import './counter.js';
 import './ritual.js';
 import './realm.js';
 import './chaos.js';
+import './mythic.js';

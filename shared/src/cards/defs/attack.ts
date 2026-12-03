@@ -3,6 +3,7 @@ import { getPiece, kingOf } from '../../engine/board.js';
 import { registerEffectKind } from '../../engine/kinds.js';
 import { attackersOf, buildPosition } from '../../engine/movegen.js';
 import { capturePiece } from '../../engine/moves.js';
+import { guardBlocks } from '../../engine/mythic.js';
 import { createEffect, removeEffect, setEffectSquares } from '../../engine/ops/effects.js';
 import {
   banish,
@@ -421,7 +422,10 @@ defineCard({
   resolve(rc, picks) {
     const s = rc.s;
     const rank = lineAt(s, picks[0]);
-    const group = enemyPieces(rc, (q) => q.type !== 'K' && rank.includes(q.sq)).sort((a, b) => a.sq - b.sq);
+    // A ready Parry Terry parries the shuffle and keeps his square.
+    const group = enemyPieces(rc, (q) => q.type !== 'K' && rank.includes(q.sq))
+      .filter((q) => !guardBlocks(rc.ctx, q))
+      .sort((a, b) => a.sq - b.sq);
     while (group.length > 4) group.splice(rngInt(s.rng, group.length), 1);
     const sqs = group.map((p) => p.sq);
     const order = [...sqs];

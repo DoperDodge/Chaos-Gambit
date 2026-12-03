@@ -20,6 +20,7 @@ import {
 import { pushUpdate, resetDisplay } from '../fx/director';
 import { resetLastPlayed } from '../fx/lastPlayed';
 import { formatEvents, type LogEntry } from './log';
+import { stopLocalClock, syncLocalClock } from './localClock';
 
 export type SessionKind = 'local' | 'online' | 'sandbox';
 
@@ -58,28 +59,40 @@ export const useSession = create<SessionStore>((set, get) => ({
     }
     const s = st.local;
     if (!s) return;
-    const actor = actorOf(s) ?? s.turn.side;
-    const r = apply(s, actor, a);
-    if (!r.ok) {
-      set({ error: r.error });
-      return;
-    }
-    const events = eventsFor(r.state, actor, r.events);
-    const viewer = actorOf(r.state) ?? actor;
-    const view = projectFor(r.state, viewer);
-    set({
-      local: r.state,
-      view,
-      log: [...get().log, ...formatEvents(events, get().names, view, st.view)],
-      error: null,
-      ...(st.kind === 'sandbox' ? { history: [...get().history.slice(-60), s], lastEvents: events } : {}),
-    });
-    pushUpdate(view, events);
+    applyLocal(actorOf(s) ?? s.turn.side, a);
   },
   clearError() {
     set({ error: null });
   },
 }));
+
+/**
+ * Apply an action to a game that runs in this browser and publish the result. The clock's TIMEOUT
+ * comes in here as a 'system' action.
+ */
+export function applyLocal(actor: Side | 'system', a: Action): boolean {
+  const st = useSession.getState();
+  const s = st.local;
+  if (!s || st.kind === 'online' || st.kind === null) return false;
+  const r = apply(s, actor, a);
+  if (!r.ok) {
+    useSession.setState({ error: r.error });
+    return false;
+  }
+  const by: Side = actor === 'system' ? s.turn.side : actor;
+  const events = eventsFor(r.state, by, r.events);
+  const view = projectFor(r.state, actorOf(r.state) ?? by);
+  useSession.setState({
+    local: r.state,
+    view,
+    log: [...st.log, ...formatEvents(events, st.names, view, st.view)],
+    error: null,
+    ...(st.kind === 'sandbox' ? { history: [...st.history.slice(-60), s], lastEvents: events } : {}),
+  });
+  pushUpdate(view, events);
+  if (st.kind === 'local') syncLocalClock(r.state, applyLocal);
+  return true;
+}
 
 export function randomSeed(): number[] {
   const a = new Uint32Array(4);
@@ -99,10 +112,12 @@ export function startLocalGame(
   resetDisplay(view);
   resetLastPlayed();
   useSession.setState({ kind: 'local', local: state, view, names, log: [], error: null, remoteSend: null });
+  syncLocalClock(state, applyLocal);
 }
 
 /** Sandbox: replace the engine state directly (inject cards, undo...). */
 export function setSandboxState(state: GameState, opts: { keepHistory?: boolean } = {}): void {
+  stopLocalClock();
   const viewer = (actorOf(state) ?? state.turn.side) as Side;
   const view = projectFor(state, viewer);
   resetDisplay(view);
@@ -124,6 +139,7 @@ export function startSandbox(config: GameConfig, seed = randomSeed()): void {
 }
 
 export function endSession(): void {
+  stopLocalClock();
   resetDisplay(null);
   resetLastPlayed();
   useSession.setState({ kind: null, local: null, view: null, log: [], error: null, remoteSend: null });

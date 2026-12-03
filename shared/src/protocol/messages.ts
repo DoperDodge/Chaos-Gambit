@@ -7,6 +7,7 @@ import type { Action } from '../engine/actions.js';
 import type { GameEvent } from '../engine/events.js';
 import type { PlayerView } from '../engine/project.js';
 import type { GameResult, Side } from '../engine/types.js';
+import { MODES, MODE_IDS } from '../cards/modes.js';
 
 export const PROTOCOL_V = 1 as const;
 
@@ -45,6 +46,7 @@ export const ActionSchema = z.discriminatedUnion('t', [
     swap: z.number().int().min(0).optional(),
   }),
   z.object({ t: z.literal('REDRAW') }),
+  z.object({ t: z.literal('DISCARD_SET'), iid: z.number().int().min(0) }),
   z.object({ t: z.literal('PROMPT_RESPONSE'), picks: picks.nullable() }),
   z.object({ t: z.literal('REALM_MOVE'), from: sq, to: sq }),
   z.object({ t: z.literal('END_LAST_CHANCE') }),
@@ -66,10 +68,12 @@ const _actionCheck: _ActionCheck = true;
 void _actionCheck;
 
 export const LobbySettingsSchema = z.object({
-  mode: z.enum(['normal', 'chaos', 'pure']),
+  mode: z.enum(MODE_IDS),
   color: z.enum(['random', 'white', 'black']),
   timer: z.union([z.literal(0), z.literal(30), z.literal(60), z.literal(120)]),
   disableLegendary: z.boolean(),
+  /** M9: turn the Mythic rarity (Parry Terry, Bounce Back) off. */
+  disableMythic: z.boolean(),
   public: z.boolean(),
 });
 export type LobbySettings = z.infer<typeof LobbySettingsSchema>;
@@ -79,8 +83,17 @@ export const DEFAULT_LOBBY_SETTINGS: LobbySettings = {
   color: 'random',
   timer: 0,
   disableLegendary: false,
+  disableMythic: false,
   public: false,
 };
+
+/** A mode's own settings win over the lobby's (Blitz always plays 30 s per move). */
+export function normalizeLobbySettings(settings: LobbySettings): LobbySettings {
+  const fixed = MODES.find((m) => m.id === settings.mode)?.fixed;
+  const timer = fixed?.timer;
+  if (timer === 0 || timer === 30 || timer === 60 || timer === 120) return { ...settings, timer };
+  return settings;
+}
 
 const name = z
   .string()

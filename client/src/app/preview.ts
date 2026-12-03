@@ -1,6 +1,6 @@
 /**
  * Codex animation previews (§10.7): a short scripted demo for any card. Pure engine code (no DOM)
- * so `tools/preview.test.ts` can check all 250 cards.
+ * so `tools/preview.test.ts` can check all 252 cards.
  *
  * The card goes into the hand of the side to move in the first test position where it has a legal
  * play, and is played on its first target sequence. A face-down card is then shown doing its job

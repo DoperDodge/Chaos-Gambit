@@ -514,3 +514,79 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   try; one slow try is a neighbour's load. The thresholds (48 desktop, 45 phone at 4× CPU) stay.
 - **e2e: random games can end early.** The online-with-cards test stops at the Game over dialog
   (a random game reached threefold repetition at ply 24 once) instead of failing on a covered hand.
+
+## Ulo's M9 requests (Blitz, Chaos slots, discards, last card, Mythic, bots)
+
+- **Blitz is a mode, not a lobby option.** "A card every round, only 2 card slots, 30 seconds for
+  every move": the wheel spins at the start of every one of your turns (`wheelEvery: 1`), you hold
+  two cards, and the move timer is fixed at 30 s (`ModeInfo.fixed`, so lobby options can't change
+  it). A full hand when the wheel lands offers Swap/Decline as usual (20 s, then it declines). The
+  wheel's animation doesn't eat into the move (a 3.5 s grace on turns the wheel spins), prompts
+  get 30 s and Last Chance at least 60 s. Running out of time on a move loses the game, as in
+  timed games before (§2 #18). Normal-mode Legendary odds; Chaos keeps its boosted ones.
+- **One clock plan for every kind of game.** `clockPlan` (`shared/src/engine/clock.ts`) says whose
+  clock runs, for which decision, for how long, and what running out does; the server arms its
+  timers from it and pass-and-play / bot games run the same plan in the browser
+  (`client/src/app/localClock.ts`), so Blitz plays the same offline. It is pure (no timers in
+  `shared/`); the same decision keeps a running clock, a new one starts fresh.
+- **Chaos holds four cards.** "Add a 4th slot for the actual chaos mode": Chaos now has four hand
+  slots (Normal three, Blitz two). The face-down limit stays two in every mode.
+- **Discarding a set card.** A face-down card you set can be taken off the table once five of your
+  turns have passed since you set it ("button appears after 5 turns"): a **Discard** button under
+  it (two taps: Discard, then Sure?). It is free (no card play, no move), it goes to your discard
+  pile, and it frees a face-down slot for another Trap or Counter. The opponent only learns that
+  a face-down card was discarded, never which one, and never sees the countdown
+  (`PlayerView.faceDown[i].discardIn` is only in the owner's view). Primed cards (already
+  revealed) can't be discarded this way.
+- **Your last played card is on your bar.** The opponent's last card already sat on their bar
+  (M6 feedback); yours now sits on your own bar, tagged "yours", and opens the card sheet on tap.
+  In pass and play each bar shows its own player's last card.
+- **Mythic is a fifth rarity.** "Only pull these every 15 games level of rare": a player pulls a
+  Mythic about once per 15 games. The weights are tuned with the simulator's spins per game
+  (`MYTHIC_WEIGHT`, Normal 0.26, Chaos 0.15, Blitz 0.15 against ~100 for the other rarities;
+  600-game runs gave 1.05, 1.16 and 1.00 per player per 15 games). Bot games run about 80
+  plies, which is close to a typical human game; much shorter games make Mythics rarer than
+  that, longer ones more common. Mythics only come off the regular wheel (never Gambler's Wheel,
+  Jackpot or other card-driven spins), pity doesn't raise them, and pulling one resets pity like
+  an Epic. Mythic cards can't be Countered.
+- **Mythics can be switched off.** The lobby's "Mythic cards" switch (on by default, host only,
+  card modes only) sets `disableMythic`, and the wheel then never lands on Mythic. "Exotics" in
+  the request read as the Mythics.
+- **A Mythic looks and sounds like nothing else.** Prismatic frame that slowly turns, a holo foil
+  sweep, a starfield backdrop behind the art, its own colour (`--r-mythic`, teal in colourblind
+  mode), a `✺ MYTHIC ✺` wheel title with its own fanfare and burst, a longer card beat (3.2 s)
+  with a prism vignette, and bespoke summon scenes. The summoned pieces have their own shapes
+  (a fencer and a spring-ball) with a gem, glow on the board and show "ready"/"recharging"
+  badges. Reduced motion turns the turning, glow and sweep off.
+- **Parry Terry and Bounce Back are summons.** Both Mythics are instant Effect cards that put a
+  new piece of yours on the centre of your third rank: you choose d3 or e3 (d6/e6 for Black); if
+  both are taken you choose among the nearest empty squares (same rank first). They count as
+  pieces for every rule (can be captured, Charmed, moved by cards when their passive allows it).
+  Terry ('T') moves like a queen limited to two squares; Bounce Back ('U') moves one square
+  forward, left or right, never back or diagonally, and never captures backwards either.
+- **"Every 2 turns" means every other enemy turn.** Each passive is up on every other turn of
+  the enemy, starting with the first enemy turn after the piece arrives (so a fresh Terry is
+  never a free target). The phase flips at the end of every enemy turn, so extra turns,
+  revivals and changes of controller keep the rhythm. The UI badge says "ready" when the passive
+  will be up on the enemy's next turn.
+- **Terry's parry.** While it is up, the first enemy attack on Terry that turn is parried and the
+  parry is spent: an enemy piece that captures him is destroyed instead and Terry stays (a
+  Shielded or Warded capturer is only stopped); an enemy king can't capture him at all that turn
+  (kings can never be captured, so the move is simply illegal); an enemy Attack card or Stage
+  effect does nothing to him — the whole effect, so a multi-hit card can't hit him twice. Traps,
+  Effects and Chaos cards are not "attacks" and aren't parried. A ready Terry can still be
+  targeted (the parry is the point); check detection ignores the parry (geometry only).
+- **Bounce Back's wards.** While Bounce Back is on the board, his controller's two most valuable
+  pieces besides him and the king are **Warded** (ties: the older piece): no enemy piece can
+  capture them and no enemy card affects them (they can't be targeted and area effects skip
+  them). Wards are recomputed whenever the game settles, so they move with promotions, captures
+  and new pieces; they are never moved halfway through a card. "Bounce back can only be affected
+  by any form of attack every other turn": on the turns his passive is up nothing of the enemy's
+  can capture or affect him, and on the other turns he is an ordinary piece. Board-wide effects
+  that move every piece (World Spin) still move him; Realms don't know about passives.
+- **Your own cards always work on your Mythic pieces.** Passives only stop the enemy's pieces and
+  cards; a ward doesn't stop the owner's Swap or Transform. A Terry or Bounce Back turned into
+  something else permanently loses the passive.
+- **Mythic win rates are high by design.** The balance report flags both (about 70-78 % for the
+  side that plays one in bot games, about 60 plays each in 600 games): they're one pull in 15
+  games, so they are meant to swing the game the way the request describes.

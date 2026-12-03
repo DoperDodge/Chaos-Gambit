@@ -87,6 +87,7 @@ function CardImpl({
       )}
       {badge && <span className={styles.badge}>{badge}</span>}
       {info.rarity === 'legendary' && <span className={styles.foil} aria-hidden="true" />}
+      {info.rarity === 'mythic' && <span className={`${styles.foil} ${styles.holo}`} aria-hidden="true" />}
     </Tag>
   );
 }
@@ -107,7 +108,7 @@ export function CardBack({
 }) {
   return (
     <span
-      className={`${styles.card} ${styles[size]} ${styles.back} ${className ?? ''}`}
+      className={`${styles.card} ${styles[size]} ${styles.back} ${rarity === 'mythic' ? styles.mythicBack : ''} ${className ?? ''}`}
       style={rarity ? { ['--rar' as string]: rarityColor(rarity) } : undefined}
       aria-label={label ?? (rarity ? `${RARITY_META[rarity].name} card` : 'Hidden card')}
       role="img"

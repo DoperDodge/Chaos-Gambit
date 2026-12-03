@@ -136,7 +136,7 @@ export function slotRarities(kind: string): Rarity[] {
 let pool: Record<Rarity, string[]> | null = null;
 function cardsOf(r: Rarity): string[] {
   if (!pool) {
-    pool = { common: [], rare: [], epic: [], legendary: [] };
+    pool = { common: [], rare: [], epic: [], legendary: [], mythic: [] };
     for (const c of allCards()) pool[c.rarity].push(c.id);
   }
   return pool[r];
@@ -152,7 +152,7 @@ function shuffled<T>(a: readonly T[]): T[] {
 }
 
 /** Decoys per rarity picked once per session (enough for the 10/6/3/1 wheel without repeats). */
-const WARM: Record<Rarity, number> = { common: 14, rare: 9, epic: 5, legendary: 3 };
+const WARM: Record<Rarity, number> = { common: 14, rare: 9, epic: 5, legendary: 3, mythic: 0 };
 let decoys: Record<Rarity, string[]> | null = null;
 
 /**
@@ -161,7 +161,7 @@ let decoys: Record<Rarity, string[]> | null = null;
  */
 export function warmWheel(): void {
   if (decoys || typeof window === 'undefined') return;
-  const picked: Record<Rarity, string[]> = { common: [], rare: [], epic: [], legendary: [] };
+  const picked: Record<Rarity, string[]> = { common: [], rare: [], epic: [], legendary: [], mythic: [] };
   for (const r of Object.keys(WARM) as Rarity[]) picked[r] = shuffled(cardsOf(r)).slice(0, WARM[r]);
   decoys = picked;
   const queue = Object.values(picked).flat();
@@ -330,8 +330,9 @@ function TicketWheel({ spin }: { spin: SpinFx }) {
     } else put(to, 0);
     const t1 = window.setTimeout(() => {
       setPhase('land');
-      sfx('land');
-      haptic([12, 40, 18]);
+      // A Mythic (about one pull in 15 games) gets its own chime and a longer buzz.
+      sfx(spin.rarity === 'mythic' ? 'mythic' : 'land');
+      haptic(spin.rarity === 'mythic' ? [20, 40, 20, 40, 60] : [12, 40, 18]);
     }, spinMs);
     const t2 = window.setTimeout(() => setPhase('reveal'), spinMs + settleMs + 420 * f);
     return () => {
@@ -343,13 +344,14 @@ function TicketWheel({ spin }: { spin: SpinFx }) {
 
   const rar = RARITY_META[spin.rarity];
   const landed = phase !== 'spin';
+  const mythic = spin.rarity === 'mythic';
   const skip = () => {
     skipAnimations();
     clearSpin();
   };
   return (
     <div
-      className={`${styles.overlay} ${landed ? styles.landed : ''} ${reducedMotion() ? styles.still : ''}`}
+      className={`${styles.overlay} ${landed ? styles.landed : ''} ${landed && mythic ? styles.mythic : ''} ${reducedMotion() ? styles.still : ''}`}
       data-phase={phase}
       style={{ ['--rar' as string]: rarityColor(spin.rarity) } as CSSProperties}
       role="status"
@@ -360,7 +362,13 @@ function TicketWheel({ spin }: { spin: SpinFx }) {
       onPointerDown={skip}
     >
       <div className={styles.title}>
-        {landed ? 'Order up!' : spin.wheel === 'normal' ? 'The wheel spins…' : 'Bonus spin…'}
+        {landed
+          ? mythic
+            ? `${rar.shape} MYTHIC ${rar.shape}`
+            : 'Order up!'
+          : spin.wheel === 'normal'
+            ? 'The wheel spins…'
+            : 'Bonus spin…'}
       </div>
       <div className={styles.stage} style={{ width: STAGE_W * scale, height: STAGE_H * scale }}>
         <div
@@ -410,6 +418,7 @@ function TicketWheel({ spin }: { spin: SpinFx }) {
           </div>
           <div ref={pointerRef} className={styles.pointer} aria-hidden="true" />
           {landed && <span className={styles.burst} aria-hidden="true" />}
+          {landed && mythic && <span className={styles.prismBurst} aria-hidden="true" />}
           {phase === 'reveal' && spin.card && (
             <div className={styles.pop}>
               <Card info={infoOf(spin.card)} size="hand" />

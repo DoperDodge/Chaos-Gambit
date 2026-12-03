@@ -32,6 +32,17 @@
   --r-rare: #3b82f6;
   --r-epic: #a855f7;
   --r-legendary: #f59e0b;
+  /* M9: Mythic is drawn with a prism (pink -> gold -> cyan) around this base colour */
+  --r-mythic: #ff4fd8;
+  --prism: conic-gradient(
+    from var(--prism-a, 0deg),
+    #ff4fd8,
+    #ffd84a,
+    #63e3ea,
+    #8ee07a,
+    #b05cff,
+    #ff4fd8
+  );
 
   /* class colours */
   --c-stage: #22c55e;
@@ -101,6 +112,7 @@
   --r-rare: #0ea5e9;
   --r-epic: #d946ef;
   --r-legendary: #facc15;
+  --r-mythic: #2dd4bf;
   --hl-last: rgba(14, 165, 233, 0.45);
   --hl-check: rgba(250, 204, 21, 0.9);
   --good: #38bdf8;

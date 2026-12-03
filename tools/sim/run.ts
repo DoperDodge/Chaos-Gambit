@@ -3,7 +3,7 @@
  * `reports/balance.md`. Same arguments, same report (every game is seeded from seed + index).
  *
  * Options: --games N  --seed S  --workers W  --out FILE  --json FILE  --max-actions N
- *          --card-rate X  --mode normal|chaos  --cross N (card-aware vs no-cards games, 0 = skip)
+ *          --card-rate X  --mode normal|chaos|blitz  --cross N (card-aware vs no-cards games, 0 = skip)
  */
 import { fork } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -95,7 +95,8 @@ async function main(): Promise<void> {
   const maxActions = num('max-actions', 2000);
   const cardRate = num('card-rate', 0.4);
   const cross = num('cross', Math.min(1000, games));
-  const mode = arg('mode', 'normal') === 'chaos' ? 'chaos' : 'normal';
+  const m = arg('mode', 'normal');
+  const mode = m === 'chaos' || m === 'blitz' ? m : 'normal';
   const out = resolve(arg('out', 'reports/balance.md'));
   const json = arg('json', '');
 

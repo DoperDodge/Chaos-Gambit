@@ -39,11 +39,13 @@ describe('bot simulator (M7)', () => {
 
   it('the long-run wheel target is the stationary distribution of the pity chain', () => {
     const t = stationaryOdds({ config: makeConfig('normal') });
-    expect(t.odds.common).toBeCloseTo(0.4811, 3);
-    expect(t.odds.rare).toBeCloseTo(0.2887, 3);
-    expect(t.odds.epic).toBeCloseTo(0.1726, 3);
-    expect(t.odds.legendary).toBeCloseTo(0.0575, 3);
-    expect(t.pity).toBeCloseTo(0.2263, 3);
+    // M9: Mythic takes a sliver (0.26 of ~100) and resets pity like an Epic.
+    expect(t.odds.common).toBeCloseTo(0.4801, 3);
+    expect(t.odds.rare).toBeCloseTo(0.2881, 3);
+    expect(t.odds.epic).toBeCloseTo(0.172, 3);
+    expect(t.odds.legendary).toBeCloseTo(0.0573, 3);
+    expect(t.odds.mythic).toBeCloseTo(0.0025, 3);
+    expect(t.pity).toBeCloseTo(0.224, 3);
   });
 
   it('every balance note names a real card', () => {

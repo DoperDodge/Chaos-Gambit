@@ -11,13 +11,22 @@ import {
   sqAt,
 } from '../board.js';
 import { recordLoss } from '../moves.js';
+import { guardBlocks } from '../mythic.js';
 import type { Ctx } from '../registry.js';
 import { NO_LAND, STEP_BLOCK } from '../terrain.js';
 import { terrainFor } from '../movegen.js';
 import type { GameState, Json, Piece, PieceType, Side, TickUnit } from '../types.js';
 import { addStatus, hasStatus, removeStatus } from './status.js';
 
-export type DestroyCause = 'card' | 'trap' | 'hazard' | 'timer' | 'occupancy' | 'sacrifice' | 'realm';
+export type DestroyCause =
+  | 'card'
+  | 'trap'
+  | 'hazard'
+  | 'timer'
+  | 'occupancy'
+  | 'sacrifice'
+  | 'realm'
+  | 'parry';
 
 /** Causes that Shield does not stop (§8.4: timers, occupancy kills, sacrifices). */
 const IGNORES_SHIELD = new Set<DestroyCause>(['timer', 'occupancy', 'sacrifice', 'realm']);
@@ -50,6 +59,7 @@ export function destroyPiece(
 ): boolean {
   if (!ctx.s.pieces.includes(p)) return false;
   if (p.type === 'K' && !opts.allowKing) return false;
+  if (guardBlocks(ctx, p)) return false;
   if (!IGNORES_SHIELD.has(cause) && isShielded(ctx, p)) {
     if (p.sq >= 0) ctx.log.emit({ t: 'FX', key: 'shieldBlock', board: p.board, sqs: [p.sq], pid: p.id });
     return false;
@@ -112,7 +122,8 @@ export function canStandOn(ctx: Ctx, board: number, sq: number): boolean {
 
 /**
  * Move a piece by a card effect (not a chess move). Clears en passant (§4.4) and marks the
- * piece as moved (so a displaced king or rook loses castling).
+ * piece as moved (so a displaced king or rook loses castling). False when a Mythic protection
+ * stopped it.
  */
 export function displace(
   ctx: Ctx,
@@ -120,9 +131,10 @@ export function displace(
   to: number,
   how: 'push' | 'teleport' | 'step',
   src?: string,
-): void {
+): boolean {
   const from = p.sq;
-  if (from === to) return;
+  if (from === to) return false;
+  if (guardBlocks(ctx, p)) return false;
   relocate(ctx.s, p, to);
   p.moved = true;
   ctx.s.ep = null;
@@ -130,6 +142,7 @@ export function displace(
     ctx.log.emit({ t: 'PIECE_TELEPORTED', board: p.board, pid: p.id, from, to, ...(src ? { src } : {}) });
   else ctx.log.emit({ t: 'PIECE_PUSHED', board: p.board, pid: p.id, from, to, ...(src ? { src } : {}) });
   afterDisplace(ctx, p);
+  return true;
 }
 
 /** Listeners for pieces moved by card effects (Sanctum leaving, etc.). Filled by card modules. */
@@ -161,12 +174,12 @@ export function push(ctx: Ctx, p: Piece, df: number, dr: number, n: number, src?
     target = s2;
     moved++;
   }
-  if (moved) displace(ctx, p, target, 'push', src);
-  return moved;
+  return moved && displace(ctx, p, target, 'push', src) ? moved : 0;
 }
 
-export function swapPieces(ctx: Ctx, a: Piece, b: Piece, src?: string): void {
-  if (a.board !== b.board || a.sq < 0 || b.sq < 0) return;
+export function swapPieces(ctx: Ctx, a: Piece, b: Piece, src?: string): boolean {
+  if (a.board !== b.board || a.sq < 0 || b.sq < 0) return false;
+  if (guardBlocks(ctx, a) || guardBlocks(ctx, b)) return false;
   const s = ctx.s;
   const board = s.boards[a.board]!;
   const sa = a.sq;
@@ -189,6 +202,7 @@ export function swapPieces(ctx: Ctx, a: Piece, b: Piece, src?: string): void {
   });
   afterDisplace(ctx, a);
   afterDisplace(ctx, b);
+  return true;
 }
 
 export function spawnPiece(
@@ -244,6 +258,7 @@ export function transform(
   opts: { allowKing?: boolean; tick?: TickUnit } = {},
 ): boolean {
   if (p.type === 'K' && !opts.allowKing) return false;
+  if (guardBlocks(ctx, p)) return false;
   const from = p.type;
   if (turns === null) {
     removeStatus(ctx, p, (st) => st.k === 'transformed', 'replaced');
@@ -285,6 +300,7 @@ export function setController(
   src?: string,
 ): boolean {
   if (p.type === 'K') return false;
+  if (guardBlocks(ctx, p)) return false;
   if (turns === null) {
     removeStatus(ctx, p, (st) => st.k === 'controlled', 'replaced', true);
     p.ctrl = side;
@@ -314,6 +330,7 @@ export function banish(
   tick: TickUnit = 'own',
 ): boolean {
   if (p.type === 'K' || p.sq < 0) return false;
+  if (guardBlocks(ctx, p)) return false;
   const sq = p.sq;
   liftPiece(ctx.s, p);
   if (ctx.s.ep?.pid === p.id) ctx.s.ep = null;

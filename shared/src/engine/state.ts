@@ -1,6 +1,6 @@
 import { emptyBoard, sqAt } from './board.js';
 import { rngFromSeed } from './rng.js';
-import type { GameConfig, GameState, Piece, PieceType, PlayerState, Side } from './types.js';
+import type { GameConfig, GameState, Piece, PieceType, PlayerState, SetCard, Side } from './types.js';
 
 export function newPlayer(side: Side, config: GameConfig): PlayerState {
   return {
@@ -116,6 +116,18 @@ export function deepClone<T>(x: T): T {
 }
 
 export const cloneState = (s: GameState): GameState => deepClone(s);
+
+/** Own turns a face-down card has to sit on the table before its owner can discard it (M9). */
+export const DISCARD_SET_AFTER = 5;
+
+/** Own turns `fd` has been on the table (0 on the turn it was set). */
+export function setAge(s: GameState, side: Side, fd: SetCard): number {
+  return s.turn.ownTurn[side] - (fd.own ?? s.turn.ownTurn[side]);
+}
+
+export function canDiscardSet(s: GameState, side: Side, fd: SetCard): boolean {
+  return setAge(s, side, fd) >= DISCARD_SET_AFTER;
+}
 
 export type Phase = 'over' | 'prompt' | 'realm' | 'wheel' | 'extra' | 'main';
 

@@ -183,6 +183,8 @@ export const ICON_SPRITE: Readonly<Record<string, string>> = {
   '🐌': 'snail',
   '➕': 'plus',
   '❔': 'question',
+  // Mythics (M9): the cards use CARD_SPRITE below; 🤺 / 🪃 already map to parry / boomerang.
+  '🔰': 'ward',
 };
 
 /** Per-card picks where a shared emoji undersells the card. */
@@ -195,6 +197,8 @@ export const CARD_SPRITE: Readonly<Record<string, string>> = {
   'CTR-C05': 'seal', // Seal
   'CTR-R04': 'seal', // Seal of Silence
   'CHS-L01': 'starburst', // Big Bang
+  'EFF-M01': 'fencer', // Parry Terry
+  'EFF-M02': 'bouncer', // Bounce Back
 };
 
 /**

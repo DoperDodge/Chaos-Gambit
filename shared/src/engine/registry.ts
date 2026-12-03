@@ -4,6 +4,7 @@
  * The engine core never imports card modules directly (avoids import cycles).
  */
 import type { EventLog } from './events.js';
+import type { EffectSource } from './mythic.js';
 import type { GameState, Move, Piece, Side } from './types.js';
 
 export interface Ctx {
@@ -16,6 +17,11 @@ export interface Ctx {
    * interceptors, attached triggers) and move listeners must not fire, or the result would leak.
    */
   visibleOnly?: boolean;
+  /**
+   * The card effect being resolved (card play, trap, zone, timer): who it belongs to and its
+   * class. Ops use it for the Mythic protections (Warded, Bounce, Parry).
+   */
+  by?: EffectSource;
 }
 
 /** Hooks the card layer installs. Every member is optional; pure chess needs none. */

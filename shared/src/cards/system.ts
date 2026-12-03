@@ -25,6 +25,7 @@ import {
 import { removeEffect } from '../engine/ops/effects.js';
 import { getPlayerStatus, playerStatuses, removePlayerStatus } from '../engine/ops/player.js';
 import { expireStatus, hasStatus } from '../engine/ops/status.js';
+import { installSourceClass, withSource } from '../engine/mythic.js';
 import { EVENT_FILTERS, VISIBILITY } from '../engine/project.js';
 import { installCardSystem, type Ctx, type MoveHooks, type MoveInfo } from '../engine/registry.js';
 import { rngPick } from '../engine/rng.js';
@@ -162,7 +163,7 @@ const moveHooks: MoveHooks = {
     if (info.captured && info.victim && info.capSq !== undefined) {
       for (const e of [...s.effects]) {
         if (e.board !== 0 || !e.sqs?.includes(info.capSq) || !s.effects.includes(e)) continue;
-        EFFECT_KINDS[e.k]?.onCapture?.(ctx, e, mover, info.victim, info.capSq);
+        EFFECT_KINDS[e.k]?.onCapture?.(withSource(ctx, e.owner, e.src), e, mover, info.victim, info.capSq);
       }
     }
     // A landing effect that moves the piece (slide, push, portal) ends landing processing.
@@ -170,7 +171,7 @@ const moveHooks: MoveHooks = {
     for (const e of [...s.effects]) {
       if (!alive(s, mover) || mover.sq !== landed) break;
       if (e.board !== 0 || !e.sqs?.includes(landed) || !s.effects.includes(e)) continue;
-      EFFECT_KINDS[e.k]?.onLand?.(ctx, e, mover, m);
+      EFFECT_KINDS[e.k]?.onLand?.(withSource(ctx, e.owner, e.src), e, mover, m);
     }
     if (ctx.visibleOnly) return;
     // Enemy traps on the landing square.
@@ -194,7 +195,7 @@ const moveHooks: MoveHooks = {
 
   turnEnd(ctx, side) {
     for (const e of [...ctx.s.effects])
-      if (ctx.s.effects.includes(e)) EFFECT_KINDS[e.k]?.onTurnEnd?.(ctx, e, side);
+      if (ctx.s.effects.includes(e)) EFFECT_KINDS[e.k]?.onTurnEnd?.(withSource(ctx, e.owner, e.src), e, side);
     for (const f of LISTENERS.turnEnd) f(ctx, side);
   },
 
@@ -203,14 +204,16 @@ const moveHooks: MoveHooks = {
   },
 
   roundEnd(ctx) {
-    for (const e of [...ctx.s.effects]) if (ctx.s.effects.includes(e)) EFFECT_KINDS[e.k]?.onRound?.(ctx, e);
+    for (const e of [...ctx.s.effects])
+      if (ctx.s.effects.includes(e)) EFFECT_KINDS[e.k]?.onRound?.(withSource(ctx, e.owner, e.src), e);
     for (const f of LISTENERS.round) f(ctx);
     tickRound(ctx);
   },
 
   turnStart(ctx, side) {
     const s = ctx.s;
-    for (const e of [...s.effects]) if (s.effects.includes(e)) EFFECT_KINDS[e.k]?.onTurnStart?.(ctx, e, side);
+    for (const e of [...s.effects])
+      if (s.effects.includes(e)) EFFECT_KINDS[e.k]?.onTurnStart?.(withSource(ctx, e.owner, e.src), e, side);
     // Extra moves banked during the opponent's turn ("immediate extra move").
     for (const st of playerStatuses(s, side, 'pendingExtraMove')) {
       s.turn.extra.push({ ...(st.v as unknown as ExtraMove) });
@@ -368,7 +371,8 @@ S({
   name: 'Doomed',
   icon: '💀',
   negative: true,
-  onExpire: (ctx, p, st) => void destroyPiece(ctx, p, 'timer', st.src ? { src: st.src } : {}),
+  onExpire: (ctx, p, st) =>
+    void destroyPiece(withSource(ctx, st.by, st.src), p, 'timer', st.src ? { src: st.src } : {}),
 });
 S({ k: 'slowed', name: 'Slowed', icon: '🐌', negative: true });
 S({ k: 'disarmed', name: 'Disarmed', icon: '🚫', negative: true });
@@ -421,8 +425,9 @@ S({
   name: 'Fuse',
   icon: '💣',
   negative: true,
-  onExpire: (ctx, p, st) => {
+  onExpire: (outer, p, st) => {
     if (p.sq < 0) return;
+    const ctx = withSource(outer, st.by, st.src);
     const b = ctx.s.boards[p.board]!;
     const around = neighbours(b, p.sq);
     ctx.log.emit({ t: 'FX', key: 'explosion', board: p.board, sqs: [p.sq, ...around] });
@@ -462,6 +467,10 @@ S({ k: 'shieldAura', name: 'Standard', icon: '🚩', negative: false });
 S({ k: 'reverseFrozen', name: 'Stuck', icon: '🧊', negative: true });
 S({ k: 'mimic', name: 'Mimic', icon: '🪞', negative: false });
 S({ k: 'soulbound', name: 'Soulbound', icon: '🔗', negative: false });
+// Mythic passives (M9): permanent, engine-managed (see engine/mythic.ts).
+S({ k: 'parry', name: 'Parry', icon: '🤺', negative: false });
+S({ k: 'bounce', name: 'Bounce', icon: '🪃', negative: false });
+S({ k: 'warded', name: 'Warded', icon: '🔰', negative: false });
 S({
   k: 'banished',
   name: 'Banished',
@@ -615,4 +624,5 @@ export function installCards(): void {
   installed = true;
   installCardSystem({ onTurnStart: turnStartEconomy, rescuePossible }, moveHooks);
   installCardActions(handleCardAction);
+  installSourceClass((src) => cardDef(src)?.cls);
 }

@@ -14,7 +14,7 @@ import { PlayerPanel } from '../game/PlayerPanel';
 import { MoveLog } from '../game/MoveLog';
 import { GameMenu } from '../game/GameMenu';
 import { GameOverOverlay } from '../game/GameOver';
-import { HandArea, OpponentCards } from '../cards/HandArea';
+import { HandArea, LastPlayed, OpponentCards } from '../cards/HandArea';
 import { CardSheet, type SheetTarget } from '../cards/CardSheet';
 import { EffectsPanel } from '../cards/EffectsPanel';
 import { TargetBar } from '../cards/TargetBar';
@@ -273,6 +273,8 @@ export function GameScreen({
 
   const compactPanels = layout.mode !== 'wide';
   const oppCards = cards ? <OpponentCards view={shown} onOpen={setSheet} /> : null;
+  // Your own last played card sits on your bar, like the opponent's on theirs.
+  const ownLast = (side: Side) => (cards ? <LastPlayed side={side} mine onOpen={setSheet} /> : null);
   const chipCount = cards ? effectChips(shown).length : 0;
   const effectsButton =
     cards && layout.mode === 'phone' ? (
@@ -291,7 +293,7 @@ export function GameScreen({
       name={names[top]}
       compact={compactPanels}
       right={panelRight?.(top)}
-      extra={top !== shown.me || session.kind === 'local' ? (top === shown.me ? null : oppCards) : null}
+      extra={top === shown.me ? ownLast(top) : oppCards}
     />
   );
   const bottomPanel = (
@@ -306,7 +308,7 @@ export function GameScreen({
           {panelRight?.(bottom)}
         </>
       }
-      extra={bottom !== shown.me ? oppCards : null}
+      extra={bottom !== shown.me ? oppCards : ownLast(bottom)}
     />
   );
   const handInteractive =

@@ -15,6 +15,8 @@ interface Shape {
   detail?: boolean;
   /** Filled with the detail colour (eyes). */
   dot?: boolean;
+  /** The Mythic gem (M9): always pink with a glint, whatever the side's colours. */
+  gem?: boolean;
 }
 
 const SHAPES: Record<PieceType, Shape[]> = {
@@ -79,7 +81,35 @@ const SHAPES: Record<PieceType, Shape[]> = {
     { d: 'M30 47 L37 46.5 M47 47 C53 50 60 50 64 47', detail: true },
     { circle: [57, 34.5, 3], dot: true },
   ],
+  // M9 Mythics. Parry Terry: a fencer in a mesh mask with his blade up.
+  T: [
+    { d: BASE },
+    { d: 'M39 56 Q38 69 28 80 H70 Q60 69 59 56 Z' },
+    { d: 'M37 57 Q34 45 41 40 H57 Q64 45 61 57 Z' },
+    { d: 'M33 54.5 Q33 50.5 37 50.5 H61 Q65 50.5 65 54.5 Q65 58.5 61 58.5 H37 Q33 58.5 33 54.5 Z' },
+    { circle: [49, 27, 13] },
+    { d: 'M41 22 H57 M38.5 27 H59.5 M41 32 H57 M45 16 V38 M53 16 V38', detail: true },
+    { d: 'M65 44 L87.5 9.5 L92 12.5 L69 47 Z' },
+    { d: 'M59 40.5 L73 49.5 L70.5 53 L56.5 44 Z' },
+    { circle: [61.5, 52.5, 3.6] },
+    { circle: [45, 54.5, 3.4], gem: true },
+  ],
+  // Bounce Back: a grinning ball on a spring.
+  U: [
+    { d: BASE },
+    { d: 'M33 76 Q33 71.5 37.5 71.5 H62.5 Q67 71.5 67 76 Q67 80.5 62.5 80.5 H37.5 Q33 80.5 33 76 Z' },
+    { d: 'M37 67 Q37 62.5 41.5 62.5 H58.5 Q63 62.5 63 67 Q63 71.5 58.5 71.5 H41.5 Q37 71.5 37 67 Z' },
+    { d: 'M33 58 Q33 53.5 37.5 53.5 H62.5 Q67 53.5 67 58 Q67 62.5 62.5 62.5 H37.5 Q33 62.5 33 58 Z' },
+    { circle: [50, 33, 22] },
+    { d: 'M37 25 Q41 17 49 15.5', detail: true },
+    { circle: [42.5, 33, 3], dot: true },
+    { circle: [57.5, 33, 3], dot: true },
+    { d: 'M42 42 Q50 48 58 42', detail: true },
+    { circle: [50, 20.5, 3.4], gem: true },
+  ],
 };
+
+const GEM = '#ff4fd8';
 
 export type PieceSet = 'chaos' | 'minimal';
 
@@ -97,14 +127,31 @@ const TONES = [
   { fill: '#c0262d', line: '#3b0a0c', detail: '#fde68a' },
 ] as const;
 
-const LETTER: Record<PieceType, string> = { P: '', N: 'N', B: 'B', R: 'R', Q: 'Q', K: 'K', D: 'D' };
+const LETTER: Record<PieceType, string> = {
+  P: '',
+  N: 'N',
+  B: 'B',
+  R: 'R',
+  Q: 'Q',
+  K: 'K',
+  D: 'D',
+  T: 'T',
+  U: 'U',
+};
 
 function PieceSvgImpl({ type, tone, set = 'chaos', className }: PieceSvgProps) {
   const c = TONES[tone];
   if (set === 'minimal') {
     return (
       <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
-        <circle cx="50" cy="52" r={type === 'P' ? 24 : 34} fill={c.fill} stroke={c.line} strokeWidth="4" />
+        <circle
+          cx="50"
+          cy="52"
+          r={type === 'P' ? 24 : 34}
+          fill={c.fill}
+          stroke={type === 'T' || type === 'U' ? GEM : c.line}
+          strokeWidth="4"
+        />
         {LETTER[type] && (
           <text
             x="50"
@@ -126,7 +173,18 @@ function PieceSvgImpl({ type, tone, set = 'chaos', className }: PieceSvgProps) {
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       <g strokeLinejoin="round" strokeLinecap="round">
         {SHAPES[type].map((s, i) =>
-          s.circle ? (
+          s.circle && s.gem ? (
+            <g key={i}>
+              <circle cx={s.circle[0]} cy={s.circle[1]} r={s.circle[2]} fill={GEM} stroke={c.line} strokeWidth={3} />
+              <circle
+                cx={s.circle[0] - s.circle[2] * 0.35}
+                cy={s.circle[1] - s.circle[2] * 0.35}
+                r={s.circle[2] * 0.32}
+                fill="#fff"
+                opacity={0.85}
+              />
+            </g>
+          ) : s.circle ? (
             <circle
               key={i}
               cx={s.circle[0]}

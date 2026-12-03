@@ -1724,4 +1724,18 @@ export const CARD_TEXT: readonly CardText[] = [
     cls: 'chaos',
     text: 'Spin a 12-segment mega wheel. 6 boons: Crown (spawn a Queen on a random empty square of your first 3 ranks), Smite (destroy a random enemy non-king piece), Bounty (refill your hand with Epics), Time (take an extra turn), Aegis (Shield all your pieces for 3 turns), Mutiny (control a random enemy non-queen piece for 3 turns). 4 banes: Plague (lose 2 random pawns), Amnesia (discard your hand), Reshuffle (Chess960 Shuffle on yourself), Tribute (the enemy gets a free Rare card). 2 wild: Calm (nothing), Echo (spin again).',
   },
+  {
+    id: 'EFF-M01',
+    name: 'Parry Terry',
+    rarity: 'mythic',
+    cls: 'effect',
+    text: "Summon Parry Terry on the centre of your third rank. He moves like a mini queen: up to 2 squares in any straight or diagonal line. Parry: on every other enemy turn (starting with the next one) his parry is up for that turn. The first enemy attack on him that turn is parried: a piece that captures him is destroyed instead (a Shielded or Warded attacker is only stopped; a king can't capture him then), and an enemy Attack card or Stage effect does nothing to him. One parry per turn.",
+  },
+  {
+    id: 'EFF-M02',
+    name: 'Bounce Back',
+    rarity: 'mythic',
+    cls: 'effect',
+    text: "Summon Bounce Back on the centre of your third rank. He moves 1 square forward, left or right (and captures the same way). Ward: while he stands, your two most valuable pieces besides him and your king are Warded: enemy pieces can't capture them and enemy cards don't affect them. Bounce: on every other enemy turn (starting with the next one) nothing of the enemy's can capture or affect him.",
+  },
 ];

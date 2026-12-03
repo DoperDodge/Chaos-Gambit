@@ -77,6 +77,19 @@ const SOUNDS: Record<string, Tone[]> = {
   ],
   cancel: [{ f: 300, to: 90, ms: 260, type: 'square', gain: 0.08 }],
   trap: [{ f: 150, to: 600, ms: 160, type: 'sawtooth', gain: 0.08 }],
+  // M9: a Mythic off the wheel (a rising prism arpeggio) and a parry (a bright steel clang).
+  mythic: [
+    { f: 523, ms: 120, type: 'triangle', gain: 0.12 },
+    { f: 659, ms: 120, type: 'triangle', gain: 0.12, delay: 80 },
+    { f: 784, ms: 120, type: 'triangle', gain: 0.12, delay: 160 },
+    { f: 1046, ms: 160, type: 'triangle', gain: 0.12, delay: 240 },
+    { f: 1568, ms: 420, type: 'sine', gain: 0.1, delay: 330 },
+    { f: 2093, ms: 520, type: 'sine', gain: 0.06, delay: 420 },
+  ],
+  parry: [
+    { f: 1900, to: 1400, ms: 90, type: 'square', gain: 0.06 },
+    { f: 2600, ms: 160, type: 'triangle', gain: 0.08, delay: 10 },
+  ],
 };
 
 export function sfx(key: string): void {

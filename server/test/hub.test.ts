@@ -97,6 +97,16 @@ describe('hub with fake time', () => {
     expect(room.state.result).toEqual({ winner: 0, reason: 'timeout' });
   });
 
+  it('Blitz: the lobby clock is fixed at 30 s per move (plus the wheel grace on spin turns)', () => {
+    const { ft, room, hub, code } = setup({ color: 'white', mode: 'blitz', timer: 0 });
+    expect(hub.lobbies.get(code)!.settings.timer).toBe(30);
+    expect(room.state.config).toMatchObject({ timer: 30, slots: 2, wheelEvery: 1 });
+    ft.advance(30_000 + LIMITS.wheelAnimGraceMs - 1);
+    expect(room.state.result).toBeNull();
+    ft.advance(1);
+    expect(room.state.result).toEqual({ winner: 1, reason: 'timeout' });
+  });
+
   it('timer off: nobody ever times out', () => {
     const { ft, room } = setup();
     ft.advance(10 * 60_000);

@@ -350,3 +350,55 @@
     opacity: 0;
   }
 }
+
+/* M9: a Mythic landing. The title turns into a prism, a ring of every colour sweeps out and the
+   drawn card glows. */
+.mythic .title {
+  background: linear-gradient(90deg, #ff9be9, #fff2a8, #a5f3fc, #c4b5fd, #ff9be9);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: 0.12em;
+  animation: prismText 1.6s linear infinite;
+}
+.prismBurst {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ring-y) + var(--clip) + var(--th) / 2);
+  width: 380px;
+  height: 380px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--prism);
+  -webkit-mask: radial-gradient(circle, transparent 46%, #000 48%, #000 56%, transparent 58%);
+  mask: radial-gradient(circle, transparent 46%, #000 48%, #000 56%, transparent 58%);
+  animation: prismBurst 1100ms ease-out forwards;
+  pointer-events: none;
+  z-index: 3;
+}
+.mythic .pop {
+  filter: drop-shadow(0 0 18px rgba(255, 79, 216, 0.8)) drop-shadow(0 16px 26px rgba(0, 0, 0, 0.6));
+}
+@keyframes prismBurst {
+  from {
+    transform: scale(0.2) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5) rotate(140deg);
+    opacity: 0;
+  }
+}
+@keyframes prismText {
+  to {
+    background-position: -200% 0;
+  }
+}
+.still .prismBurst {
+  animation: none;
+  opacity: 0;
+}
+.still.mythic .title {
+  animation: none;
+}

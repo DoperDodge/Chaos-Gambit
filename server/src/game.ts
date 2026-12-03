@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
 import {
   apply,
+  clockPlan,
   createGame,
   eventsFor,
   makeConfig,
-  phaseOf,
   projectFor,
   type Action,
   type ClockView,
@@ -72,6 +72,7 @@ export class GameRoom {
     const config = makeConfig(settings.mode, {
       timer: settings.timer,
       disableLegendary: settings.disableLegendary,
+      disableMythic: settings.disableMythic,
     });
     this.state = createGame(config, this.seed);
     this.reschedule();
@@ -228,61 +229,23 @@ export class GameRoom {
   }
 
   private reschedule(): void {
-    const s = this.state;
-    if (s.result) return this.clearClock();
-    const ph = phaseOf(s);
-    const perMove = s.config.timer * 1000;
-    let side: Side;
-    let kind: string;
-    let ms: number | null;
-    let expire: () => void;
-    if (ph === 'prompt') {
-      side = s.prompt!.side;
-      kind = 'prompt';
-      ms = LIMITS.promptMs;
-      const sd = side;
-      expire = () => void this.applyAs(sd, { t: 'PROMPT_RESPONSE', picks: null });
-    } else if (ph === 'wheel') {
-      side = s.turn.side;
-      kind = 'wheel';
-      ms = perMove ? LIMITS.wheelChoiceMs + LIMITS.wheelAnimGraceMs : null;
-      const sd = side;
-      expire = () => void this.applyAs(sd, { t: 'WHEEL_CHOICE', choice: 'decline' });
-    } else if (ph === 'realm') {
-      side = s.realm!.toMove;
-      kind = 'realm';
-      ms = perMove || null;
-      const sd = side;
-      expire = () => void this.applyAs('system', { t: 'TIMEOUT', side: sd });
-    } else if (s.turn.lastChance) {
-      side = s.turn.side;
-      kind = 'lastChance';
-      ms = Math.max(LIMITS.lastChanceMinMs, perMove);
-      const sd = side;
-      expire = () => void this.applyAs(sd, { t: 'END_LAST_CHANCE' });
-    } else {
-      side = s.turn.side;
-      kind = 'move';
-      ms = perMove || null;
-      const sd = side;
-      expire = () => void this.applyAs('system', { t: 'TIMEOUT', side: sd });
-    }
-    const key = `${kind}:${side}:${s.turn.seq}:${s.realm ? `${s.realm.casterTurnsTaken}.${s.realm.toMove}` : ''}:${s.prompt?.id ?? ''}`;
-    if (this.clock && this.clock.key === key) return; // same decision: the clock keeps running
+    const plan = clockPlan(this.state, { antiStall: true });
+    if (!plan) return this.clearClock();
+    if (this.clock && this.clock.key === plan.key) return; // same decision: the clock keeps running
     this.clearClock();
-    if (ms === null) {
-      this.clock = { key, side, kind, deadline: null, timer: null };
+    if (plan.ms === null) {
+      this.clock = { key: plan.key, side: plan.side, kind: plan.kind, deadline: null, timer: null };
       return;
     }
-    // The wheel animation (~3.2 s) at turn start doesn't eat into the move clock.
-    if (kind === 'move' && this.wheelSpunThisTurn()) ms += LIMITS.wheelAnimGraceMs;
-    const deadline = this.deps.now() + ms;
-    this.clock = { key, side, kind, deadline, timer: this.deps.setTimer(ms, expire) };
-  }
-
-  private wheelSpunThisTurn(): boolean {
-    const s = this.state;
-    return s.config.cards && s.turn.ownTurn[s.turn.side] % s.config.wheelEvery === 0;
+    const { actor, action } = plan.expire;
+    const deadline = this.deps.now() + plan.ms;
+    this.clock = {
+      key: plan.key,
+      side: plan.side,
+      kind: plan.kind,
+      deadline,
+      timer: this.deps.setTimer(plan.ms, () => void this.applyAs(actor, action)),
+    };
   }
 
   dispose(): void {

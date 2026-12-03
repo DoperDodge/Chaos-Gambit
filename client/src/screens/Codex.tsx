@@ -16,7 +16,7 @@ import { BackButton } from './BackButton';
 import page from './Page.module.css';
 import styles from './Codex.module.css';
 
-/** Codex (§10.7): browse all 250 cards by class and rarity, read the full text. */
+/** Codex (§10.7): browse all 252 cards by class and rarity, read the full text. */
 export function CodexScreen() {
   const all = useMemo(() => catalogInfo(), []);
   const [cls, setCls] = useState<CardClass | 'all'>('all');

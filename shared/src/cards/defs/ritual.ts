@@ -42,7 +42,7 @@ import {
   typeAt,
 } from './helpers.js';
 
-const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3 };
+const RANK: Record<Rarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 4 };
 const sacPawn = (prompt = 'Sacrifice a pawn.') => T.own(F.pawn, { prompt, role: 'sacrifice' });
 const unmarked: PieceFilter = (_c, p) => !p.st.some((st) => st.k === 'marked');
 

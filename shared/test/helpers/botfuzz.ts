@@ -60,6 +60,8 @@ export function redactionViolations(s: GameState, events: Emitted[]): string[] {
         ev.card !== undefined
       )
         out.push(`${ev.t} card visible to opponent`);
+      if (ev.t === 'CARD_DISCARDED' && ev.reason === 'unset' && ev.side === o && ev.card !== undefined)
+        out.push('discarded set card visible to opponent');
       if (ev.t === 'CARD_SET' && ev.side === o && (ev.sq !== undefined || ev.pid !== undefined))
         out.push('trap square in event');
       if (ev.t === 'ZONE_CREATED' && ev.owner === o && s.effects.find((e) => e.id === ev.eid)?.hidden)

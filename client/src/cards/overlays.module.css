@@ -27,3 +27,12 @@
 .pos {
   box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.75);
 }
+
+/* M9 Mythic passives: prism ring; dimmed while recharging. */
+.mythic {
+  box-shadow: 0 0 0 1px #ff4fd8, 0 0 6px rgba(255, 79, 216, 0.6);
+}
+.off {
+  filter: grayscale(1) brightness(0.7);
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.6);
+}

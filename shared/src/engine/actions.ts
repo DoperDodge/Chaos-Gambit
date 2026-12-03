@@ -19,6 +19,7 @@ export type Action =
   | { t: 'ACTIVATE_PRIMED'; iid: number; picks: Pick[] }
   | { t: 'WHEEL_CHOICE'; choice: 'take' | 'decline' | 'reroll' | 'swap'; swap?: number }
   | { t: 'REDRAW' }
+  | { t: 'DISCARD_SET'; iid: number }
   | { t: 'PROMPT_RESPONSE'; picks: Pick[] | null }
   | { t: 'REALM_MOVE'; from: number; to: number }
   | { t: 'END_LAST_CHANCE' }

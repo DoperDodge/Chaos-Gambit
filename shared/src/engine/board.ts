@@ -81,7 +81,18 @@ export function relRank(b: Board, sq: number, side: Side): number {
   return side === 0 ? r : b.h - 1 - r;
 }
 
-export const PIECE_VALUE: Record<PieceType, number> = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100, D: 12 };
+export const PIECE_VALUE: Record<PieceType, number> = {
+  P: 1,
+  N: 3,
+  B: 3,
+  R: 5,
+  Q: 9,
+  K: 100,
+  D: 12,
+  // Mythic summons: Terry is a short-range queen; Bounce Back is slow but wards two pieces.
+  T: 5,
+  U: 3,
+};
 export const PIECE_NAME: Record<PieceType, string> = {
   P: 'pawn',
   N: 'knight',
@@ -90,6 +101,8 @@ export const PIECE_NAME: Record<PieceType, string> = {
   Q: 'queen',
   K: 'king',
   D: 'dragon',
+  T: 'Parry Terry',
+  U: 'Bounce Back',
 };
 export const SIDE_NAME = ['White', 'Black'] as const;
 

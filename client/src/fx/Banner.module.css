@@ -48,6 +48,21 @@
   box-shadow: 0 0 54px color-mix(in srgb, var(--r-legendary) 60%, transparent);
   background: linear-gradient(180deg, rgba(74, 52, 16, 0.96), rgba(38, 26, 10, 0.96));
 }
+.mythic {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, rgba(48, 18, 70, 0.97), rgba(18, 10, 36, 0.97)) padding-box,
+    var(--prism) border-box;
+  box-shadow:
+    0 0 50px rgba(255, 79, 216, 0.55),
+    0 0 80px rgba(99, 227, 234, 0.3);
+}
+.mythic .title {
+  background: linear-gradient(90deg, #ffb3ef, #fff2a8, #a5f3fc, #ffb3ef);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 .cancel {
   border-color: #f87171;
   transform: rotate(-3deg);

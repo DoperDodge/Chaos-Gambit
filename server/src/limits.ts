@@ -1,3 +1,5 @@
+import { CLOCK_LIMITS } from '@cg/shared';
+
 /** Token bucket: `capacity` burst, refilled at `perSecond` (§9 hardening: 20 msgs/s per socket). */
 export class TokenBucket {
   private tokens: number;
@@ -31,8 +33,5 @@ export const LIMITS = {
   disconnectForfeitMs: 120_000,
   lobbyGcMs: 15 * 60_000,
   sessionGcMs: 60 * 60_000,
-  wheelChoiceMs: 20_000,
-  wheelAnimGraceMs: 3_500,
-  lastChanceMinMs: 60_000,
-  promptMs: 30_000,
+  ...CLOCK_LIMITS,
 } as const;

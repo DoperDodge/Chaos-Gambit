@@ -8,7 +8,7 @@ import type { GameConfig, GameState, PieceType, Side } from './types.js';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-const FEN_TYPES: Record<string, PieceType> = { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q', k: 'K' };
+const FEN_TYPES: Record<string, PieceType> = { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q', k: 'K', t: 'T', u: 'U' };
 
 export interface FenExtras {
   side: Side;
@@ -74,7 +74,17 @@ export function loadFen(
   return { state, side, halfmove: Number(half) || 0, fullmove: Number(full) || 1 };
 }
 
-const FEN_CHAR: Record<PieceType, string> = { P: 'p', N: 'n', B: 'b', R: 'r', Q: 'q', K: 'k', D: 'd' };
+const FEN_CHAR: Record<PieceType, string> = {
+  P: 'p',
+  N: 'n',
+  B: 'b',
+  R: 'r',
+  Q: 'q',
+  K: 'k',
+  D: 'd',
+  T: 't',
+  U: 'u',
+};
 
 export function fenOf(state: GameState): string {
   const b = state.boards[0]!;

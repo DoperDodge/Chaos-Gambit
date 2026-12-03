@@ -8,9 +8,10 @@
  */
 import { RuleError, type Action } from '../engine/actions.js';
 import { buildPosition, inCheck } from '../engine/movegen.js';
+import { removeEffect } from '../engine/ops/effects.js';
 import { getPlayerStatus } from '../engine/ops/player.js';
 import type { Ctx } from '../engine/registry.js';
-import { deepClone, phaseOf } from '../engine/state.js';
+import { DISCARD_SET_AFTER, canDiscardSet, deepClone, phaseOf } from '../engine/state.js';
 import { endGame } from '../engine/turn.js';
 import {
   otherSide,
@@ -32,7 +33,9 @@ export function playCtx(s: GameState, me: Side, def: CardDef, iid: number): Play
 }
 
 export function resolveCtx(ctx: Ctx, me: Side, def: CardDef, iid: number): ResolveCtx {
-  return { s: ctx.s, me, enemy: otherSide(me), def, iid, ctx, src: def.id, memo: {} };
+  // Ops see whose card this is (Mythic protections: Warded, Bounce, Parry).
+  const by = { side: me, cls: def.cls };
+  return { s: ctx.s, me, enemy: otherSide(me), def, iid, ctx: { ...ctx, by }, src: def.id, memo: {} };
 }
 
 /** Card plays allowed this turn (base + Double Hand etc.). */
@@ -94,6 +97,7 @@ export function describePlay(s: GameState, side: Side, def: CardDef, picks: Pick
 function counterMatches(def: CardDef, played: PlayedInfo): boolean {
   const n = def.counter?.negates;
   if (!n) return false;
+  if (played.def.rarity === 'mythic') return false; // Mythics can't be countered (M9)
   if (n.rarity !== 'any' && !n.rarity.includes(played.def.rarity)) return false;
   if (n.cls && !n.cls.includes(played.def.cls)) return false;
   if (n.mustTargetOwner && !played.targetsOwner) return false;
@@ -248,6 +252,7 @@ export function setFaceDown(rc: ResolveCtx, picks: Pick[]): SetCard {
     iid: rc.iid,
     id: def.id,
     born: s.turn.seq,
+    own: s.turn.ownTurn[me],
     n: def.counter ? (def.counter.expiry ?? s.config.counterExpiryTurns) : (def.trap?.expiry ?? -1),
   };
   const sqPick = picks.find((p) => p.k === 'sq');
@@ -454,6 +459,31 @@ function respondPrompt(ctx: Ctx, side: Side, picks: Pick[] | null): void {
 
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * DISCARD_SET: take one of your own Traps or Counters off the table once it has been there for
+ * DISCARD_SET_AFTER of your turns, making room to set another. Free (no card play, no move); the
+ * opponent only sees a face-down card leave the table.
+ */
+export function discardSet(ctx: Ctx, side: Side, iid: number): void {
+  const s = ctx.s;
+  if (s.turn.side !== side || phaseOf(s) !== 'main')
+    throw new RuleError('phase', 'Discard a set card on your turn, before you move.');
+  const pl = s.players[side];
+  const fd = pl.faceDown.find((x) => x.iid === iid);
+  if (!fd) throw new RuleError('no_card', 'No such face-down card.');
+  if (!canDiscardSet(s, side, fd))
+    throw new RuleError('too_soon', `A set card can be discarded after ${DISCARD_SET_AFTER} of your turns.`);
+  pl.faceDown = pl.faceDown.filter((x) => x !== fd);
+  // A trap's hidden zone goes with it (No Man's Land's mines).
+  for (const e of [...s.effects]) if (e.owner === side && e.hidden && e.src === fd.id) removeEffect(ctx, e, 'spent');
+  pl.discardCount++;
+  ctx.log.emitPrivate(
+    side,
+    { t: 'CARD_DISCARDED', side, iid, card: fd.id, rarity: mustCard(fd.id).rarity, reason: 'unset' },
+    { t: 'CARD_DISCARDED', side, reason: 'unset' },
+  );
+}
+
 export function handleCardAction(ctx: Ctx, actor: Side, a: Action): void {
   const s = ctx.s;
   switch (a.t) {
@@ -472,6 +502,9 @@ export function handleCardAction(ctx: Ctx, actor: Side, a: Action): void {
         throw new RuleError('phase', 'Redraw before your move.');
       redraw(ctx, actor);
       s.turn.mateChecked = false;
+      return;
+    case 'DISCARD_SET':
+      discardSet(ctx, actor, a.iid);
       return;
     case 'PROMPT_RESPONSE':
       respondPrompt(ctx, actor, a.picks);

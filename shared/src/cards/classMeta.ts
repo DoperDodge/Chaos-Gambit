@@ -19,7 +19,9 @@ export const RARITY_META: Record<Rarity, { name: string; shape: string; color: s
   rare: { name: 'Rare', shape: '◆', color: '#3B82F6', rank: 1 },
   epic: { name: 'Epic', shape: '✦', color: '#A855F7', rank: 2 },
   legendary: { name: 'Legendary', shape: '★', color: '#F59E0B', rank: 3 },
+  // M9: about one pull every 15 games; prismatic frame and its own animations on the client.
+  mythic: { name: 'Mythic', shape: '✺', color: '#FF4FD8', rank: 4 },
 };
 
 export const rarityRank = (r: Rarity): number => RARITY_META[r].rank;
-export const RARITY_BY_RANK: readonly Rarity[] = ['common', 'rare', 'epic', 'legendary'];
+export const RARITY_BY_RANK: readonly Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythic'];

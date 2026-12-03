@@ -10,7 +10,7 @@ describe('Codex previews', () => {
   const scripts = new Map(allCards().map((c) => [c.id, buildPreview(c.id)] as const));
 
   it('every card has a preview whose steps replay cleanly', () => {
-    expect(scripts.size).toBe(250);
+    expect(scripts.size).toBe(252);
     for (const [id, sc] of scripts) {
       expect(sc, id).not.toBeNull();
       let s = sc!.start;

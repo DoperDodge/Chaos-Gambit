@@ -64,7 +64,7 @@ export const SKELETON_HEADER = [
  */
 export function handCoverage(sources: readonly string[], ids: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>(ids.map((id) => [id, 0]));
-  const idRe = /\b([A-Z]{3}-[CREL]\d{2})\b/g;
+  const idRe = /\b([A-Z]{3}-[CRELM]\d{2})\b/g;
   for (const src of sources) {
     // Tokenise describe/it titles with their nesting depth (brace counting is enough here).
     const re = /\b(describe|it)(?:\.todo|\.skip|\.only)?\(\s*(['"`])((?:\\.|(?!\2).)*)\2/g;

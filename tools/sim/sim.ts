@@ -31,7 +31,7 @@ export interface SimOptions {
   cardRate?: number;
   /** `cards`: card-aware vs card-aware. `cards-vs-chess`: card-aware vs the same bot without cards (colours alternate). */
   matchup?: Matchup;
-  mode?: 'normal' | 'chaos';
+  mode?: 'normal' | 'chaos' | 'blitz';
   /** Called every `progressEvery` finished games (for the CLI's progress line). */
   onProgress?: (done: number) => void;
   progressEvery?: number;
@@ -115,10 +115,14 @@ export interface WheelStats {
   modified: number;
   rerolls: number;
   special: number;
+  /** Mythic cards dealt by any spin (M9: the target is about one per player per 15 games). */
+  mythic: number;
 }
 
-export const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
-const zero = (): Record<Rarity, number> => ({ common: 0, rare: 0, epic: 0, legendary: 0 });
+export const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythic'];
+const zero = (): Record<Rarity, number> => ({ common: 0, rare: 0, epic: 0, legendary: 0, mythic: 0 });
+/** Epic or better: resets the pity counter (Mythic included, M9). */
+const epicPlus = (r: Rarity) => r === 'epic' || r === 'legendary' || r === 'mythic';
 const WHEEL_MODS = new Set(['wheelRareBoost', 'wheelCommonReroll', 'wheelMinRare']);
 
 export function emptyStats(): SimStats {
@@ -151,6 +155,7 @@ export function emptyStats(): SimStats {
       modified: 0,
       rerolls: 0,
       special: 0,
+      mythic: 0,
     },
   };
 }
@@ -170,12 +175,13 @@ function card(st: SimStats, id: string): CardStat {
 
 /** Probability of each rarity on a normal spin (configured weights, doubled Epic+ under pity). */
 export function spinOdds(s: Pick<GameState, 'config'>, pity: boolean): Record<Rarity, number> {
-  const w = { ...s.config.wheelWeights };
+  const w = { ...s.config.wheelWeights, mythic: s.config.wheelWeights.mythic ?? 0 };
   if (pity) {
     w.epic *= 2;
     w.legendary *= 2;
   }
   if (s.config.disableLegendary) w.legendary = 0;
+  if (s.config.disableMythic) w.mythic = 0;
   const tot = RARITIES.reduce((a, r) => a + w[r], 0);
   const out = zero();
   for (const r of RARITIES) out[r] = w[r] / tot;
@@ -198,8 +204,8 @@ export function expectedCounts(w: WheelStats, s: Pick<GameState, 'config'>): Rec
 export function stationaryOdds(s: Pick<GameState, 'config'>): { odds: Record<Rarity, number>; pity: number } {
   const base = spinOdds(s, false);
   const boosted = spinOdds(s, true);
-  const p = base.epic + base.legendary;
-  const q = boosted.epic + boosted.legendary;
+  const p = base.epic + base.legendary + base.mythic;
+  const q = boosted.epic + boosted.legendary + boosted.mythic;
   const k = s.config.pityAfter;
   // pi_i = pi_0 (1-p)^i for i < k; the pity state holds pi_0 (1-p)^k / q.
   let below = 0;
@@ -288,6 +294,7 @@ function playGame(st: SimStats, g: number, o: SimOptions): void {
           break;
         case 'WHEEL_SPUN': {
           const w = st.wheel;
+          if (ev.rarity === 'mythic') w.mythic++;
           if (ev.reroll) w.rerolls++;
           else if (ev.wheel !== 'normal') w.special++;
           else {
@@ -299,10 +306,10 @@ function playGame(st: SimStats, g: number, o: SimOptions): void {
               w.observed[ev.rarity]++;
               if (pity) {
                 w.pitySpins++;
-                if (ev.rarity === 'epic' || ev.rarity === 'legendary') w.pityHits++;
+                if (epicPlus(ev.rarity)) w.pityHits++;
               }
             }
-            counter[side] = ev.rarity === 'epic' || ev.rarity === 'legendary' ? 0 : counter[side] + 1;
+            counter[side] = epicPlus(ev.rarity) ? 0 : counter[side] + 1;
           }
           break;
         }
@@ -405,6 +412,7 @@ export function mergeStats(parts: SimStats[]): SimStats {
     w.modified += pw.modified;
     w.rerolls += pw.rerolls;
     w.special += pw.special;
+    w.mythic += pw.mythic;
     for (const r of RARITIES) w.observed[r] += pw.observed[r];
   }
   return st;

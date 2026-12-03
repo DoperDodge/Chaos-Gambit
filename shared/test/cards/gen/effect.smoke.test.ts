@@ -62,4 +62,6 @@ describe('effect cards: generated smoke tests', () => {
   it('EFF-L01 Time Rewind', () => void smokeCard('EFF-L01'));
   it('EFF-L02 Warrior King', () => void smokeCard('EFF-L02'));
   it('EFF-L03 Grand Mobilization', () => void smokeCard('EFF-L03'));
+  it('EFF-M01 Parry Terry', () => void smokeCard('EFF-M01'));
+  it('EFF-M02 Bounce Back', () => void smokeCard('EFF-M02'));
 });

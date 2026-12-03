@@ -16,6 +16,7 @@ import {
   apply,
   attackersOf,
   buildPosition,
+  canDiscardSet,
   cardDef,
   getPiece,
   hasLegal,
@@ -223,6 +224,19 @@ export function botStep(
     if (s.players[actor].redrawTokens > 0 && rngFloat(rng) < 0.15) {
       const r = act({ t: 'REDRAW' });
       if (r) return r;
+    }
+    // Clear an old Trap/Counter off the table now and then (more often when the table is full and
+    // another set card waits in hand).
+    const pl = s.players[actor];
+    const old = pl.faceDown.find((fd) => canDiscardSet(s, actor, fd));
+    if (old) {
+      const full =
+        pl.faceDown.length >= s.config.faceDownMax &&
+        pl.hand.some((c) => mustCard(c.id).placement === 'set');
+      if (rngFloat(rng) < (full ? 0.5 : 0.04)) {
+        const r = act({ t: 'DISCARD_SET', iid: old.iid });
+        if (r) return r;
+      }
     }
     if (rngFloat(rng) < cardRate) {
       const r = tryCards(s, actor, rng);

@@ -5,6 +5,7 @@
 import { areaSquares, fileOf, rankOf } from '../engine/board.js';
 import { EFFECT_KINDS } from '../engine/kinds.js';
 import { terrainFor } from '../engine/movegen.js';
+import { cardImmune } from '../engine/mythic.js';
 import { hasStatus } from '../engine/ops/status.js';
 import { rngInt, type RngState } from '../engine/rng.js';
 import { NO_LAND, STEP_BLOCK } from '../engine/terrain.js';
@@ -109,6 +110,9 @@ export function stepOptions(c: PlayCtx, spec: TargetSpec, prev: readonly Pick[])
         if (spec.kind === 'ownPiece' && p.ctrl !== c.me) continue;
         if (spec.kind === 'enemyPiece' && p.ctrl !== c.enemy) continue;
         if (c.def.cls === 'attack' && p.ctrl === c.enemy && attackProtected(s, p)) continue;
+        // Warded pieces and a bouncing Bounce Back ignore enemy cards (a ready Terry can be
+        // targeted: he parries the card).
+        if (p.ctrl === c.enemy && cardImmune(s, p)) continue;
         if (spec.filter && !spec.filter(c, p, prev)) continue;
         out.push({ k: 'piece', id: p.id });
       }

@@ -18,13 +18,19 @@ const count = <T extends string>(xs: T[]) =>
 describe('card catalog (§12)', () => {
   const cards = allCards();
 
-  it('has exactly 250 implemented cards', () => {
-    expect(cards).toHaveLength(250);
+  it('has exactly 252 implemented cards (250 + 2 Mythics, M9)', () => {
+    expect(cards).toHaveLength(252);
     expect(catalogInfo().every((c) => c.implemented)).toBe(true);
   });
 
-  it('rarity totals are C100 / R80 / E50 / L20', () => {
-    expect(count(cards.map((c) => c.rarity))).toEqual({ common: 100, rare: 80, epic: 50, legendary: 20 });
+  it('rarity totals are C100 / R80 / E50 / L20 / M2', () => {
+    expect(count(cards.map((c) => c.rarity))).toEqual({
+      common: 100,
+      rare: 80,
+      epic: 50,
+      legendary: 20,
+      mythic: 2,
+    });
   });
 
   it('class totals match Appendix A', () => {
@@ -32,7 +38,7 @@ describe('card catalog (§12)', () => {
       stage: 35,
       trap: 34,
       attack: 37,
-      effect: 58,
+      effect: 60,
       counter: 22,
       ritual: 21,
       realm: 11,
@@ -41,8 +47,8 @@ describe('card catalog (§12)', () => {
   });
 
   it('ids and names are unique; every card has text and an animation spec', () => {
-    expect(new Set(cards.map((c) => c.id)).size).toBe(250);
-    expect(new Set(cards.map((c) => c.name)).size).toBe(250);
+    expect(new Set(cards.map((c) => c.id)).size).toBe(252);
+    expect(new Set(cards.map((c) => c.name)).size).toBe(252);
     for (const c of cards) {
       expect(c.text.length, c.id).toBeGreaterThan(0);
       expect(c.anim?.template, c.id).toMatch(/^[a-z]+\.[a-z]+$/);
@@ -57,7 +63,7 @@ describe('card catalog (§12)', () => {
     });
     const kings = (st: typeof s) => st.pieces.filter((p) => p.type === 'K').map((p) => p.id);
     for (const c of cards) {
-      if (c.rarity === 'legendary') continue;
+      if (c.rarity === 'legendary' || c.rarity === 'mythic') continue;
       for (const spec of c.targets)
         if (spec.kind === 'enemyPiece' || spec.kind === 'anyPiece' || spec.kind === 'ownPiece')
           expect(spec.allowKing ?? false, `${c.id} allows a king`).toBe(false);
@@ -73,9 +79,11 @@ describe('card catalog (§12)', () => {
     }
   });
 
-  it('every Legendary and every signature Epic has a bespoke animation (§11)', () => {
-    const need = cards.filter((c) => c.rarity === 'legendary' || SIGNATURE_EPICS.includes(c.id));
-    expect(need.length).toBe(20 + SIGNATURE_EPICS.length);
+  it('every Legendary, Mythic and signature Epic has a bespoke animation (§11)', () => {
+    const need = cards.filter(
+      (c) => c.rarity === 'legendary' || c.rarity === 'mythic' || SIGNATURE_EPICS.includes(c.id),
+    );
+    expect(need.length).toBe(22 + SIGNATURE_EPICS.length);
     for (const c of need) expect(c.anim.bespoke, c.id).toBeTruthy();
     for (const c of cards) if (c.anim.bespoke) expect(BESPOKE_KEYS, c.id).toContain(c.anim.bespoke);
   });

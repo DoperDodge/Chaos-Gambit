@@ -7,8 +7,22 @@ import {
   cardDef,
   sqName,
   type CardClass,
+  type PieceView,
   type PlayerView,
+  type Status,
 } from '@cg/shared';
+
+const MYTHIC = new Set<string>(['parry', 'bounce', 'warded']);
+
+/**
+ * Is a Mythic passive (Parry / Bounce) up for the enemy's current or next turn? Phases flip at
+ * the end of each enemy turn; a parry spent this turn is down until the next ready turn.
+ */
+export function passiveReady(view: PlayerView, p: PieceView, st: Status): boolean {
+  const v = st.v as { on?: boolean; used?: boolean } | null | undefined;
+  if (!v?.on) return false;
+  return !(view.turn.side !== p.ctrl && v.used);
+}
 
 /** Player statuses whose value counts remaining charges ("next 2 spins"). */
 const CHARGES = new Set(['wheelRareBoost', 'wheelCommonReroll', 'wheelMinRare', 'foresight']);
@@ -82,15 +96,31 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
   const badges = new Map<number, ReactNode>();
   for (const p of view.pieces) {
     if (p.board !== board || !p.st.length) continue;
-    const shown = p.st.filter((st) => STATUS_KINDS[st.k] && st.k !== 'rallied').slice(0, 3);
+    // Mythic passives first: they are what the piece is about.
+    const shown = p.st
+      .filter((st) => STATUS_KINDS[st.k] && st.k !== 'rallied')
+      .sort((a, b) => Number(MYTHIC.has(b.k)) - Number(MYTHIC.has(a.k)))
+      .slice(0, 3);
     if (!shown.length) continue;
+    const label = (st: Status) => {
+      const name = STATUS_KINDS[st.k]!.name;
+      if (st.k === 'warded') return name;
+      if (!MYTHIC.has(st.k)) return name;
+      return passiveReady(view, p, st) ? `${name} ready` : `${name} recharging`;
+    };
     badges.set(
       p.id,
-      <span className={styles.badges} aria-label={shown.map((st) => STATUS_KINDS[st.k]!.name).join(', ')}>
+      <span className={styles.badges} aria-label={shown.map(label).join(', ')}>
         {shown.map((st) => (
           <span
             key={st.id}
-            className={`${styles.badge} ${STATUS_KINDS[st.k]!.negative ? styles.neg : styles.pos}`}
+            title={label(st)}
+            className={[
+              styles.badge,
+              STATUS_KINDS[st.k]!.negative ? styles.neg : styles.pos,
+              MYTHIC.has(st.k) ? styles.mythic : '',
+              MYTHIC.has(st.k) && st.k !== 'warded' && !passiveReady(view, p, st) ? styles.off : '',
+            ].join(' ')}
           >
             <PixelIcon icon={STATUS_KINDS[st.k]!.icon} size="1.45em" />
             {st.n > 0 && st.tick !== 'turn' && st.tick !== 'none' ? <b>{st.n}</b> : null}

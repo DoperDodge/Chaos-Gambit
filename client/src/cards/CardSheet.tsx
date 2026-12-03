@@ -4,12 +4,13 @@ import { Card } from './Card';
 import { infoOf } from './info';
 import { blockReasonFor, useTargeting } from './targeting';
 import { go } from '../app/router';
+import { useSession } from '../app/game';
 import styles from './CardSheet.module.css';
 
 export type SheetTarget =
   | { kind: 'hand'; iid: number; id: string }
   | { kind: 'primed'; iid: number; id: string }
-  | { kind: 'set'; id: string; n?: number }
+  | { kind: 'set'; id: string; iid?: number; n?: number; discardIn?: number }
   | { kind: 'view'; id: string };
 
 /** Full card text + the one action that applies (Play / Set / Activate) + why it's blocked. */
@@ -23,6 +24,7 @@ export function CardSheet({
   onClose: () => void;
 }) {
   const start = useTargeting((s) => s.start);
+  const send = useSession((s) => s.send);
   if (!target) return <Sheet open={false} onClose={onClose} children={null} />;
   const info = infoOf(target.id);
   const def = cardDef(target.id);
@@ -46,6 +48,23 @@ export function CardSheet({
       run: () => {
         onClose();
         start('primed', target.iid, def.id, def.primed!.targets);
+      },
+    };
+  }
+  if (view && target.kind === 'set' && target.iid !== undefined && target.discardIn !== undefined) {
+    const iid = target.iid;
+    const mine = view.turn.side === view.me && view.turn.phase === 'main' && !view.result;
+    action = {
+      label: 'Discard from the table',
+      reason:
+        target.discardIn > 0
+          ? `You can discard it in ${target.discardIn} of your turn${target.discardIn === 1 ? '' : 's'}.`
+          : mine
+            ? null
+            : 'Discard it on your turn, before you move.',
+      run: () => {
+        onClose();
+        send({ t: 'DISCARD_SET', iid });
       },
     };
   }

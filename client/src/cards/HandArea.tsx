@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { RARITY_META, type PlayerView, type Side } from '@cg/shared';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { RARITY_META, type FaceDownView, type PlayerView, type Side } from '@cg/shared';
+import { useSession } from '../app/game';
 import { useLastPlayed } from '../fx/lastPlayed';
 import { Card, CardBack } from './Card';
 import { infoOf } from './info';
@@ -24,6 +25,39 @@ function handBadge(c: { locked?: number; keep?: boolean }): { badge?: ReactNode 
   if (c.keep) return { badge: <Badge icon="pin" /> };
   return {};
 }
+
+/** Two taps to take a set card off the table ("Discard", then "Sure?"): it can't be taken back. */
+function DiscardButton({ iid, name, tab }: { iid: number; name: string; tab?: boolean }) {
+  const send = useSession((s) => s.send);
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = window.setTimeout(() => setArmed(false), 3000);
+    return () => window.clearTimeout(t);
+  }, [armed]);
+  return (
+    <button
+      type="button"
+      className={`${styles.discard} ${tab ? styles.discardTab : ''} ${armed ? styles.armed : ''}`}
+      aria-label={armed ? `Tap again to discard ${name}` : `Discard ${name} from the table`}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (armed) send({ t: 'DISCARD_SET', iid });
+        else setArmed(true);
+      }}
+    >
+      {armed ? 'Sure?' : 'Discard'}
+    </button>
+  );
+}
+
+const setTarget = (fd: FaceDownView): SheetTarget => ({
+  kind: 'set',
+  id: fd.id!,
+  ...(fd.iid !== undefined ? { iid: fd.iid } : {}),
+  ...(fd.n !== undefined ? { n: fd.n } : {}),
+  ...(fd.discardIn !== undefined ? { discardIn: fd.discardIn } : {}),
+});
 
 export interface HandAreaProps {
   view: PlayerView;
@@ -70,15 +104,12 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
           )}
           {me.faceDown.map((fd) =>
             fd.id ? (
-              <Card
-                key={`fd${fd.iid}`}
-                info={infoOf(fd.id)}
-                size="mini"
-                badge="SET"
-                onClick={() =>
-                  onOpen({ kind: 'set', id: fd.id!, ...(fd.n !== undefined ? { n: fd.n } : {}) })
-                }
-              />
+              <div key={`fd${fd.iid}`} className={styles.setCol}>
+                <Card info={infoOf(fd.id)} size="mini" badge="SET" onClick={() => onOpen(setTarget(fd))} />
+                {interactive && fd.discardIn === 0 && fd.iid !== undefined && (
+                  <DiscardButton iid={fd.iid} name={infoOf(fd.id).name} tab />
+                )}
+              </div>
             ) : null,
           )}
           {me.primed.map((pr) => (
@@ -100,8 +131,9 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
       </section>
     );
   }
+  const rowOf = { '--slots': Math.min(4, Math.max(3, me.slots)) } as CSSProperties;
   return (
-    <section className={styles.wrap} aria-label="Your cards">
+    <section className={styles.wrap} style={rowOf} aria-label="Your cards">
       <div className={styles.row}>
         {hand.length === 0 && <span className={styles.empty}>{emptyText}</span>}
         {hand.map((c) => {
@@ -125,15 +157,12 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
         <div className={styles.row}>
           {me.faceDown.map((fd) =>
             fd.id ? (
-              <Card
-                key={`fd${fd.iid}`}
-                info={infoOf(fd.id)}
-                size="mini"
-                badge="SET"
-                onClick={() =>
-                  onOpen({ kind: 'set', id: fd.id!, ...(fd.n !== undefined ? { n: fd.n } : {}) })
-                }
-              />
+              <div key={`fd${fd.iid}`} className={styles.setCol}>
+                <Card info={infoOf(fd.id)} size="mini" badge="SET" onClick={() => onOpen(setTarget(fd))} />
+                {interactive && fd.discardIn === 0 && fd.iid !== undefined && (
+                  <DiscardButton iid={fd.iid} name={infoOf(fd.id).name} />
+                )}
+              </div>
             ) : (
               <CardBack key={`fd${fd.slot}`} />
             ),
@@ -162,32 +191,46 @@ export function HandArea({ view, compact, onOpen, onRedraw, interactive }: HandA
   );
 }
 
+/** The last card `side` played (or had flipped face up): tap to read it again. */
+export function LastPlayed({
+  side,
+  mine,
+  onOpen,
+}: {
+  side: Side;
+  mine: boolean;
+  onOpen: (t: SheetTarget) => void;
+}) {
+  const last = useLastPlayed((s) => s.cards[side]);
+  const info = last ? infoOf(last) : null;
+  if (!info) return null;
+  return (
+    <button
+      type="button"
+      className={styles.last}
+      onClick={() => onOpen({ kind: 'view', id: info.id })}
+      aria-label={`Last card ${mine ? 'you' : 'they'} played: ${info.name}. Tap to read it.`}
+      title={`Last played: ${info.name}`}
+    >
+      <Card key={info.id} info={info} size="mini" className={styles.lastCard} />
+      <span className={styles.lastTag}>{mine ? 'yours' : 'last'}</span>
+    </button>
+  );
+}
+
 /** Opponent: card backs for their hand, face-down tokens, primed cards (public). */
 export function OpponentCards({ view, onOpen }: { view: PlayerView; onOpen: (t: SheetTarget) => void }) {
   const side: Side = view.me === 0 ? 1 : 0;
   const opp = view.players[side];
-  const last = useLastPlayed((s) => s.cards[side]);
   const draw = useOppDraw();
   // Their newest card back carries the public rarity of the spin for a few seconds (§2 #13).
   const fresh = draw.rarity && draw.count === opp.handCount ? opp.handCount - 1 : -1;
-  const lastInfo = last ? infoOf(last) : null;
   return (
     <div
       className={styles.opp}
       aria-label={`Opponent: ${opp.handCount} cards in hand, ${opp.faceDown.length} face-down`}
     >
-      {lastInfo && (
-        <button
-          type="button"
-          className={styles.last}
-          onClick={() => onOpen({ kind: 'view', id: lastInfo.id })}
-          aria-label={`Last card they played: ${lastInfo.name}. Tap to read it.`}
-          title={`Last played: ${lastInfo.name}`}
-        >
-          <Card key={lastInfo.id} info={lastInfo} size="mini" className={styles.lastCard} />
-          <span className={styles.lastTag}>last</span>
-        </button>
-      )}
+      <LastPlayed side={side} mine={false} onOpen={onOpen} />
       {(opp.hand ? opp.hand.length : opp.handCount) > 0 && (
         <div className={styles.stack}>
           {opp.hand

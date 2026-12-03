@@ -1,8 +1,9 @@
 .wrap {
   display: grid;
   gap: 8px;
-  /* three cards always fit the rail */
-  --hand-w: min(118px, calc((100% - 16px) / 3));
+  /* a full hand (three cards, four in Chaos) always fits the rail in one row */
+  --slots: 3;
+  --hand-w: min(118px, calc((100% - (var(--slots) - 1) * 8px) / var(--slots)));
 }
 .row {
   display: flex;
@@ -152,4 +153,54 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* A set card with its Discard button under it (after DISCARD_SET_AFTER of your turns). */
+.setCol {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: none;
+}
+.discard {
+  position: relative;
+  min-height: 32px;
+  width: 64px;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* 44 px tap target around the 32 px button */
+.discard::before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.discard.armed {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 30%, var(--bg-2));
+  color: #fff;
+}
+/* Phones: the strip has no room under the card, so the button is a tab over its foot. */
+.discardTab {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  min-height: 26px;
+  border-radius: 0 0 8px 8px;
+  background: rgba(16, 12, 28, 0.92);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.discardTab::before {
+  inset: -18px 0 0;
 }

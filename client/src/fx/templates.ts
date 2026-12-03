@@ -108,7 +108,9 @@ const SCALE: Record<Rarity, Scale> = {
   rare: { n: 1.5, shake: 0, dim: 0 },
   epic: { n: 2.2, shake: 4, dim: 0.28 },
   legendary: { n: 3, shake: 6, dim: 0.42 },
+  mythic: { n: 3.4, shake: 7, dim: 0.5 },
 };
+const PRISM = ['#ff4fd8', '#ffd84a', '#63e3ea', '#8ee07a', '#b05cff'];
 
 const CONFETTI = ['#f43f5e', '#f59e0b', '#22c55e', '#38bdf8', '#a855f7', '#fde047'];
 
@@ -176,10 +178,17 @@ const CLASS_FX: Record<CardClass, (a: Anchor, color: string, s: Scale) => void> 
 export function playTemplate(def: CardDef, a: Anchor): void {
   const color = def.anim.palette ?? CLASS_META[def.cls].color;
   const s = SCALE[def.rarity];
-  if (s.dim) dim(s.dim, def.rarity === 'legendary' ? 2200 : 1400);
+  if (s.dim) dim(s.dim, def.rarity === 'legendary' || def.rarity === 'mythic' ? 2200 : 1400);
   if (def.rarity === 'legendary') {
     vignette(RARITY_META.legendary.color, 2400);
     push(1.045, 1100);
+  }
+  if (def.rarity === 'mythic') {
+    // A prism sweep: rings in every colour, then a shower of prism sparks.
+    vignette(RARITY_META.mythic.color, 2600);
+    push(1.05, 1200);
+    PRISM.forEach((c, i) => after(i * 90, () => ring(a.main, c, 900, 1.6 + i * 0.45, 0.1)));
+    after(450, () => burst(a.main, PRISM, 44, { spark: true, speed: 1.3, gravity: 0.3 }));
   }
   CLASS_FX[def.cls](a, color, s);
   if (def.rarity !== 'common') glyph(a.main, def.anim.icon ?? spriteForCard(def.id, def.icon), 1000, 0.6);

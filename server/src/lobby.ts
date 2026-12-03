@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import {
   CODE_ALPHABET,
   DEFAULT_LOBBY_SETTINGS,
+  normalizeLobbySettings,
   type ClientMsg,
   type LobbySettings,
   type LobbyView,
@@ -176,7 +177,7 @@ export class Hub {
     const lobby: Lobby = {
       code,
       hostId: s.id,
-      settings: { ...DEFAULT_LOBBY_SETTINGS, ...settings },
+      settings: normalizeLobbySettings({ ...DEFAULT_LOBBY_SETTINGS, ...settings }),
       players: [{ id: s.id, ready: false }],
       status: 'waiting',
       room: null,
@@ -245,7 +246,7 @@ export class Hub {
     if (!lobby) return this.error(s, 'no_lobby', 'You are not in a lobby.');
     if (lobby.hostId !== s.id) return this.error(s, 'not_host', 'Only the host can change settings.');
     if (lobby.status !== 'waiting') return this.error(s, 'in_progress', 'The game has started.');
-    lobby.settings = { ...lobby.settings, ...patch };
+    lobby.settings = normalizeLobbySettings({ ...lobby.settings, ...patch });
     for (const p of lobby.players) p.ready = false;
     this.pushLobby(lobby);
   }
