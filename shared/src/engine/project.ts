@@ -37,6 +37,10 @@ export interface PieceView {
   moved: boolean;
   st: Status[];
   noPromote?: boolean;
+  /** The owner's own-turn number of its last chess move (public; Gravity Crush). */
+  lastMoved?: number;
+  /** Starting square (public; cards that send pieces home). */
+  origin: number;
 }
 
 export type EffectView = Omit<Effect, 'born'> & { fresh: boolean };
@@ -268,8 +272,10 @@ export function projectFor(s: GameState, viewer: Side, opts: ProjectOptions = {}
       sq: p.sq,
       moved: p.moved,
       st: p.st.map((x) => ({ ...x })),
+      origin: p.origin,
     };
     if (p.noPromote) pv.noPromote = true;
+    if (p.lastMoved !== undefined) pv.lastMoved = p.lastMoved;
     pieces.push(pv);
   }
   const effects: EffectView[] = [];

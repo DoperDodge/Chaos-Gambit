@@ -4,6 +4,7 @@ import { create } from 'zustand';
 export type Route =
   | { name: 'home' }
   | { name: 'local' }
+  | { name: 'bot' }
   | { name: 'lobby'; code: string }
   | { name: 'game'; code: string }
   | { name: 'codex' }
@@ -18,6 +19,8 @@ export function parseRoute(path: string): Route {
   switch (parts[0]) {
     case 'local':
       return { name: 'local' };
+    case 'bot':
+      return { name: 'bot' };
     case 'lobby':
       return parts[1] ? { name: 'lobby', code: parts[1].toUpperCase() } : { name: 'home' };
     case 'game':

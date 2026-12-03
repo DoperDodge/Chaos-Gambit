@@ -2,7 +2,18 @@
 import { describe, expect, it } from 'vitest';
 import { apply, eventsFor, parseSq, type GameState } from '../../src/index.js';
 import { summonSquares } from '../../src/cards/defs/mythic.js';
-import { P, Q, at, canMove, cardGame, give, giveStatus, moves, playCardOk, tryPlay } from '../helpers/cards.js';
+import {
+  P,
+  Q,
+  at,
+  canMove,
+  cardGame,
+  give,
+  giveStatus,
+  moves,
+  playCardOk,
+  tryPlay,
+} from '../helpers/cards.js';
 
 const sqs = (...names: string[]) => names.map((n) => parseSq(n)).sort((a, b) => a - b);
 

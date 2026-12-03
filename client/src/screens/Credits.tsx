@@ -31,11 +31,13 @@ export function CreditsScreen() {
           <li>Framer Motion (MIT)</li>
           <li>Vite (MIT), TypeScript (Apache-2.0)</li>
           <li>Express (MIT), ws (MIT), zod (MIT)</li>
+          <li>The bot’s evaluation uses PeSTO’s piece-square tables by Ronald Friederich</li>
         </ul>
         <p>Used to build and test it, never shipped:</p>
         <ul>
           <li>Vitest (MIT), Playwright (Apache-2.0), tsx (MIT), tsup (MIT), ESLint (MIT), Prettier (MIT)</li>
           <li>chess.js (BSD-2-Clause) — a rules oracle for the engine tests</li>
+          <li>Stockfish (GPL-3.0) — a sparring partner for measuring the bot levels, run separately</li>
         </ul>
         <p className={styles.muted}>{VERSION}</p>
       </section>

@@ -19,9 +19,10 @@ export function viewToState(view: PlayerView): GameState {
     board: p.board,
     sq: p.sq,
     moved: p.moved,
-    origin: p.sq,
+    origin: p.origin ?? p.sq,
     st: p.st.map((x) => ({ ...x })),
     ...(p.noPromote ? { noPromote: true } : {}),
+    ...(p.lastMoved !== undefined ? { lastMoved: p.lastMoved } : {}),
   }));
   for (const p of pieces) if (p.sq >= 0 && boards[p.board]) boards[p.board]!.cells[p.sq] = p.id;
   const players = view.players.map(

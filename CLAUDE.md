@@ -31,9 +31,10 @@ are green, screenshots were reviewed (UI work) and it is committed.
 shared/src/      pure engine + cards + protocol (@cg/shared, TS source, no build step)
   engine/        board movegen rules state actions events ops/ hooks realms mate project rng snapshot
   cards/         defs/<class>.ts catalog classMeta glossary wheel modes
+  bot/           search searchpos eval tables brain levels (`@cg/shared/bot`, M9)
   protocol/      messages.ts (zod, v:1)
 server/src/      index http ws lobby game session limits (Express + ws, single process)
-client/src/      app/ (store, routes) screens/ board/ cards/ (pixel/ = sprite art) fx/ net/ styles/
+client/src/      app/ (store, routes) screens/ board/ cards/ (pixel/ = sprite art) fx/ net/ bot/ styles/
 tools/           sim/ (bot simulator) gen-card-tests.ts
 e2e/             Playwright specs + viewport screenshots
 docs/            DECISIONS.md PROGRESS.md
@@ -98,3 +99,10 @@ budget -> `perf.json`) and `e2e/fx-sweep.spec.ts` (all 252 cards animate). They 
 through dev-only `window.__cg` (`client/src/app/devtools.ts`). Every card plays its class
 template (`client/src/fx/templates.ts`); a Legendary or signature Epic also needs a `bespoke`
 key (`shared/src/cards/anim.ts`) and a scene in `client/src/fx/scenes.ts`.
+
+Bot (M9): `shared/src/bot` is a pure alpha-beta engine (PeSTO eval) plus `brain.ts`, which turns
+a bot view into one Action (moves, cards, wheel, prompts, Last Chance, draw answers). The client
+runs it in a worker (`client/src/bot/`) and only ever posts `projectFor(state, botSide)`; keep it
+that way (fairness is tested in `shared/test/bot.test.ts`). Levels and their measured strength:
+`shared/src/bot/levels.ts` and DECISIONS M9; `tools/bot-calibrate.ts` replays the measurement
+against any UCI engine you supply. `e2e/bot.spec.ts` covers Home -> game vs bot.

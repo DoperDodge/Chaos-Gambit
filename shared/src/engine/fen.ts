@@ -8,7 +8,16 @@ import type { GameConfig, GameState, PieceType, Side } from './types.js';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-const FEN_TYPES: Record<string, PieceType> = { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q', k: 'K', t: 'T', u: 'U' };
+const FEN_TYPES: Record<string, PieceType> = {
+  p: 'P',
+  n: 'N',
+  b: 'B',
+  r: 'R',
+  q: 'Q',
+  k: 'K',
+  t: 'T',
+  u: 'U',
+};
 
 export interface FenExtras {
   side: Side;

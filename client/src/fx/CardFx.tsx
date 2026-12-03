@@ -91,7 +91,8 @@ function specFor(it: Item, still: boolean): Spec {
     case 'play': {
       // Common: slides to the table. Rare: flips over on the way. Epic/Legendary: slams down.
       // Then the card shrinks into its target while the board effect takes over.
-      const slam = it.rarity === 'mythic' ? 1.24 : it.rarity === 'epic' || it.rarity === 'legendary' ? 1.16 : 1;
+      const slam =
+        it.rarity === 'mythic' ? 1.24 : it.rarity === 'epic' || it.rarity === 'legendary' ? 1.16 : 1;
       const end = it.to ?? { x: at.x, y: at.y - 0.02 * vh };
       return {
         initial: { opacity: 0, x: at.x, y: from, scale: 0.55, rotate: tilt },
@@ -113,7 +114,8 @@ function specFor(it: Item, still: boolean): Spec {
       const end = it.to ?? { x: at.x, y: at.y };
       const arrive = clamp01((320 * (speedFactor() || 1)) / it.ms);
       const hold = Math.max(arrive + 0.05, readAt ?? 0.75);
-      const slam = it.rarity === 'mythic' ? 1.1 : it.rarity === 'epic' || it.rarity === 'legendary' ? 1.06 : 1.02;
+      const slam =
+        it.rarity === 'mythic' ? 1.1 : it.rarity === 'epic' || it.rarity === 'legendary' ? 1.06 : 1.02;
       return {
         initial: { opacity: 0, x: at.x, y: from, scale: 0.45, rotate: tilt },
         animate: {

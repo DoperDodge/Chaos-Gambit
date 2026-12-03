@@ -26,9 +26,11 @@
   flex: none;
 }
 .empty {
+  /* its own line, so the empty slots below stay in one row */
+  flex-basis: 100%;
   color: var(--text-3);
   font-size: 13px;
-  padding: 8px 4px;
+  padding: 8px 4px 0;
 }
 .slot {
   aspect-ratio: 5 / 7;

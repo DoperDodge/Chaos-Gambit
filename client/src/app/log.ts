@@ -37,17 +37,21 @@ const ICON: Record<PieceType, string> = {
 };
 let seq = 1;
 
+/** Against the bot your seat is called "You": "You offer a draw", "Your Trap sprang". */
+const says = (name: string, they: string, you: string) => `${name} ${name === 'You' ? you : they}`;
+const whose = (name: string) => (name === 'You' ? 'Your' : `${name}'s`);
+
 export function resultText(r: NonNullable<PlayerView['result']>, names: [string, string]): string {
-  const who = r.winner === null ? null : names[r.winner];
+  const wins = r.winner === null ? '' : says(names[r.winner], 'wins', 'win');
   switch (r.reason) {
     case 'checkmate':
-      return `Checkmate — ${who} wins`;
+      return `Checkmate — ${wins}`;
     case 'resign':
-      return `${names[r.winner === 0 ? 1 : 0]} resigned — ${who} wins`;
+      return `${names[r.winner === 0 ? 1 : 0]} resigned — ${wins}`;
     case 'timeout':
-      return `${names[r.winner === 0 ? 1 : 0]} ran out of time — ${who} wins`;
+      return `${names[r.winner === 0 ? 1 : 0]} ran out of time — ${wins}`;
     case 'forfeit':
-      return `${names[r.winner === 0 ? 1 : 0]} left the game — ${who} wins`;
+      return `${names[r.winner === 0 ? 1 : 0]} left the game — ${wins}`;
     case 'stalemate':
       return 'Stalemate — draw';
     case 'agreement':
@@ -134,7 +138,13 @@ export function formatEvents(
       }
       case 'CHECK':
         if (out.length && out[out.length - 1]!.kind === 'move') out[out.length - 1]!.text += '+';
-        else out.push({ id: seq++, side: ev.side, text: `${names[ev.side]} is in check`, kind: 'check' });
+        else
+          out.push({
+            id: seq++,
+            side: ev.side,
+            text: says(names[ev.side], 'is in check', 'are in check'),
+            kind: 'check',
+          });
         break;
       case 'GAME_OVER':
         if (ev.result.reason === 'checkmate' && out.length && out[out.length - 1]!.kind === 'move') {
@@ -172,7 +182,7 @@ export function formatEvents(
         out.push({
           id: seq++,
           side: ev.side,
-          text: `${names[ev.side]}'s ${cname(ev.card)} sprang${ev.sq !== undefined ? ` on ${sqName(ev.sq)}` : ''}`,
+          text: `${whose(names[ev.side])} ${cname(ev.card)} sprang${ev.sq !== undefined ? ` on ${sqName(ev.sq)}` : ''}`,
           kind: 'card',
         });
         break;
@@ -255,10 +265,20 @@ export function formatEvents(
         out.push({ id: seq++, side: ev.side, text: `${names[ev.side]}: Last Chance!`, kind: 'check' });
         break;
       case 'EXTRA_TURN':
-        out.push({ id: seq++, side: ev.side, text: `${names[ev.side]} takes an extra turn`, kind: 'system' });
+        out.push({
+          id: seq++,
+          side: ev.side,
+          text: says(names[ev.side], 'takes an extra turn', 'take an extra turn'),
+          kind: 'system',
+        });
         break;
       case 'DRAW_OFFERED':
-        out.push({ id: seq++, side: ev.side, text: `${names[ev.side]} offers a draw`, kind: 'system' });
+        out.push({
+          id: seq++,
+          side: ev.side,
+          text: says(names[ev.side], 'offers a draw', 'offer a draw'),
+          kind: 'system',
+        });
         break;
       case 'DRAW_DECLINED':
         out.push({ id: seq++, side: ev.side, text: `${names[ev.side]} declined the draw`, kind: 'system' });

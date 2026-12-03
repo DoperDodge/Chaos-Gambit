@@ -590,3 +590,46 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
 - **Mythic win rates are high by design.** The balance report flags both (about 70-78 % for the
   side that plays one in bot games, about 60 plays each in 600 games): they're one pull in 15
   games, so they are meant to swing the game the way the request describes.
+- **The bot runs on the player's device.** "A bot mode with selectable levels of difficulty":
+  bot games are local sessions like pass-and-play (`SessionKind 'bot'`), with the bot thinking in
+  a Web Worker (`client/src/bot/`) so the board never stalls. No server work, no network, and it
+  plays offline from the installed app. The engine lives in `shared/src/bot` (pure, no clock of
+  its own: the worker passes `performance.now` in) and is exported as `@cg/shared/bot`, so the
+  app's main bundle only carries the level list.
+- **The bot plays fair: it sees exactly what a human opponent sees.** The worker gets only
+  `projectFor(state, botSide)` (the same `PlayerView` the server sends a player), rebuilt with
+  `viewToState` + `prepareView`: the opponent's hand and face-down cards are blanks, and its RNG
+  is its own (seeded from the browser's crypto, never the game seed), so it can't foresee the
+  wheel or a random card. A card choice that only fails because of something hidden is refused
+  by the real game; the bot then decides again without cards (and as a last resort plays a legal
+  move). Tested in `shared/test/bot.test.ts` (same view in, same decision out).
+- **How it plays chess.** Alpha-beta with iterative deepening, aspiration windows, principal
+  variation search, a transposition table, null-move pruning, late-move reductions, futility /
+  reverse-futility / late-move pruning, killer and history ordering and a quiescence search. The
+  evaluation is PeSTO's tapered piece-square tables (Ronald Friederich, published on the Chess
+  Programming Wiki) plus pawn structure, mobility, bishop pair, king shelter and drawish-ending
+  scaling. Moves come from the game's own move generator, so statuses, terrain, realms and the
+  Mythic passives (parry, wards) are part of the search; card modifiers are folded into the hash
+  so cached results never mix up two positions that look the same but move differently.
+- **How it plays cards.** Every playable card and target choice (sampled when there are many) is
+  played out with the real reducer on the bot's view and the result searched for a node budget,
+  against the same search without a card. A card is played when the gain beats what keeping it is
+  worth (its rarity; never hoard a Mythic) plus what a Trap, Counter or Ritual will do later that
+  the search can't see yet. The wheel: reroll a Common when allowed, take into a free slot, swap
+  out the least valuable card for a better one, else decline. Prompts and Last Chance try every
+  answer the same way. Old set cards are discarded when the table is full and another waits.
+- **Six levels, Beginner to Grandmaster.** Beginner (searches 1 ply, heavy noise, a quarter of its
+  moves random, cards at random), Casual (2 ply), Club (3), Expert (4) with shrinking noise and
+  card budgets, then Master (1.2 s per move) and Grandmaster (3.2 s, full strength, no noise).
+  Under a clock (Blitz) it never uses more than the time left minus 2.5 s. Level, colour (White,
+  Black, Random), mode and the Mythic switch are remembered on the device (`cg.offline`).
+- **It answers draw offers, never makes them.** It accepts when its search says it is clearly
+  worse (1.5 pawns or more; the two weakest levels are less discerning), otherwise a "Draw
+  declined" banner says it plays on. A bot that offers draws would only nag.
+- **It moves at a human pace.** An answer is never shown sooner than 0.7 s after the bot's turn
+  starts, a "thinking" chip sits in its player bar, and without a clock it stops thinking after
+  12 s. In the log the human seat is "You" ("You offer a draw", "Your Trap sprang").
+- **A piece's last move and starting square are public.** `PieceView` now carries `lastMoved`
+  and `origin` (everyone sees both on the board anyway). The bot needs them to judge cards like
+  Gravity Crush on its view, and the human card picker no longer offers targets the server
+  would refuse for the same reason.

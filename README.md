@@ -5,12 +5,15 @@ cards set traps, reshape the board, open sub-boards, sacrifice pieces for power 
 backfire. The king, mate and tactics still decide the game.
 
 Plays in the browser on iPad, phone and desktop. Two players per game, online (lobby code or
-share link) or pass-and-play on one device.
+share link) or pass-and-play on one device, or you against the bot (six levels, Beginner to
+Grandmaster; it thinks on your device and only sees what a human opponent would).
 
 - New to it? **How to play** on the home screen explains it in 60 seconds.
 - **Codex**: all 252 cards by class and rarity; every card has an animation preview
   (`/codex/<card id>`, e.g. `/codex/TRP-C01`).
-- Modes: **Normal**, **Chaos** (the wheel spins every turn, Legendaries are more common) and **Pure** (plain chess).
+- Modes: **Normal**, **Chaos** (four cards, the wheel spins every turn, Legendaries are more
+  common), **Blitz** (two cards, a new card every turn, 30 seconds a move) and **Pure** (plain
+  chess). Two ultra-rare **Mythic** cards (about one pull in 15 games) can be switched off per game.
 - Design spec: [`Plan.md`](Plan.md) · decisions where the spec was open:
   [`docs/DECISIONS.md`](docs/DECISIONS.md) · milestone log: [`docs/PROGRESS.md`](docs/PROGRESS.md)
   · notes for AI-assisted development: [`CLAUDE.md`](CLAUDE.md)

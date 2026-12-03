@@ -475,7 +475,8 @@ export function discardSet(ctx: Ctx, side: Side, iid: number): void {
     throw new RuleError('too_soon', `A set card can be discarded after ${DISCARD_SET_AFTER} of your turns.`);
   pl.faceDown = pl.faceDown.filter((x) => x !== fd);
   // A trap's hidden zone goes with it (No Man's Land's mines).
-  for (const e of [...s.effects]) if (e.owner === side && e.hidden && e.src === fd.id) removeEffect(ctx, e, 'spent');
+  for (const e of [...s.effects])
+    if (e.owner === side && e.hidden && e.src === fd.id) removeEffect(ctx, e, 'spent');
   pl.discardCount++;
   ctx.log.emitPrivate(
     side,

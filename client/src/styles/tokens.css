@@ -34,15 +34,7 @@
   --r-legendary: #f59e0b;
   /* M9: Mythic is drawn with a prism (pink -> gold -> cyan) around this base colour */
   --r-mythic: #ff4fd8;
-  --prism: conic-gradient(
-    from var(--prism-a, 0deg),
-    #ff4fd8,
-    #ffd84a,
-    #63e3ea,
-    #8ee07a,
-    #b05cff,
-    #ff4fd8
-  );
+  --prism: conic-gradient(from var(--prism-a, 0deg), #ff4fd8, #ffd84a, #63e3ea, #8ee07a, #b05cff, #ff4fd8);
 
   /* class colours */
   --c-stage: #22c55e;

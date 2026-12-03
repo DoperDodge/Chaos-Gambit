@@ -174,7 +174,9 @@ export function GameScreen({
   const cards = !!target?.config.cards;
   const layout = computeLayout(vp.w, vp.h, cards, footer ? footerH : 0);
   const me: Side = target?.me ?? 0;
-  const baseOrientation: Side = session.kind !== 'online' ? (autoFlip ? (shown?.me ?? 0) : 0) : me;
+  // Online and against the bot the board shows your side; pass and play may flip each turn.
+  const ownSeat = session.kind === 'online' || session.kind === 'bot';
+  const baseOrientation: Side = !ownSeat ? (autoFlip ? (shown?.me ?? 0) : 0) : me;
   const orientation: Side = (flipped ? (baseOrientation === 0 ? 1 : 0) : baseOrientation) as Side;
   const bottom = orientation;
   const top: Side = bottom === 0 ? 1 : 0;
@@ -452,7 +454,7 @@ export function GameScreen({
       <GameMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        canDraw={session.kind === 'online' && !target.result}
+        canDraw={(session.kind === 'online' || session.kind === 'bot') && !target.result}
         canResign={!target.result}
         onResign={() => session.send({ t: 'RESIGN' })}
         onOfferDraw={() => session.send({ t: 'OFFER_DRAW' })}
@@ -498,7 +500,7 @@ export function GameScreen({
           {...(onRematch ? { onRematch } : {})}
           onLeave={onLeave}
           onHide={() => setOverlayHidden(true)}
-          neutral={session.kind !== 'online'}
+          neutral={session.kind !== 'online' && session.kind !== 'bot'}
           note={overNote}
         />
       )}

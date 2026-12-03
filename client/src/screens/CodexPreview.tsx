@@ -44,47 +44,50 @@ export function CodexPreviewScreen({ id }: { id: string }) {
   // run counter: a newer run (Play again, leaving the screen) stops the older one
   const [token] = useState(() => ({ n: 0 }));
 
-  const run = useCallback(async (sc: PreviewScript) => {
-    const mine = ++token.n;
-    let s: GameState = sc.start;
-    let view = projectFor(s, sc.side);
-    resetLastPlayed();
-    resetDisplay(view);
-    useSession.setState({
-      kind: 'sandbox',
-      local: s,
-      view,
-      history: [],
-      lastEvents: [],
-      log: [],
-      names: ['White', 'Black'],
-      error: null,
-      remoteSend: null,
-    });
-    setRunning(true);
-    await wait(700);
-    for (let i = 0; i < sc.steps.length; i++) {
-      await idle();
-      if (i > 0) await wait(450);
-      // stop if the viewer left, restarted, or moved a piece themselves
-      if (token.n !== mine || useSession.getState().local !== s) break;
-      const step = sc.steps[i]!;
-      const r = apply(s, step.actor, step.action);
-      if (!r.ok) break;
-      const before = view;
-      s = r.state;
-      view = projectFor(s, sc.side);
-      const events = eventsFor(s, sc.side, r.events);
-      useSession.setState((st) => ({
+  const run = useCallback(
+    async (sc: PreviewScript) => {
+      const mine = ++token.n;
+      let s: GameState = sc.start;
+      let view = projectFor(s, sc.side);
+      resetLastPlayed();
+      resetDisplay(view);
+      useSession.setState({
+        kind: 'sandbox',
         local: s,
         view,
-        log: [...st.log, ...formatEvents(events, st.names, view, before)],
-      }));
-      pushUpdate(view, events);
-    }
-    await idle();
-    if (token.n === mine) setRunning(false);
-  }, [token]);
+        history: [],
+        lastEvents: [],
+        log: [],
+        names: ['White', 'Black'],
+        error: null,
+        remoteSend: null,
+      });
+      setRunning(true);
+      await wait(700);
+      for (let i = 0; i < sc.steps.length; i++) {
+        await idle();
+        if (i > 0) await wait(450);
+        // stop if the viewer left, restarted, or moved a piece themselves
+        if (token.n !== mine || useSession.getState().local !== s) break;
+        const step = sc.steps[i]!;
+        const r = apply(s, step.actor, step.action);
+        if (!r.ok) break;
+        const before = view;
+        s = r.state;
+        view = projectFor(s, sc.side);
+        const events = eventsFor(s, sc.side, r.events);
+        useSession.setState((st) => ({
+          local: s,
+          view,
+          log: [...st.log, ...formatEvents(events, st.names, view, before)],
+        }));
+        pushUpdate(view, events);
+      }
+      await idle();
+      if (token.n === mine) setRunning(false);
+    },
+    [token],
+  );
 
   useEffect(() => {
     if (script) void run(script);

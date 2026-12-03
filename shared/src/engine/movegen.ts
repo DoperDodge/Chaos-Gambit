@@ -830,7 +830,8 @@ function attacksAs(
       return sliderHits(pos, p, df, dr, p.prof?.slowed || capped ? 1 : 2, true, true);
     case 'U':
       return (
-        ((df === 0 && dr === (p.ctrl === 1 ? -1 : 1)) || (dr === 0 && adf === 1)) && !crossesDivide(pos, pf, tf)
+        ((df === 0 && dr === (p.ctrl === 1 ? -1 : 1)) || (dr === 0 && adf === 1)) &&
+        !crossesDivide(pos, pf, tf)
       );
   }
 }

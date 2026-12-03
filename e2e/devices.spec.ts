@@ -34,7 +34,10 @@ async function startLocal(page: Page) {
   await page.goto('/');
   await setSettings(page, QUIET);
   await page.reload();
-  await page.getByRole('radio', { name: /Normal/ }).click();
+  await page
+    .getByRole('radiogroup', { name: 'Mode', exact: true })
+    .getByRole('radio', { name: /Normal/ })
+    .click();
   await page.getByRole('button', { name: 'Start local game' }).click();
   const board = page.getByRole('grid');
   await expect(board).toBeVisible();

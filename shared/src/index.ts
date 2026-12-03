@@ -25,3 +25,5 @@ export * from './protocol/messages.js';
 export * from './engine/kinds.js';
 export * from './engine/ops/index.js';
 export * from './cards/index.js';
+// Bot difficulty data only; the search and decision code live in `@cg/shared/bot` (worker).
+export * from './bot/levels.js';

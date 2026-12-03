@@ -20,7 +20,10 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByRole('heading', { name: /chaos gambit/i })).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/${vp.name}-home.png` });
 
-      await page.getByRole('radio', { name: /Normal/ }).click();
+      await page
+        .getByRole('radiogroup', { name: 'Mode', exact: true })
+        .getByRole('radio', { name: /Normal/ })
+        .click();
       await page.getByRole('button', { name: 'Start local game' }).click();
       const board = page.getByRole('grid');
       await expect(board).toBeVisible();

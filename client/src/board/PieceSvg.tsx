@@ -175,7 +175,14 @@ function PieceSvgImpl({ type, tone, set = 'chaos', className }: PieceSvgProps) {
         {SHAPES[type].map((s, i) =>
           s.circle && s.gem ? (
             <g key={i}>
-              <circle cx={s.circle[0]} cy={s.circle[1]} r={s.circle[2]} fill={GEM} stroke={c.line} strokeWidth={3} />
+              <circle
+                cx={s.circle[0]}
+                cy={s.circle[1]}
+                r={s.circle[2]}
+                fill={GEM}
+                stroke={c.line}
+                strokeWidth={3}
+              />
               <circle
                 cx={s.circle[0] - s.circle[2] * 0.35}
                 cy={s.circle[1] - s.circle[2] * 0.35}

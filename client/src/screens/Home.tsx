@@ -1,13 +1,66 @@
 import { useState } from 'react';
-import { MODES, makeConfig, type ModeId } from '@cg/shared';
+import { BOT_LEVELS, MODES, botLevel, makeConfig, type BotLevelId, type ModeId } from '@cg/shared';
 import { go } from '../app/router';
 import { useSettings } from '../app/settings';
 import { startLocalGame } from '../app/game';
+import { startBotGame, type BotColor } from '../bot/driver';
 import { PieceSvg } from '../board/PieceSvg';
 import { PixelIcon } from '../cards/pixel/PixelIcon';
-import { loadString } from '../app/storage';
+import { loadJson, loadString, saveJson } from '../app/storage';
 import { HOWTO_SEEN_KEY } from './HowTo';
+import page from './Page.module.css';
 import styles from './Home.module.css';
+
+/** Remembered choices for games on this device. */
+const OFFLINE_KEY = 'cg.offline';
+interface OfflinePrefs {
+  level: BotLevelId;
+  color: BotColor;
+  botMode: ModeId;
+  localMode: ModeId;
+  mythic: boolean;
+}
+const OFFLINE_DEFAULTS: OfflinePrefs = {
+  level: 'club',
+  color: 'white',
+  botMode: 'normal',
+  localMode: 'normal',
+  mythic: true,
+};
+
+function Seg<T extends string>(props: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className={page.seg} role="radiogroup" aria-label={props.label}>
+      {props.options.map(([v, l]) => (
+        <button key={v} role="radio" aria-checked={props.value === v} onClick={() => props.onChange(v)}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function MythicSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className={page.field}>
+      <span>
+        Mythic cards<small>Parry Terry and Bounce Back: about one pull in 15 games.</small>
+      </span>
+      <button
+        className={page.switch}
+        role="switch"
+        aria-checked={on}
+        aria-label="Mythic cards"
+        onClick={() => onChange(!on)}
+      />
+    </div>
+  );
+}
 
 export interface HomeProps {
   onCreateLobby?: () => void;
@@ -21,12 +74,30 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
   const name = useSettings((s) => s.name);
   const setSetting = useSettings((s) => s.set);
   const [code, setCode] = useState('');
-  const [localMode, setLocalMode] = useState<ModeId>('normal');
+  const [prefs, setPrefs] = useState<OfflinePrefs>(() => {
+    const p = loadJson<OfflinePrefs>(OFFLINE_KEY, OFFLINE_DEFAULTS);
+    // stored values from another version fall back to the defaults
+    const mode = (m: ModeId) => (MODES.some((x) => x.id === m) ? m : 'normal');
+    return { ...p, level: botLevel(p.level).id, botMode: mode(p.botMode), localMode: mode(p.localMode) };
+  });
+  const set = (patch: Partial<OfflinePrefs>) =>
+    setPrefs((p) => {
+      const next = { ...p, ...patch };
+      saveJson(OFFLINE_KEY, next);
+      return next;
+    });
   const [newHere] = useState(() => loadString(HOWTO_SEEN_KEY) === null);
+  const level = botLevel(prefs.level);
+  const localMode = prefs.localMode;
 
+  const config = (mode: ModeId) => makeConfig(mode, prefs.mythic ? {} : { disableMythic: true });
   const startLocal = () => {
-    startLocalGame(makeConfig(localMode), ['White', 'Black']);
+    startLocalGame(config(localMode), ['White', 'Black']);
     go({ name: 'local' });
+  };
+  const startBot = () => {
+    startBotGame(config(prefs.botMode), prefs.level, prefs.color);
+    go({ name: 'bot' });
   };
 
   return (
@@ -106,6 +177,55 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
         {publicList}
       </section>
 
+      <section className={`panel ${styles.card}`} aria-labelledby="bot-h">
+        <h2 id="bot-h" className={styles.h2}>
+          Play vs bot
+        </h2>
+        <div className={styles.levels} role="radiogroup" aria-label="Bot difficulty">
+          {BOT_LEVELS.map((l) => (
+            <button
+              key={l.id}
+              role="radio"
+              aria-checked={prefs.level === l.id}
+              className={`${styles.level} ${prefs.level === l.id ? styles.modeOn : ''}`}
+              onClick={() => set({ level: l.id })}
+            >
+              <strong>{l.name}</strong>
+              <span>≈ {l.elo}</span>
+            </button>
+          ))}
+        </div>
+        <p className={styles.muted}>{level.blurb}</p>
+        <div className={page.field}>
+          <span>You play</span>
+          <Seg<BotColor>
+            label="Your colour"
+            value={prefs.color}
+            options={[
+              ['white', 'White'],
+              ['random', 'Random'],
+              ['black', 'Black'],
+            ]}
+            onChange={(color) => set({ color })}
+          />
+        </div>
+        <div className={page.field}>
+          <span>Mode</span>
+          <Seg<ModeId>
+            label="Bot game mode"
+            value={prefs.botMode}
+            options={MODES.map((m) => [m.id, m.name] as const)}
+            onChange={(botMode) => set({ botMode })}
+          />
+        </div>
+        {prefs.botMode !== 'pure' && (
+          <MythicSwitch on={prefs.mythic} onChange={(mythic) => set({ mythic })} />
+        )}
+        <button className="btn btn-primary" onClick={startBot}>
+          Play vs bot
+        </button>
+      </section>
+
       <section className={`panel ${styles.card}`} aria-labelledby="local-h">
         <h2 id="local-h" className={styles.h2}>
           Pass &amp; play
@@ -118,13 +238,14 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
               role="radio"
               aria-checked={localMode === m.id}
               className={`${styles.mode} ${localMode === m.id ? styles.modeOn : ''}`}
-              onClick={() => setLocalMode(m.id)}
+              onClick={() => set({ localMode: m.id })}
             >
               <strong>{m.name}</strong>
               <span>{m.blurb}</span>
             </button>
           ))}
         </div>
+        {localMode !== 'pure' && <MythicSwitch on={prefs.mythic} onChange={(mythic) => set({ mythic })} />}
         <button className="btn btn-primary" onClick={startLocal}>
           Start local game
         </button>

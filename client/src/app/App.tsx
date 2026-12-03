@@ -5,6 +5,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { unlockAudio } from '../fx/sfx';
 import { Home } from '../screens/Home';
 import { LocalScreen } from '../screens/Local';
+import { BotScreen } from '../screens/Bot';
 import { SettingsScreen } from '../screens/Settings';
 import { CreditsScreen } from '../screens/Credits';
 import { HowToScreen } from '../screens/HowTo';
@@ -71,6 +72,9 @@ export function App() {
       break;
     case 'local':
       screen = <LocalScreen />;
+      break;
+    case 'bot':
+      screen = <BotScreen />;
       break;
     case 'settings':
       screen = <SettingsScreen onBack={() => window.history.back()} />;

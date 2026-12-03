@@ -231,8 +231,7 @@ export function botStep(
     const old = pl.faceDown.find((fd) => canDiscardSet(s, actor, fd));
     if (old) {
       const full =
-        pl.faceDown.length >= s.config.faceDownMax &&
-        pl.hand.some((c) => mustCard(c.id).placement === 'set');
+        pl.faceDown.length >= s.config.faceDownMax && pl.hand.some((c) => mustCard(c.id).placement === 'set');
       if (rngFloat(rng) < (full ? 0.5 : 0.04)) {
         const r = act({ t: 'DISCARD_SET', iid: old.iid });
         if (r) return r;

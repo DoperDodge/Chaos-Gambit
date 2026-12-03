@@ -9,8 +9,10 @@ import {
   apply,
   createGame,
   eventsFor,
+  otherSide,
   projectFor,
   type Action,
+  type BotLevelId,
   type GameConfig,
   type GameEvent,
   type GameState,
@@ -22,10 +24,20 @@ import { resetLastPlayed } from '../fx/lastPlayed';
 import { formatEvents, type LogEntry } from './log';
 import { stopLocalClock, syncLocalClock } from './localClock';
 
-export type SessionKind = 'local' | 'online' | 'sandbox';
+export type SessionKind = 'local' | 'bot' | 'online' | 'sandbox';
+
+/** The seat a bot plays in a 'bot' session (the other seat is the person on this device). */
+export interface BotSeat {
+  side: Side;
+  level: BotLevelId;
+  /** What the player picked, so a rematch can pick again ('random'). */
+  color: 'white' | 'black' | 'random';
+}
 
 export interface SessionStore {
   kind: SessionKind | null;
+  /** Bot games: the bot's seat. */
+  bot: BotSeat | null;
   /** Sandbox: previous states for undo, and the last batch of events for replay. */
   history: GameState[];
   lastEvents: GameEvent[];
@@ -43,6 +55,7 @@ export interface SessionStore {
 
 export const useSession = create<SessionStore>((set, get) => ({
   kind: null,
+  bot: null,
   history: [],
   lastEvents: [],
   view: null,
@@ -59,29 +72,39 @@ export const useSession = create<SessionStore>((set, get) => ({
     }
     const s = st.local;
     if (!s) return;
-    applyLocal(actorOf(s) ?? s.turn.side, a);
+    // Against a bot the person always acts for their own seat.
+    if (st.kind === 'bot' && st.bot) applyLocal(otherSide(st.bot.side), a);
+    else applyLocal(actorOf(s) ?? s.turn.side, a);
   },
   clearError() {
     set({ error: null });
   },
 }));
 
+/** Called after every change to a game that runs in this browser (the bot driver listens). */
+let afterLocal: (() => void) | null = null;
+export function onLocalUpdate(fn: (() => void) | null): void {
+  afterLocal = fn;
+}
+
 /**
  * Apply an action to a game that runs in this browser and publish the result. The clock's TIMEOUT
- * comes in here as a 'system' action.
+ * comes in here as a 'system' action. `quiet`: a refused action shows no error (the bot's).
  */
-export function applyLocal(actor: Side | 'system', a: Action): boolean {
+export function applyLocal(actor: Side | 'system', a: Action, opts: { quiet?: boolean } = {}): boolean {
   const st = useSession.getState();
   const s = st.local;
   if (!s || st.kind === 'online' || st.kind === null) return false;
   const r = apply(s, actor, a);
   if (!r.ok) {
-    useSession.setState({ error: r.error });
+    if (!opts.quiet) useSession.setState({ error: r.error });
     return false;
   }
   const by: Side = actor === 'system' ? s.turn.side : actor;
-  const events = eventsFor(r.state, by, r.events);
-  const view = projectFor(r.state, actorOf(r.state) ?? by);
+  // Pass and play shows whoever acts next; against a bot, always the person's own seat.
+  const human: Side | null = st.kind === 'bot' && st.bot ? otherSide(st.bot.side) : null;
+  const events = eventsFor(r.state, human ?? by, r.events);
+  const view = projectFor(r.state, human ?? actorOf(r.state) ?? by);
   useSession.setState({
     local: r.state,
     view,
@@ -90,7 +113,8 @@ export function applyLocal(actor: Side | 'system', a: Action): boolean {
     ...(st.kind === 'sandbox' ? { history: [...st.history.slice(-60), s], lastEvents: events } : {}),
   });
   pushUpdate(view, events);
-  if (st.kind === 'local') syncLocalClock(r.state, applyLocal);
+  if (st.kind === 'local' || st.kind === 'bot') syncLocalClock(r.state, applyLocal);
+  afterLocal?.();
   return true;
 }
 
@@ -111,8 +135,42 @@ export function startLocalGame(
   const view = projectFor(state, viewer);
   resetDisplay(view);
   resetLastPlayed();
-  useSession.setState({ kind: 'local', local: state, view, names, log: [], error: null, remoteSend: null });
+  useSession.setState({
+    kind: 'local',
+    bot: null,
+    local: state,
+    view,
+    names,
+    log: [],
+    error: null,
+    remoteSend: null,
+  });
   syncLocalClock(state, applyLocal);
+}
+
+/** Start a game against the bot in this browser (the bot itself runs in a worker, see bot/driver). */
+export function startBotSession(
+  config: GameConfig,
+  bot: BotSeat,
+  names: [string, string],
+  seed = randomSeed(),
+): void {
+  const state = createGame(config, seed);
+  const view = projectFor(state, otherSide(bot.side));
+  resetDisplay(view);
+  resetLastPlayed();
+  useSession.setState({
+    kind: 'bot',
+    bot,
+    local: state,
+    view,
+    names,
+    log: [],
+    error: null,
+    remoteSend: null,
+  });
+  syncLocalClock(state, applyLocal);
+  afterLocal?.();
 }
 
 /** Sandbox: replace the engine state directly (inject cards, undo...). */
@@ -134,7 +192,14 @@ export function setSandboxState(state: GameState, opts: { keepHistory?: boolean 
 export function startSandbox(config: GameConfig, seed = randomSeed()): void {
   const state = createGame(config, seed);
   resetLastPlayed();
-  useSession.setState({ kind: 'sandbox', history: [], lastEvents: [], log: [], names: ['White', 'Black'] });
+  useSession.setState({
+    kind: 'sandbox',
+    bot: null,
+    history: [],
+    lastEvents: [],
+    log: [],
+    names: ['White', 'Black'],
+  });
   setSandboxState(state, { keepHistory: true });
 }
 
@@ -142,7 +207,16 @@ export function endSession(): void {
   stopLocalClock();
   resetDisplay(null);
   resetLastPlayed();
-  useSession.setState({ kind: null, local: null, view: null, log: [], error: null, remoteSend: null });
+  useSession.setState({
+    kind: null,
+    bot: null,
+    local: null,
+    view: null,
+    log: [],
+    error: null,
+    remoteSend: null,
+  });
+  afterLocal?.();
 }
 
 /** Online: apply a server update. */
@@ -151,6 +225,7 @@ export function receiveOnline(view: PlayerView, events: GameEvent[], names?: [st
   const nm = names ?? st.names;
   useSession.setState({
     kind: 'online',
+    bot: null,
     view,
     names: nm,
     log: [...st.log, ...formatEvents(events, nm, view, st.view)],

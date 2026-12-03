@@ -278,7 +278,9 @@ export function renderReport(input: ReportInput): string {
     `Mythic: ${int(w.mythic)} Mythic cards dealt in ${int(st.games)} games, ${(
       (w.mythic / Math.max(1, 2 * st.games)) *
       15
-    ).toFixed(2)} per player per 15 games (target about 1; ${perPlayer.toFixed(1)} normal spins per player per game).`,
+    ).toFixed(
+      2,
+    )} per player per 15 games (target about 1; ${perPlayer.toFixed(1)} normal spins per player per game).`,
   );
   p();
   if (vs) {
