@@ -4,12 +4,33 @@
   height: 100dvh;
   color: var(--text-2);
 }
+.emoteBtn {
+  flex: none;
+  font-size: 18px;
+}
+/* the picker floats over the bottom of the screen; tapping anywhere else closes it */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 64;
+}
 .emotes {
+  position: fixed;
+  z-index: 65;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 12px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 16px);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  align-items: center;
   justify-content: center;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 .emote {
   min-width: var(--tap);

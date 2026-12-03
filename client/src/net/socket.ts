@@ -1,6 +1,7 @@
 /**
  * WebSocket client (§9): hello with the session token, exponential-backoff reconnect, reconnect
  * on visibilitychange/online (iOS suspends background sockets), app-level ping every 25 s.
+ * Coming back to the tab probes a socket that still looks open and replaces it if it stays quiet.
  */
 import { PROTOCOL_V, type ClientMsg, type ServerMsg } from '@cg/shared';
 
@@ -18,12 +19,15 @@ export interface SocketHandlers {
 
 const HEARTBEAT_MS = 25_000;
 const DEAD_MS = 60_000;
+/** After a return to the tab: how long an open-looking socket gets to answer a ping. */
+const PROBE_MS = 3_000;
 
 export class Socket {
   private ws: WebSocket | null = null;
   private attempt = 0;
   private retryTimer: number | null = null;
   private beat: number | null = null;
+  private probe: number | null = null;
   private lastMsgAt = 0;
   private stopped = true;
   private ready = false;
@@ -56,9 +60,10 @@ export class Socket {
   /** Reconnect immediately if we're not connected (tab became visible, network came back). */
   kick(): void {
     if (this.stopped) return;
-    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+    if (this.ws?.readyState === WebSocket.CONNECTING) return;
+    if (this.ws?.readyState === WebSocket.OPEN) {
       // A socket that looks open can be dead after iOS backgrounding: probe it.
-      if (this.ws.readyState === WebSocket.OPEN) this.raw({ t: 'ping', ts: Date.now() });
+      this.probeSocket();
       return;
     }
     if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
@@ -145,10 +150,43 @@ export class Socket {
   private heartbeat(): void {
     if (!this.ws) return;
     if (Date.now() - this.lastMsgAt > DEAD_MS) {
-      this.ws.close();
+      this.reconnectNow();
       return;
     }
     this.raw({ t: 'ping', ts: Date.now() });
+  }
+
+  /** Ping now; if nothing at all comes back within PROBE_MS, the socket is dead: replace it. */
+  private probeSocket(): void {
+    if (this.probe !== null) return;
+    const ws = this.ws;
+    const sentAt = Date.now();
+    this.raw({ t: 'ping', ts: sentAt });
+    this.probe = window.setTimeout(() => {
+      this.probe = null;
+      if (this.ws === ws && this.lastMsgAt < sentAt) this.reconnectNow();
+    }, PROBE_MS);
+  }
+
+  /**
+   * Drop the current socket without waiting for its close handshake (a dead connection can take
+   * minutes to report closed) and connect again at once. The server hands the session over to
+   * the new connection and ignores the old one.
+   */
+  private reconnectNow(): void {
+    const old = this.ws;
+    this.ws = null; // its late close/message events are ignored
+    this.ready = false;
+    this.clearTimers();
+    try {
+      old?.close();
+    } catch {
+      /* already gone */
+    }
+    if (this.stopped) return;
+    this.h.onStatus('offline');
+    this.attempt = 0;
+    this.open();
   }
 
   private scheduleRetry(): void {
@@ -163,6 +201,8 @@ export class Socket {
   private clearTimers(): void {
     if (this.beat !== null) window.clearInterval(this.beat);
     this.beat = null;
+    if (this.probe !== null) window.clearTimeout(this.probe);
+    this.probe = null;
     if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
     this.retryTimer = null;
   }

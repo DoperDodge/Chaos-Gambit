@@ -1,8 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EFFECT_KINDS, PLAYER_STATUS_KINDS, STATUS_KINDS, catalogInfo } from '../shared/src/index.js';
+import {
+  CARD_CLASSES,
+  EFFECT_KINDS,
+  PLAYER_STATUS_KINDS,
+  STATUS_KINDS,
+  catalogInfo,
+} from '../shared/src/index.js';
 import {
   CARD_SPRITE,
+  CLASS_SPRITE,
   FALLBACK_SPRITE,
   ICON_SPRITE,
   spriteForCard,
@@ -45,6 +52,12 @@ describe('pixel sprites', () => {
       expect(ids.has(id), id).toBe(true);
       expect(SPRITES[key], key).toBeDefined();
     }
+  });
+
+  it('every card class has a pixel badge, all different', () => {
+    const keys = CARD_CLASSES.map((c) => CLASS_SPRITE[c]);
+    for (const k of keys) expect(SPRITES[k], k).toBeDefined();
+    expect(new Set(keys).size).toBe(CARD_CLASSES.length);
   });
 
   it('all 250 cards have pixel art (no fallback)', () => {

@@ -1,10 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const SERVER = process.env.CG_SERVER ?? 'http://localhost:3000';
+const VERSION = (
+  JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+).version;
+// Railway passes this to the Docker build (see Dockerfile); empty in local builds.
+const COMMIT = (process.env.RAILWAY_GIT_COMMIT_SHA ?? '').slice(0, 7);
 
 export default defineConfig({
   plugins: [react()],
+  define: { __APP_VERSION__: JSON.stringify(VERSION), __APP_COMMIT__: JSON.stringify(COMMIT) },
   server: {
     host: true,
     port: 5173,

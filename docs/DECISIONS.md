@@ -423,3 +423,94 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   active on 18.6 % of spins vs. a 22.6 % long-run share because every game starts its counters
   at 0. `shared/test/wheel-odds.test.ts` checks the odds with and without pity, the counter
   rules and the long-run shares statistically.
+
+## Polish & release (M8)
+
+- **How to play is offered, not forced.** Seven illustrated steps (chess, the wheel, the hand,
+  card-then-move, face-down cards, kings + Last Chance, the eight classes) that read in about a
+  minute. A first-time player sees a "New here?" callout on Home until they open it once
+  (`cg.howto.seen` in localStorage); it never blocks the screen, so a friend arriving through a
+  share link goes straight to the lobby. Swipe, arrow keys, step tabs or Back/Next; the last step
+  starts a pass-and-play game. The pictures are real board squares in the player's board theme
+  and piece set, plus real cards, so they match what the game shows.
+- **Codex previews run in the browser.** `/codex/<id>` (e.g. `/codex/TRP-C01`) plays the card on a
+  demo board, seen by its owner, through the normal Game screen and animation director; the board
+  stays playable afterwards and **Play again** replays. The script is built on the fly by the pure
+  engine (`client/src/app/preview.ts`): the card goes to the side to move in the first of five
+  fixed positions where it has a legal play (the same list the e2e card sweep uses) and is played
+  on its first target sequence. A face-down card is shown doing its job: a small search (budget
+  400 engine calls, a few ms) finds a quiet move and an enemy reply that springs a Trap, or an
+  enemy card that a Counter cancels (a matching bait card is put in the enemy's hand). All 250
+  cards get a preview; every Trap springs except No Man's Land (it only lays mines) and every
+  negating Counter cancels a card (`tools/preview.test.ts`). Fixed seeds make previews identical
+  on every device.
+- **PWA without a service worker.** `manifest.webmanifest` + icons (192/512, maskable 192/512,
+  apple-touch-icon 180, favicon 32) make Add to Home Screen open full-screen. No service worker:
+  the game needs the server anyway, and a cached bundle would outlive Railway redeploys and talk to
+  a newer server. `index.html` is served `no-cache`, hashed assets are immutable, so a launch always
+  gets the live version.
+- **Icons are generated, not drawn by hand.** `npm run gen:icons` (`tools/gen-icons.ts`) draws a
+  fan of three card backs (Rare, Epic, Legendary frames) with the pixel knight, on the app's
+  purple background; maskable icons keep the art inside the 80 % safe circle. `tools/icons.test.ts`
+  checks sizes, the manifest, the safe zone and that the committed PNGs match the generator.
+- **Class badges are pixel sprites.** The class glyph on cards, the Codex filters and How to play
+  use one pixel sprite per class (rock, spikes, swords, sparkle, shield, candle, portal, dice), in
+  line with Ulo's no-emoji direction; emoji also render differently on iOS, Android and Windows.
+- **Errors stay local.** The app-level error boundary is keyed by route, so navigating away from a
+  crashed screen recovers it. Decorative layers (VFX canvas, played-card FX, wheel overlay,
+  banners) sit in their own boundaries that render nothing on error, so a presentation bug never
+  takes the board down. The animation director catches errors in a beat's builder, start and end
+  and moves on (the `busy` flag always clears, so input never locks), and a failing 2D canvas
+  (`getContext` throwing or returning null) disables VFX and card art drawing instead of throwing.
+  `e2e/m8.spec.ts` plays a heavy card and moves with every canvas call throwing.
+- **Statuses are in the board's accessible names** ("e4, white pawn, frozen"), so screen readers
+  and tests see Frozen, Shielded, Ghost and the rest.
+- **Colourblind mode reaches card frames.** Rarity colours are CSS variables (`--r-common` ...),
+  which colourblind mode overrides, instead of hard-coded hex in card frames and the wheel.
+- **Which build is live.** `/health` reports `commit` (Railway's `RAILWAY_GIT_COMMIT_SHA`, short)
+  and Credits shows `v<version> · <commit>`; the Dockerfile declares the variable as a build arg.
+- **Deploy check without Railway access.** The README's Docker steps were run here: the image
+  builds and serves `/health`, the manifest, icons and deep links, and two browsers completed an
+  online game with cards against it (`E2E_BASE_URL` points Playwright at the container; ran
+  `e2e/online.spec.ts`, `e2e/cards.spec.ts` and the M8 how-to/PWA tests). Inside this container's
+  sandbox the build needed its HTTPS proxy CA added to a scratch copy of the Dockerfile; Railway
+  needs nothing like that.
+- **Device pass.** Emulated here with Playwright (Chromium: phone, tablet and desktop viewports,
+  touch, rotation, reload/reconnect). Safari/WebKit isn't installed in this container, so the real
+  iPad/iPhone pass is a manual checklist for Ulo in `docs/PROGRESS.md`.
+- **Coming back to a backgrounded tab reconnects in ~3 s.** iOS freezes a background tab and its
+  socket dies, but the page can still see it as open, and the 60 s dead-socket check made a
+  returning player wait up to a minute. On `visibilitychange`/`pageshow`/`online` the client now
+  pings an open-looking socket and, if nothing at all arrives within 3 s, drops it without
+  waiting for a close handshake and connects again; the server hands the session to the new
+  connection (it already did). `e2e/devices.spec.ts` routes the phone's socket through
+  Playwright to model both cases: a dead socket that looks open (back in ~3.5 s) and a closed one
+  with refused reconnects (back in under a second once visible).
+- **A screen's footer gets room under the board.** `computeLayout` reserves the measured height of
+  the Game screen's `footer` in the phone and tablet layouts (floors: 300 px phone, 360 px tablet
+  board), so footers are never pushed below the screen. The Codex preview footer is one short row
+  on phones (the title bar already names the card) and stacks its buttons in the wide layout's
+  narrow rail. The phone-landscape side column now scrolls instead of squeezing its rows into
+  each other.
+- **Emotes live in your own player bar.** The online Emote row cost a whole row under the hand,
+  which a 360×640 phone doesn't have (it was clipped). The toggle is now an icon in your bar and
+  the picker floats above the bottom of the screen (tap outside to close), so online games keep
+  44 px squares on that phone.
+- **No text selection in a game.** The game screen sets `user-select: none` (fields excepted, iOS
+  won't type into them otherwise) so a long press on a name or the turn line never starts an iOS
+  selection with handles. Long-pressing a piece works as a tap; the board already prevents the
+  context menu, and the body disables double-tap zoom (`touch-action: manipulation`).
+- **Settings rows wrap as a unit.** A control that doesn't fit beside its label moves below it in
+  one piece (right-aligned) instead of breaking the four-way Animation speed switch into a ragged
+  column; segments are 40 px tall. How to play's step dots are 44 px targets, and so are the
+  on/off switches (the track stays 32 px; a `::before` pads the tap area).
+- **Wheel tickets have no soft shadows.** They keep the rarity ring, but not the cards' blurred
+  drop shadow and inner shadows: Chromium redraws the tickets as the ring turns, and those
+  shadows were the costliest part of a frame (7–11 fps on a slow run, measured by switching parts
+  of the scene off). The class badge's ring is a border rather than an inset shadow everywhere.
+- **Frame budgets on a shared machine.** This container's speed drifts (the same build measured 42
+  and 53 fps a few minutes apart; M7 and M8 run interleaved measured 43.7 and 43.5), so the wheel
+  frame-budget test takes the best of three tries per viewport. A real regression is slow on every
+  try; one slow try is a neighbour's load. The thresholds (48 desktop, 45 phone at 4× CPU) stay.
+- **e2e: random games can end early.** The online-with-cards test stops at the Game over dialog
+  (a random game reached threefold repetition at ply 24 once) instead of failing on a covered hand.

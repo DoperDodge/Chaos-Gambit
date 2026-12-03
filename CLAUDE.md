@@ -20,6 +20,7 @@ Milestone log: `docs/PROGRESS.md`.
 | `npm run sim -- --games 5000 --seed 1` | bot simulator -> `reports/balance.md`                                         |
 | `npm run gen:card-tests`               | regenerate per-card smoke tests (`-- --skeleton` appends `it.todo` blocks)    |
 | `npx tsx tools/pixel-sheet.ts <dir>`   | pixel-art contact sheets (all sprites + card art) for visual review           |
+| `npm run gen:icons`                    | regenerate PWA icons + favicon in `client/public/icons` (`tools/icons.test`)  |
 
 A milestone is done only when its acceptance list passes, `npm test` and `npm run build`
 are green, screenshots were reviewed (UI work) and it is committed.
@@ -82,6 +83,10 @@ docs/            DECISIONS.md PROGRESS.md
 
 Screenshots for the viewport matrix (§10.1) via `npm run e2e` (writes `e2e/screenshots/`).
 Never mark UI work done from reading code — look at the screenshots.
+
+PWA: `client/public/manifest.webmanifest` + generated icons, deliberately no service worker (see
+DECISIONS M8). Codex previews (`/codex/<id>`) are built by `client/src/app/preview.ts` (pure
+engine, `tools/preview.test.ts` covers all 250 cards).
 
 Card art is pixel art, never emoji: card defs keep an emoji `icon` as data, the client maps it to
 a 16x16 sprite (`client/src/cards/pixel/iconMap.ts`; `tools/pixel.test.ts` requires one for every

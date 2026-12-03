@@ -30,13 +30,16 @@
 }
 .field {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   min-height: var(--tap);
 }
+/* the label takes the room; a control that doesn't fit beside it moves below, in one piece */
 .field > span {
   display: grid;
+  flex: 1 1 120px;
 }
 .field small {
   color: var(--text-3);
@@ -60,6 +63,16 @@
   color: var(--text-2);
   font-weight: 600;
 }
+/* a switch beside its label (Settings, Lobby) stays in one piece and moves below the label when
+   it doesn't fit; the Codex filters wrap freely */
+.field > .seg {
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+.field > .seg button {
+  min-height: 40px;
+  white-space: nowrap;
+}
 .seg button[aria-checked='true'] {
   background: var(--accent);
   color: #fff;
@@ -72,6 +85,12 @@
   border: 1px solid var(--line-2);
   background: var(--bg-2);
   flex: none;
+}
+/* The track is 32 px tall; the tap area around it is 44 px. */
+.switch::before {
+  content: '';
+  position: absolute;
+  inset: -7px -4px;
 }
 .switch::after {
   content: '';
@@ -107,9 +126,15 @@
 .prose li {
   margin: 4px 0;
 }
+.muted {
+  color: var(--text-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 .swatches {
   display: flex;
   gap: 6px;
+  margin-left: auto;
 }
 .swatch {
   width: 40px;

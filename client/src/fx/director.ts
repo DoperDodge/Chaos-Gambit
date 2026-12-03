@@ -201,6 +201,23 @@ registerBeat('GAME_OVER', (ev) => {
 
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Presentation must never break the game: a beat or builder that throws is logged and skipped,
+ * and the queue carries on (it ends with display := authoritative view anyway).
+ */
+function safely(what: string, fn: () => void): void {
+  attempt(what, fn);
+}
+
+function attempt<T>(what: string, fn: () => T): T | null {
+  try {
+    return fn();
+  } catch (err) {
+    console.error(`[fx] ${what} failed`, err);
+    return null;
+  }
+}
+
 let queue: Beat[] = [];
 let timer: number | null = null;
 let running = false;
@@ -227,14 +244,14 @@ function step(): void {
   if (!beat) return finish();
   const d = draft();
   if (!d) return finish();
-  beat.start(d);
+  safely('beat', () => beat.start(d));
   commit(d);
   const ms = beat.ms * speedFactor();
   timer = window.setTimeout(() => {
     if (beat.end) {
       const d2 = draft();
       if (d2) {
-        beat.end(d2);
+        safely('beat end', () => beat.end!(d2));
         commit(d2);
       }
     }
@@ -246,7 +263,9 @@ function buildBeats(events: GameEvent[]): Beat[] {
   const out: Beat[] = [];
   for (let i = 0; i < events.length; i++) {
     const ev = events[i]!;
-    const b = builders.get(ev.t)?.(ev, { next: events[i + 1], rest: events.slice(i + 1) });
+    const b = attempt(ev.t, () =>
+      builders.get(ev.t)?.(ev, { next: events[i + 1], rest: events.slice(i + 1) }),
+    );
     if (!b) continue;
     if (Array.isArray(b)) out.push(...b);
     else out.push(b);

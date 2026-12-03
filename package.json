@@ -25,7 +25,8 @@
     "format:check": "prettier --check .",
     "e2e": "playwright test",
     "sim": "tsx tools/sim/run.ts",
-    "gen:card-tests": "tsx tools/gen-card-tests.ts"
+    "gen:card-tests": "tsx tools/gen-card-tests.ts",
+    "gen:icons": "tsx tools/gen-icons.ts"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

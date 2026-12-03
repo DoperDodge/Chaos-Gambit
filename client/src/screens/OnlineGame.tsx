@@ -49,34 +49,45 @@ export function OnlineGameScreen({ code }: { code: string }) {
   const showEmote = emote && now - emote.at < 2600 ? emote : null;
 
   return (
-    <GameScreen
-      title={`Online · ${mode} · ${code}`}
-      status={statusLine}
-      onLeave={() => {
-        leaveLobby();
-        go({ name: 'home' });
-      }}
-      onRematch={() => requestRematch()}
-      overNote={overNote}
-      panelRight={(side) => (
+    <>
+      <GameScreen
+        title={`Online · ${mode} · ${code}`}
+        status={statusLine}
+        onLeave={() => {
+          leaveLobby();
+          go({ name: 'home' });
+        }}
+        onRematch={() => requestRematch()}
+        overNote={overNote}
+        panelRight={(side) => (
+          <>
+            {showEmote && showEmote.side === side && (
+              <span className={styles.bubble} aria-live="polite">
+                {EMOTES[showEmote.emote]}
+              </span>
+            )}
+            {clock && clock.side === side && (
+              <Clock msLeft={clock.msLeft} receivedAt={clock.receivedAt} kind={clock.kind} />
+            )}
+            {/* in my own bar, so it never costs the board a row on small phones */}
+            {side === meta.seat && (
+              <button
+                className={`btn btn-ghost btn-icon ${styles.emoteBtn}`}
+                aria-label="Emotes"
+                aria-expanded={emoteOpen}
+                onClick={() => setEmoteOpen((o) => !o)}
+              >
+                😊
+              </button>
+            )}
+          </>
+        )}
+      />
+      {emoteOpen && (
         <>
-          {showEmote && showEmote.side === side && (
-            <span className={styles.bubble} aria-live="polite">
-              {EMOTES[showEmote.emote]}
-            </span>
-          )}
-          {clock && clock.side === side && (
-            <Clock msLeft={clock.msLeft} receivedAt={clock.receivedAt} kind={clock.kind} />
-          )}
-        </>
-      )}
-      footer={
-        <div className={styles.emotes}>
-          <button className="btn btn-ghost" aria-expanded={emoteOpen} onClick={() => setEmoteOpen((o) => !o)}>
-            😊 Emote
-          </button>
-          {emoteOpen &&
-            EMOTES.map((e, i) => (
+          <div className={styles.scrim} onClick={() => setEmoteOpen(false)} aria-hidden="true" />
+          <div className={styles.emotes} role="group" aria-label="Send an emote">
+            {EMOTES.map((e, i) => (
               <button
                 key={e}
                 className={`btn btn-ghost ${styles.emote}`}
@@ -89,8 +100,9 @@ export function OnlineGameScreen({ code }: { code: string }) {
                 {e}
               </button>
             ))}
-        </div>
-      }
-    />
+          </div>
+        </>
+      )}
+    </>
   );
 }

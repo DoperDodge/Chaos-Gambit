@@ -2,11 +2,15 @@ import { memo, type CSSProperties, type ReactNode } from 'react';
 import { CLASS_META, RARITY_META, type CardClass, type CardInfo, type Rarity } from '@cg/shared';
 import { cardArtUrl } from './pixel/art';
 import { PixelIcon } from './pixel/PixelIcon';
+import { CLASS_SPRITE } from './pixel/iconMap';
 import styles from './Card.module.css';
+
+/** A rarity's colour as a CSS variable, so the colourblind palette (tokens.css) applies. */
+export const rarityColor = (r: Rarity): string => `var(--r-${r})`;
 
 export function cardVars(info: { rarity: Rarity; cls: CardClass }): CSSProperties {
   return {
-    ['--rar' as string]: RARITY_META[info.rarity].color,
+    ['--rar' as string]: rarityColor(info.rarity),
     ['--cls' as string]: CLASS_META[info.cls].color,
   };
 }
@@ -55,7 +59,7 @@ function CardImpl({
       <span className={styles.frame} aria-hidden="true" />
       <span className={styles.top}>
         <span className={styles.glyph} title={cls.name}>
-          {cls.glyph}
+          <PixelIcon icon={CLASS_SPRITE[info.cls]} size="100%" />
         </span>
         {size !== 'mini' && <span className={styles.name}>{info.name}</span>}
         <span className={styles.shape} title={rar.name}>
@@ -104,7 +108,7 @@ export function CardBack({
   return (
     <span
       className={`${styles.card} ${styles[size]} ${styles.back} ${className ?? ''}`}
-      style={rarity ? { ['--rar' as string]: RARITY_META[rarity].color } : undefined}
+      style={rarity ? { ['--rar' as string]: rarityColor(rarity) } : undefined}
       aria-label={label ?? (rarity ? `${RARITY_META[rarity].name} card` : 'Hidden card')}
       role="img"
     >

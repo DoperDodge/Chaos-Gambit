@@ -7,6 +7,7 @@ export type Route =
   | { name: 'lobby'; code: string }
   | { name: 'game'; code: string }
   | { name: 'codex' }
+  | { name: 'preview'; id: string }
   | { name: 'sandbox' }
   | { name: 'settings' }
   | { name: 'credits' }
@@ -22,7 +23,9 @@ export function parseRoute(path: string): Route {
     case 'game':
       return parts[1] ? { name: 'game', code: parts[1].toUpperCase() } : { name: 'home' };
     case 'codex':
-      return { name: 'codex' };
+      return parts[1]
+        ? { name: 'preview', id: decodeURIComponent(parts[1]).toUpperCase() }
+        : { name: 'codex' };
     case 'sandbox':
       return { name: 'sandbox' };
     case 'settings':
@@ -46,6 +49,8 @@ export function routePath(r: Route): string {
       return `/game/${r.code}`;
     case 'howto':
       return '/how-to-play';
+    case 'preview':
+      return `/codex/${encodeURIComponent(r.id)}`;
     default:
       return `/${r.name}`;
   }

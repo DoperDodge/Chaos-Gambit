@@ -129,6 +129,8 @@ test('two browsers play an online game with cards (M4 acceptance)', async ({ bro
     const { page } = white ? host : guest;
     const board = white ? hb : gb;
     await page.waitForTimeout(400);
+    // random games can end early (threefold repetition, mate): the Game over dialog blocks the board
+    if (await page.getByRole('dialog', { name: 'Game over' }).count()) break;
     // resolve a wheel decision if one is up
     const keep = page.getByRole('button', { name: /^(Keep|Decline)$/ });
     if (await keep.count()) await keep.first().click();
@@ -137,7 +139,7 @@ test('two browsers play an online game with cards (M4 acceptance)', async ({ bro
       if (name) played.push(name);
       await page.waitForTimeout(300);
     }
-    if (await page.getByText(/Game over|wins|Draw/).count()) break;
+    if (await page.getByRole('dialog', { name: 'Game over' }).count()) break;
     const end = page.getByRole('button', { name: 'End turn' });
     const moved = await moveAny(page, board, !white);
     if (!moved && (await end.count())) await end.click();

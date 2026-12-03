@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PROMPTS, cardDef, type PlayerView, type PromoType, type Side } from '@cg/shared';
 import { Board } from '../board/Board';
 import { useDisplay, skipAnimations } from '../fx/director';
@@ -7,6 +7,7 @@ import { BannerLayer } from '../fx/Banner';
 import { CardFxLayer } from '../fx/CardFx';
 import { VfxCanvas } from '../fx/VfxCanvas';
 import { useSession } from '../app/game';
+import { ErrorBoundary } from '../app/ErrorBoundary';
 import { useSettings } from '../app/settings';
 import { computeLayout, useViewport } from '../app/layout';
 import { PlayerPanel } from '../game/PlayerPanel';
@@ -135,6 +136,17 @@ export function GameScreen({
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [chipHl, setChipHl] = useState<Set<number> | null>(null);
   const [effectsOpen, setEffectsOpen] = useState(false);
+  // The screen's footer (preview controls, sandbox panel) is measured so the board leaves it room.
+  const [footerH, setFooterH] = useState(0);
+  const footerObs = useRef<ResizeObserver | null>(null);
+  const footerRef = useCallback((el: HTMLDivElement | null) => {
+    footerObs.current?.disconnect();
+    footerObs.current = null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setFooterH(el.offsetHeight));
+    ro.observe(el);
+    footerObs.current = ro;
+  }, []);
 
   const target = session.view;
   const shown = display.view ?? target;
@@ -160,7 +172,7 @@ export function GameScreen({
   }, [phaseKey, target]);
 
   const cards = !!target?.config.cards;
-  const layout = computeLayout(vp.w, vp.h, cards);
+  const layout = computeLayout(vp.w, vp.h, cards, footer ? footerH : 0);
   const me: Side = target?.me ?? 0;
   const baseOrientation: Side = session.kind !== 'online' ? (autoFlip ? (shown?.me ?? 0) : 0) : me;
   const orientation: Side = (flipped ? (baseOrientation === 0 ? 1 : 0) : baseOrientation) as Side;
@@ -252,7 +264,9 @@ export function GameScreen({
             : `Chess board, ${names[0]} (white) vs ${names[1]} (black)`
         }
       >
-        <VfxCanvas board={boardIdx} w={bw} h={bh} orientation={orientation} size={boardSize} />
+        <ErrorBoundary fallback={null} name="VFX canvas">
+          <VfxCanvas board={boardIdx} w={bw} h={bh} orientation={orientation} size={boardSize} />
+        </ErrorBoundary>
       </Board>
     </div>
   );
@@ -357,6 +371,12 @@ export function GameScreen({
     </header>
   );
 
+  const footerEl = footer ? (
+    <div ref={footerRef} className={styles.footer}>
+      {footer}
+    </div>
+  ) : null;
+
   let body: ReactNode;
   if (layout.mode === 'wide') {
     body = (
@@ -372,7 +392,7 @@ export function GameScreen({
           {targetBar}
           {hand ?? <div className={styles.placeholder}>Pure chess: no cards in this game.</div>}
           {effects}
-          {footer}
+          {footerEl}
         </aside>
       </div>
     );
@@ -393,7 +413,7 @@ export function GameScreen({
           {targetBar}
           {hand}
           {effects}
-          {footer}
+          {footerEl}
           {bottomPanel}
         </aside>
       </div>
@@ -407,7 +427,7 @@ export function GameScreen({
         {phaseBar}
         {targetBar ?? hand}
         {!targetBar && effects}
-        {footer}
+        {footerEl}
       </div>
     );
   } else {
@@ -417,7 +437,7 @@ export function GameScreen({
         <main className={styles.center}>{board}</main>
         {bottomPanel}
         <div className={styles.tray}>{targetBar ?? hand}</div>
-        {footer}
+        {footerEl}
         <div className={styles.floatPhase}>{!targetBar && phaseBar}</div>
       </div>
     );
@@ -449,10 +469,16 @@ export function GameScreen({
           }}
         />
       </Sheet>
-      <CardFxLayer />
-      <WheelOverlay />
+      <ErrorBoundary fallback={null} name="card animations">
+        <CardFxLayer />
+      </ErrorBoundary>
+      <ErrorBoundary fallback={null} name="wheel animation">
+        <WheelOverlay />
+      </ErrorBoundary>
       {!display.busy && <WheelChoice view={target} />}
-      <BannerLayer />
+      <ErrorBoundary fallback={null} name="banners">
+        <BannerLayer />
+      </ErrorBoundary>
       {logOpen && (
         <div className={styles.logSheet} onClick={() => setLogOpen(false)}>
           <div className={styles.logSheetBody} onClick={(e) => e.stopPropagation()}>

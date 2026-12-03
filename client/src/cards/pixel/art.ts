@@ -18,8 +18,12 @@ function toCanvas(img: PixelImage): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = img.w;
   c.height = img.h;
-  const g = c.getContext('2d');
-  if (g) g.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.w, img.h), 0, 0);
+  try {
+    const g = c.getContext('2d');
+    if (g) g.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.w, img.h), 0, 0);
+  } catch {
+    /* no canvas: the sprite stays blank rather than breaking the screen */
+  }
   return c;
 }
 

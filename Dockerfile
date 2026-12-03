@@ -10,6 +10,8 @@ COPY server/package.json server/
 COPY client/package.json client/
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Railway passes its variables as build args; the client shows the commit in Credits.
+ARG RAILWAY_GIT_COMMIT_SHA=""
 # builds shared (type-check) -> client (vite) -> server (tsup, bundles shared)
 RUN npm run build
 

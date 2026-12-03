@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useRouter } from './router';
+import { routePath, useRouter } from './router';
 import { applyDocumentSettings, useSettings } from './settings';
 import { ErrorBoundary } from './ErrorBoundary';
 import { unlockAudio } from '../fx/sfx';
@@ -7,7 +7,7 @@ import { Home } from '../screens/Home';
 import { LocalScreen } from '../screens/Local';
 import { SettingsScreen } from '../screens/Settings';
 import { CreditsScreen } from '../screens/Credits';
-import { Placeholder } from '../screens/Placeholder';
+import { HowToScreen } from '../screens/HowTo';
 import { LobbyScreen } from '../screens/Lobby';
 import { OnlineGameScreen } from '../screens/OnlineGame';
 import {
@@ -21,6 +21,7 @@ import {
 import { PublicLobbies } from '../screens/PublicLobbies';
 import { SandboxScreen } from '../screens/Sandbox';
 import { CodexScreen } from '../screens/Codex';
+import { CodexPreviewScreen } from '../screens/CodexPreview';
 
 export function App() {
   const route = useRouter((s) => s.route);
@@ -80,12 +81,16 @@ export function App() {
     case 'codex':
       screen = <CodexScreen />;
       break;
+    case 'preview':
+      screen = <CodexPreviewScreen key={route.id} id={route.id} />;
+      break;
     case 'sandbox':
       screen = <SandboxScreen />;
       break;
     case 'howto':
-      screen = <Placeholder title="How to play" body="Coming soon." />;
+      screen = <HowToScreen />;
       break;
   }
-  return <ErrorBoundary>{screen}</ErrorBoundary>;
+  // keyed by route: going back or home from a broken screen gets a fresh boundary
+  return <ErrorBoundary key={routePath(route)}>{screen}</ErrorBoundary>;
 }

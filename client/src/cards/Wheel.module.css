@@ -160,6 +160,19 @@
 .backFace {
   transform: rotateY(180deg);
 }
+/*
+ * Tickets keep the rarity ring but not the cards' soft shadows: Chromium redraws the tickets as the
+ * ring turns, and the shadows were the costliest part of a frame (about 10 fps on a slow machine).
+ */
+.ticket .face > * {
+  box-shadow: 0 0 0 2px var(--rar);
+}
+.ticket .backFace > * {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rar) 80%, #2a2342);
+}
+.ticket .face > * * {
+  box-shadow: none;
+}
 /* Stopped: the tickets swing on their clips. */
 .settle .ticket {
   animation: swing 950ms ease-out;

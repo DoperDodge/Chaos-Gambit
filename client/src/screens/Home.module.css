@@ -135,3 +135,23 @@
   gap: 8px;
   justify-content: center;
 }
+.newHere {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: linear-gradient(90deg, var(--accent-soft), transparent 80%), var(--panel);
+  color: var(--text);
+  font-size: 15px;
+  text-align: left;
+}
+.newHere > span:nth-child(2) {
+  flex: 1;
+}
+.chev {
+  font-size: 24px;
+  line-height: 1;
+  color: var(--accent-2);
+}

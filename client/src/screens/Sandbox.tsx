@@ -15,6 +15,7 @@ import { endSession, setSandboxState, startSandbox, useSession } from '../app/ga
 import { pushUpdate, resetDisplay } from '../fx/director';
 import { go } from '../app/router';
 import { projectFor, actorOf, eventsFor } from '@cg/shared';
+import { rarityColor } from '../cards/Card';
 import styles from './Sandbox.module.css';
 import { spriteForCard } from '../cards/pixel/iconMap';
 import { PixelIcon } from '../cards/pixel/PixelIcon';
@@ -133,7 +134,7 @@ export function SandboxScreen() {
                 <span className={styles.name}>
                   <strong>{c.name}</strong>
                   <small>
-                    <span style={{ color: RARITY_META[c.rarity].color }}>{RARITY_META[c.rarity].shape}</span>{' '}
+                    <span style={{ color: rarityColor(c.rarity) }}>{RARITY_META[c.rarity].shape}</span>{' '}
                     {CLASS_META[c.cls].name} · {c.id}
                   </small>
                 </span>

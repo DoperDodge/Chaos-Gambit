@@ -3,6 +3,7 @@ import { Sheet } from '../ui/Sheet';
 import { Card } from './Card';
 import { infoOf } from './info';
 import { blockReasonFor, useTargeting } from './targeting';
+import { go } from '../app/router';
 import styles from './CardSheet.module.css';
 
 export type SheetTarget =
@@ -72,6 +73,19 @@ export function CardSheet({
             </p>
           )}
           {!info.implemented && <p className={styles.note}>This card is not implemented yet.</p>}
+          {!view && target.kind === 'view' && info.implemented && (
+            <div className={styles.actions}>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  onClose();
+                  go({ name: 'preview', id: info.id });
+                }}
+              >
+                Preview animation
+              </button>
+            </div>
+          )}
           {terms.length > 0 && (
             <dl className={styles.terms}>
               {terms.map((g) => (

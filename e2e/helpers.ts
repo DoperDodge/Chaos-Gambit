@@ -37,6 +37,7 @@ export interface DevHooks {
   busy(): boolean;
   skip(): void;
   cards(): string[];
+  positions(): { fen?: string; rich?: boolean; moves?: string[] }[];
   fx(): { quality: number; particles: number; degraded: number[] | null; drawn: number; cards: number };
 }
 declare global {

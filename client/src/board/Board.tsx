@@ -1,5 +1,12 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PIECE_NAME, type LegalMove, type PieceView, type PromoType, type Side } from '@cg/shared';
+import {
+  PIECE_NAME,
+  STATUS_KINDS,
+  type LegalMove,
+  type PieceView,
+  type PromoType,
+  type Side,
+} from '@cg/shared';
 import { useSettings, haptic } from '../app/settings';
 import { PieceSvg } from './PieceSvg';
 import { fromDisplay, squareName, toDisplay } from './geometry';
@@ -294,8 +301,10 @@ function BoardImpl(props: BoardProps) {
       const isLast = !!lastMove && (lastMove.from === sq || lastMove.to === sq);
       const fog = !!fogged?.has(sq);
       const name = squareName(sq, w);
+      // statuses are read out too (§10.8: essential info available as text)
+      const sts = p ? p.st.map((x) => STATUS_KINDS[x.k]?.name.toLowerCase() ?? x.k).join(', ') : '';
       const aria = p
-        ? `${name}, ${p.color === 0 ? 'white' : 'black'} ${PIECE_NAME[p.type]}${p.ctrl !== p.color ? ' (controlled)' : ''}`
+        ? `${name}, ${p.color === 0 ? 'white' : 'black'} ${PIECE_NAME[p.type]}${p.ctrl !== p.color ? ' (controlled)' : ''}${sts ? `, ${sts}` : ''}`
         : fog
           ? `${name}, hidden`
           : `${name}, empty`;

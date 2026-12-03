@@ -8,8 +8,10 @@ import {
   type CardClass,
   type Rarity,
 } from '@cg/shared';
-import { Card } from '../cards/Card';
+import { Card, rarityColor } from '../cards/Card';
 import { CardSheet, type SheetTarget } from '../cards/CardSheet';
+import { PixelIcon } from '../cards/pixel/PixelIcon';
+import { CLASS_SPRITE } from '../cards/pixel/iconMap';
 import { BackButton } from './BackButton';
 import page from './Page.module.css';
 import styles from './Codex.module.css';
@@ -57,7 +59,8 @@ export function CodexScreen() {
               onClick={() => setCls(c)}
               title={CLASS_META[c].fantasy}
             >
-              {CLASS_META[c].glyph} {CLASS_META[c].name}
+              <PixelIcon icon={CLASS_SPRITE[c]} size={18} className={styles.filterIcon} />
+              {CLASS_META[c].name}
             </button>
           ))}
         </div>
@@ -67,8 +70,7 @@ export function CodexScreen() {
           </button>
           {RARITIES.map((r) => (
             <button key={r} role="radio" aria-checked={rar === r} onClick={() => setRar(r)}>
-              <span style={{ color: RARITY_META[r].color }}>{RARITY_META[r].shape}</span>{' '}
-              {RARITY_META[r].name}
+              <span style={{ color: rarityColor(r) }}>{RARITY_META[r].shape}</span> {RARITY_META[r].name}
             </button>
           ))}
         </div>

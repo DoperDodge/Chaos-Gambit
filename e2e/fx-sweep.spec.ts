@@ -6,17 +6,6 @@
 import { expect, test } from '@playwright/test';
 import { setSettings } from './helpers';
 
-/** Positions tried in order until the card is playable. */
-const POSITIONS: { fen?: string; rich?: boolean; moves?: string[] }[] = [
-  { fen: 'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 1' },
-  {},
-  // pawns on d5/a6, a pincered e5 pawn; captured pieces, statuses, face-down cards on both sides
-  { fen: 'r1bq1rk1/1p3ppp/P1np1n2/2pPpN2/2B1P3/2N5/1PP2PPP/R1BQ1RK1 w - - 0 1', rich: true },
-  // history for Time Rewind, Take Back, Gravity Crush; an undefended bishop on c5
-  { moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'd2d3', 'g8f6'] },
-  // queens traded off (Coronation Rite needs an empty throne)
-  { fen: 'r1b1k2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1B1K2R w KQkq - 0 1' },
-];
 const CHUNKS = 4;
 
 test.describe.configure({ mode: 'parallel' });
@@ -32,6 +21,8 @@ for (let chunk = 0; chunk < CHUNKS; chunk++) {
     await page.goto('/sandbox');
     await page.waitForFunction(() => !!window.__cg);
     const all = await page.evaluate(() => window.__cg!.cards());
+    // positions tried in order until the card is playable (the Codex preview's list)
+    const POSITIONS = await page.evaluate(() => window.__cg!.positions());
     const ids = all.filter((_, i) => i % CHUNKS === chunk);
     const unplayable: string[] = [];
     const silent: string[] = [];

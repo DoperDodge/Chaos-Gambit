@@ -70,10 +70,10 @@ button.card:active {
   place-items: center;
   width: 20px;
   height: 20px;
+  padding: 0.5px;
+  border: 1.5px solid var(--cls);
   border-radius: 50%;
-  background: var(--cls);
-  color: #0c0a14;
-  font-size: 12px;
+  background: #151022;
   flex: none;
 }
 .name {
@@ -180,7 +180,7 @@ button.card:active {
 .full .glyph {
   width: 28px;
   height: 28px;
-  font-size: 16px;
+  padding: 1.5px;
 }
 .full .shape {
   font-size: 18px;
@@ -213,7 +213,8 @@ button.card:active {
 .mini .glyph {
   width: 15px;
   height: 15px;
-  font-size: 9px;
+  padding: 0;
+  border-width: 1px;
 }
 .mini .shape {
   font-size: 11px;

@@ -5,23 +5,16 @@
  */
 import {
   actorOf,
-  addStatus,
   allCards,
   apply,
   cardDef,
   cloneState,
-  createGame,
   enumerateSequences,
   EventLog,
   eventsFor,
-  makeConfig,
-  parseSq,
   playCtx,
   projectFor,
-  seedFromInt,
   spinWheel,
-  type GameState,
-  type PieceType,
   type Side,
   type WheelKind,
 } from '@cg/shared';
@@ -30,17 +23,10 @@ import { cardFxShown } from '../fx/CardFx';
 import { fxDegradedLog, fxDrawn, fxQuality, particleCount } from '../fx/vfx';
 import { setSandboxState, useSession } from './game';
 import { go } from './router';
+import { PREVIEW_POSITIONS, previewStart, type PreviewPosition } from './preview';
 
-export interface ResetOpts {
-  fen?: string;
+export interface ResetOpts extends PreviewPosition {
   seed?: number;
-  /**
-   * Add what situational cards need: captured pieces on both sides, Frozen/Marked pieces, an
-   * enemy face-down card and a spare card in hand.
-   */
-  rich?: boolean;
-  /** Moves to play first ("e2e4"), for cards that look at history (Time Rewind, Take Back...). */
-  moves?: string[];
 }
 
 export interface DevTools {
@@ -60,6 +46,8 @@ export interface DevTools {
   fx(): { quality: number; particles: number; degraded: number[] | null; drawn: number; cards: number };
   /** Ids of every card, for sweeps. */
   cards(): string[];
+  /** The Codex preview's test positions (the card sweep tries them in order). */
+  positions(): PreviewPosition[];
 }
 
 declare global {
@@ -70,21 +58,10 @@ declare global {
 
 export function installDevtools(): void {
   window.__cg = {
-    reset({ fen, seed = 7, rich = false, moves = [] } = {}) {
+    reset({ seed = 7, ...pos } = {}) {
       go({ name: 'sandbox' });
-      let s = createGame(makeConfig('normal', { wheelEvery: 0, redrawEvery: 0 }), seedFromInt(seed), {
-        ...(fen ? { fen } : {}),
-      });
-      for (const m of moves) {
-        const r = apply(s, s.turn.side, {
-          t: 'MOVE',
-          from: parseSq(m.slice(0, 2)),
-          to: parseSq(m.slice(2, 4)),
-        });
-        if (!r.ok) return `${m}: ${r.error}`;
-        s = r.state;
-      }
-      if (rich) enrich(s);
+      const s = previewStart(pos, seed);
+      if (typeof s === 'string') return s;
       useSession.setState({
         kind: 'sandbox',
         history: [],
@@ -145,33 +122,6 @@ export function installDevtools(): void {
       cards: cardFxShown(),
     }),
     cards: () => allCards().map((c) => c.id),
+    positions: () => PREVIEW_POSITIONS.map((p) => ({ ...p })),
   };
-}
-
-/** Give both sides a history: captures, statuses, a face-down card, a spare card in hand. */
-function enrich(s: GameState): void {
-  const ctx = { s, log: new EventLog() };
-  for (const side of [0, 1] as const)
-    for (const type of ['Q', 'N', 'B', 'R', 'P'] as PieceType[])
-      s.players[side].captured.push({
-        id: s.nextId++,
-        type,
-        color: side,
-        origin: 0,
-        fate: 'captured',
-        seq: 0,
-      });
-  const at = (name: string) => s.pieces.find((p) => p.board === 0 && p.sq === parseSq(name));
-  const mark = (name: string, k: 'frozen' | 'marked', by: Side) => {
-    const p = at(name);
-    if (p) addStatus(ctx, p, k, { n: 3, by, force: true });
-  };
-  mark('f6', 'marked', 0);
-  mark('c6', 'frozen', 0);
-  mark('f3', 'frozen', 1);
-  mark('c3', 'marked', 1);
-  s.players[1].faceDown.push({ iid: s.nextId++, id: 'CTR-C01', born: 0, n: -1 });
-  s.players[0].faceDown.push({ iid: s.nextId++, id: 'CTR-C01', born: 0, n: -1 });
-  s.players[0].hand.push({ iid: s.nextId++, id: 'EFF-C01', got: 0 });
-  s.players[1].hand.push({ iid: s.nextId++, id: 'EFF-C01', got: 0 });
 }

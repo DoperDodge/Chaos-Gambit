@@ -15,7 +15,7 @@ import { useSession } from '../app/game';
 import { haptic, reducedMotion, speedFactor } from '../app/settings';
 import { skipAnimations } from '../fx/director';
 import { sfx } from '../fx/sfx';
-import { Card, CardBack } from './Card';
+import { Card, CardBack, rarityColor } from './Card';
 import { infoOf } from './info';
 import { cardArtUrl } from './pixel/art';
 import { PixelIcon } from './pixel/PixelIcon';
@@ -351,7 +351,7 @@ function TicketWheel({ spin }: { spin: SpinFx }) {
     <div
       className={`${styles.overlay} ${landed ? styles.landed : ''} ${reducedMotion() ? styles.still : ''}`}
       data-phase={phase}
-      style={{ ['--rar' as string]: rar.color } as CSSProperties}
+      style={{ ['--rar' as string]: rarityColor(spin.rarity) } as CSSProperties}
       role="status"
       aria-live="polite"
       aria-label={

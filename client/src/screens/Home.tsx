@@ -4,6 +4,9 @@ import { go } from '../app/router';
 import { useSettings } from '../app/settings';
 import { startLocalGame } from '../app/game';
 import { PieceSvg } from '../board/PieceSvg';
+import { PixelIcon } from '../cards/pixel/PixelIcon';
+import { loadString } from '../app/storage';
+import { HOWTO_SEEN_KEY } from './HowTo';
 import styles from './Home.module.css';
 
 export interface HomeProps {
@@ -19,6 +22,7 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
   const setSetting = useSettings((s) => s.set);
   const [code, setCode] = useState('');
   const [localMode, setLocalMode] = useState<ModeId>('normal');
+  const [newHere] = useState(() => loadString(HOWTO_SEEN_KEY) === null);
 
   const startLocal = () => {
     startLocalGame(makeConfig(localMode), ['White', 'Black']);
@@ -37,6 +41,18 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
         </h1>
         <p className={styles.tag}>Chess, but each player carries up to three cards that bend the rules.</p>
       </header>
+
+      {newHere && (
+        <button className={`panel ${styles.newHere}`} onClick={() => go({ name: 'howto' })}>
+          <PixelIcon icon="scroll" size={30} />
+          <span>
+            <strong>New here?</strong> Learn to play in 60 seconds.
+          </span>
+          <span className={styles.chev} aria-hidden="true">
+            ›
+          </span>
+        </button>
+      )}
 
       {notice && (
         <div className={styles.notice} role="status">

@@ -47,9 +47,11 @@ export interface GameLayout {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /**
- * §10.2 layouts. `cards` reserves room for the hand tray. Sizes are in CSS px of the viewport.
+ * §10.2 layouts. `cards` reserves room for the hand tray, `footer` (px) for a screen's own row
+ * under it, which the phone and tablet layouts stack below the board (the wide and landscape
+ * rails scroll instead). Sizes are in CSS px of the viewport.
  */
-export function computeLayout(vw: number, vh: number, cards: boolean): GameLayout {
+export function computeLayout(vw: number, vh: number, cards: boolean, footer = 0): GameLayout {
   const landscape = vw > vh;
   if (landscape && vh < 560) {
     // Phone landscape: board left, hand + menu right.
@@ -64,12 +66,15 @@ export function computeLayout(vw: number, vh: number, cards: boolean): GameLayou
   }
   if (vw >= 600) {
     const tray = cards ? 196 : 0;
-    const board = Math.floor(Math.min(vw - 32, vh - 52 - 64 - 64 - tray - 40));
-    return { mode: 'tablet', board, railL: 0, railR: 0, side: 0 };
+    const extra = footer > 0 ? footer + 10 : 0;
+    const board = Math.floor(Math.min(vw - 32, vh - 52 - 64 - 64 - tray - 40 - extra));
+    // a tall footer (the sandbox panel) scrolls rather than shrinking the board below 360 px
+    return { mode: 'tablet', board: Math.max(board, Math.min(vw - 32, 360)), railL: 0, railR: 0, side: 0 };
   }
   // Phone portrait: full-width board (>= 44 px squares at 360 px): top bar 52, two 44 px
   // player bars, a 100 px card tray, small gaps.
   const tray = cards ? 104 : 0;
-  const board = Math.floor(Math.min(vw, vh - 52 - 44 - 44 - tray - 16));
+  const extra = footer > 0 ? footer + 4 : 0;
+  const board = Math.floor(Math.min(vw, vh - 52 - 44 - 44 - tray - 16 - extra));
   return { mode: 'phone', board: Math.max(board, Math.min(vw, 300)), railL: 0, railR: 0, side: 0 };
 }

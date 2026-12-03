@@ -24,7 +24,13 @@ export function startServer(opts: {
   const startedAt = Date.now();
   const app = createHttpApp({
     clientDist: opts.clientDist,
-    health: () => ({ name: GAME_NAME, uptime: Math.round((Date.now() - startedAt) / 1000), ...hub.stats() }),
+    health: () => ({
+      name: GAME_NAME,
+      // Railway sets this for GitHub deploys: says which commit is live
+      commit: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+      uptime: Math.round((Date.now() - startedAt) / 1000),
+      ...hub.stats(),
+    }),
   });
   const server = http.createServer(app);
   const ws = attachWs(server, hub);

@@ -142,3 +142,64 @@
   no-cards 59.9 % to 40.2 %.
 - **M7 done**: acceptance passes in `reports/balance.md`; `npm test` 841/841, `npm run test:slow`
   107/107, e2e card sweep (all 250 cards play and animate), build/typecheck/lint green.
+
+## M8 — Polish & release
+
+- **How to play** (Home → How to play, `/how-to-play`): seven illustrated steps in about a
+  minute, swipe / arrow keys / step dots / Back–Next; the last step starts pass & play. First-time
+  players get a "New here?" callout on Home until they open it.
+- **Codex finish**: every card's sheet has **Preview animation** (`/codex/<id>`): the card is
+  played on a demo board with its real animation; Traps are shown springing and Counters
+  cancelling a card (all 250 cards covered, `tools/preview.test.ts`). Class badges on cards and
+  filters are pixel sprites.
+- **PWA**: manifest + generated icons (any, maskable, apple-touch, favicon; `npm run gen:icons`),
+  `apple-mobile-web-app-capable`; Add to Home Screen opens full screen. No service worker (see
+  DECISIONS).
+- **Settings**: every §10 option (animation speed, board theme, piece set, colourblind, haptics,
+  sound, coordinates, legal moves, flip, large taps); rows wrap cleanly on phones; colourblind
+  mode now reaches card frames and the wheel.
+- **Error boundaries**: per-route boundary that recovers on navigation, silent boundaries around
+  the VFX/card-FX/wheel/banner layers, animation director and canvas code that can't lock the
+  board (`e2e/m8.spec.ts`: a game survives every canvas call throwing).
+- **Credits** (version + Railway commit), **README** (local run, Railway deploy from zero,
+  troubleshooting, Docker, installing on devices), `/health` reports the live commit.
+- **Emulated device pass** (`e2e/devices.spec.ts`, Chromium with touch + mobile emulation): the
+  M8 screens on all eight §10.1 viewports; a phone backgrounded mid-game and coming back (dead
+  socket that still looks open, as on iOS, and a closed socket); rotation mid-game on phone and
+  iPad; long-press and double-tap; an online game with cards on a 360×640 phone.
+- Found and fixed by the pass: a returning iPhone could wait up to 60 s on a dead socket (now
+  ~3 s); footers (Codex preview, online Emote row) were pushed off 360×640 screens; the phone
+  landscape side column squeezed rows together; long-presses could select text mid-game; the
+  Settings speed switch broke into a ragged column on phones; on/off switches had 32 px tap areas
+  (now 44 px, tested).
+- Wheel frame rate: the tickets' soft shadows were the costliest part of a frame; without them the
+  wheel runs at 55 fps desktop / 56 fps phone at 4× CPU slowdown in this container (budgets 48 /
+  45). Heaviest card scenes: 57+ fps desktop, 47+ phone at 4×.
+- Checks at the end of M8: `npm test` 856/856, `npm run e2e` 48/48 (Chromium), lint, typecheck and
+  `npm run build` clean.
+- Deploy check without Railway access: the production Docker image builds and serves health,
+  manifest, icons and deep links; two browsers played online games with cards against it.
+
+### Manual device checklist (for Ulo, on real devices)
+
+Deploy first (README → **Deploy to Railway**), then tick each box on the real device. Chromium
+emulation already passed every row marked ✓e (`e2e/devices.spec.ts`, `e2e/online.spec.ts`,
+`e2e/cards.spec.ts`, `e2e/m8.spec.ts`); Safari and Firefox need the real thing.
+
+| #   | Check                                                                                                                                                       | Emulated | iPad Safari | iPhone Safari | Desktop Chrome | Desktop Firefox |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------- | ------------- | -------------- | --------------- |
+| 1   | Railway URL loads Home; `/health` shows `"ok":true` and the commit you pushed                                                                               | ✓e       | ☐           | ☐             | ☐              | ☐               |
+| 2   | Lobby over Railway: create on one device, join on another with the share link, and once by typing the code                                                  | ✓e       | ☐           | ☐             | ☐              | ☐               |
+| 3   | A full game with cards: your spin shows the ticket wheel, theirs doesn't; play a targeted card, set a Trap and a Counter; you see the card they play        | ✓e       | ☐           | ☐             | ☐              | ☐               |
+| 4   | Background the tab mid-game (app switch / home) for ~30 s while the other side moves; on return the board catches up within ~5 s and your hand is unchanged | ✓e       | ☐           | ☐             | ☐              | ☐               |
+| 5   | While one device is away the other shows "Opponent disconnected — N s until forfeit" (after 120 s away the absent player forfeits, by design)               | ✓e       | ☐           | ☐             | ☐              | ☐               |
+| 6   | Rotate portrait ↔ landscape mid-game: the board fits, nothing is cut off, the game goes on                                                                 | ✓e       | ☐           | ☐             | –              | –               |
+| 7   | Long-press a piece, a card and the title bar: no callout, magnifier or text selection (a long press on a piece selects it)                                  | ✓e       | ☐           | ☐             | –              | –               |
+| 8   | Double-tap the board and the panels: nothing zooms; a quick tap-tap moves a piece once                                                                      | ✓e       | ☐           | ☐             | –              | –               |
+| 9   | Add to Home Screen: the icon looks right; it opens full screen; the notch and home indicator don't cover anything                                           | –        | ☐           | ☐             | ☐ (install)    | –               |
+| 10  | iOS Reduce Motion (or Settings → Animation → Reduced): animations become fades                                                                              | ✓e       | ☐           | ☐             | ☐              | ☐               |
+| 11  | Sound on/off in Settings; haptics on a capture (Android only: iOS Safari has no vibration)                                                                  | –        | ☐           | ☐             | ☐              | ☐               |
+| 12  | How to play: swipe through the 7 steps; **Play pass & play** starts a game                                                                                  | ✓e       | ☐           | ☐             | ☐              | ☐               |
+| 13  | Codex: open a card → **Preview animation** plays; **Play again** replays                                                                                    | ✓e       | ☐           | ☐             | ☐              | ☐               |
+
+Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)

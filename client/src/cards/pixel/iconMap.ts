@@ -1,3 +1,5 @@
+import type { CardClass } from '@cg/shared';
+
 /**
  * Which pixel sprite stands for which card. Card definitions keep their emoji `icon` (it is
  * data, used by the log and tests); the client draws the sprite mapped here instead.
@@ -193,6 +195,21 @@ export const CARD_SPRITE: Readonly<Record<string, string>> = {
   'CTR-C05': 'seal', // Seal
   'CTR-R04': 'seal', // Seal of Silence
   'CHS-L01': 'starburst', // Big Bang
+};
+
+/**
+ * Class badges (top-left of every card, Codex filters). Pixel sprites rather than the Unicode class
+ * glyphs, which iOS draws as colour emoji (⚔ ⚙ ⛰).
+ */
+export const CLASS_SPRITE: Readonly<Record<CardClass, string>> = {
+  stage: 'rock',
+  trap: 'spikes',
+  attack: 'swords',
+  effect: 'sparkle',
+  counter: 'shield',
+  ritual: 'candle',
+  realm: 'portal',
+  chaos: 'dice',
 };
 
 export const FALLBACK_SPRITE = 'question';

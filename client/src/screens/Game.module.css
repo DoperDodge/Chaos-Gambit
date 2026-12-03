@@ -6,6 +6,15 @@
   min-height: 0;
   overflow: hidden;
   padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  /* a long press mid-game must not start a text selection (iOS magnifier and handles) */
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* ...but fields stay editable (iOS Safari blocks typing under user-select: none) */
+.root input,
+.root textarea {
+  user-select: text;
+  -webkit-user-select: text;
 }
 .loading {
   display: grid;
@@ -94,7 +103,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  overflow: hidden;
+  /* on a short phone the column scrolls; its rows never get crushed into each other */
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.side > * {
+  flex-shrink: 0;
 }
 .sideTop {
   display: flex;
@@ -126,6 +140,9 @@
   justify-content: flex-start;
 }
 .phone > main {
+  flex: none;
+}
+.footer {
   flex: none;
 }
 .tray {

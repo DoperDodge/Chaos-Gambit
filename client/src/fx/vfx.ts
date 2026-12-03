@@ -131,6 +131,15 @@ export function fxDrawn(): number {
   return drawn + particlesSpawned;
 }
 
+/** The 2D context, or null when the browser cannot give one (low memory, blocked canvas). */
+function context2d(c: HTMLCanvasElement): CanvasRenderingContext2D | null {
+  try {
+    return c.getContext('2d');
+  } catch {
+    return null;
+  }
+}
+
 function kick(): void {
   if (raf || !geo) return;
   last = performance.now();
@@ -144,7 +153,7 @@ function loop(now: number): void {
   const dt = Math.min(64, now - last);
   last = now;
   monitor(dt);
-  const ctx = g.canvas.getContext('2d');
+  const ctx = context2d(g.canvas);
   if (!ctx) return;
   ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
   ctx.clearRect(0, 0, g.size, (g.size / g.w) * g.h);
@@ -153,12 +162,24 @@ function loop(now: number): void {
     if (k < 0) return true;
     if (k >= 1) return false;
     ctx.save();
-    e.draw(ctx, k, g, now);
+    try {
+      e.draw(ctx, k, g, now);
+    } catch (err) {
+      // a broken effect is dropped; the frame (and the game) carries on
+      console.error('[fx] effect failed', err);
+      ctx.restore();
+      return false;
+    }
     ctx.restore();
     return true;
   });
-  stepParticles(ctx, dt / 1000);
-  applyCamera(g, now);
+  try {
+    stepParticles(ctx, dt / 1000);
+    applyCamera(g, now);
+  } catch (err) {
+    console.error('[fx] particles/camera failed', err);
+    particles = [];
+  }
   const busyCam =
     camera.shake.until > now || camera.push.dur > 0 || camera.spin.dur > 0 || camera.fold.dur > 0;
   if (effects.length || particles.length || busyCam) raf = requestAnimationFrame(loop);
@@ -285,7 +306,7 @@ export function clearFx(): void {
     geo.el.style.transform = '';
     geo.el.style.willChange = '';
     geo.el.style.transformOrigin = '';
-    const ctx = geo.canvas.getContext('2d');
+    const ctx = context2d(geo.canvas);
     ctx?.clearRect(0, 0, geo.canvas.width, geo.canvas.height);
     for (const el of geo.el.querySelectorAll('[data-fx]')) el.removeAttribute('data-fx');
   }
