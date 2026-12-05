@@ -110,6 +110,12 @@ const Q_DIRS = K_OFF;
 
 /** No Limits (M10): a dash is up to this many steps. */
 export const DASH_STEPS = 7;
+/**
+ * Which No Limits dashes `genPseudo` lists (M10): all of them, only the ones that end in a strike
+ * (one-step, seventh-step and double strikes), or only one-step strikes. The bot's capture search
+ * asks for the strikes alone, so it doesn't build dozens of quiet runs just to drop them.
+ */
+export type DashGen = 'all' | 'strikes' | 'near';
 
 // ---------------------------------------------------------------------------------------------
 // Building
@@ -566,6 +572,9 @@ function dashReach(
 /**
  * Exactly `steps` quiet steps from `start` (a self-avoiding path), then a strike from the last
  * square: the seventh-step capture. Depth first; each victim is reported once per path end.
+ * A branch is cut once it can no longer end diagonally next to an enemy piece not yet struck
+ * (by distance and the board's colouring), which only ever drops repeats of a victim already
+ * reported, so the result is the same as the full walk.
  */
 function dashLongStrikes(
   pos: Position,
@@ -576,6 +585,26 @@ function dashLongStrikes(
   cage: number,
   visit: (path: number[], victim: PPiece, sq: number) => void,
 ): void {
+  const w = pos.w;
+  // Every piece it might strike (a parrying Terry is never the end of a dash, DECISIONS M10).
+  const open: number[] = [];
+  for (let s = 0; s < pos.cells.length; s++) {
+    const t = pos.cells[s];
+    if (t && t.ctrl !== p.ctrl && !t.prof?.parry) open.push(s);
+  }
+  const struck = new Uint8Array(pos.cells.length);
+  let left = open.length;
+  /** Can `rem` more quiet steps from `at` and a diagonal strike still reach one not yet struck? */
+  const inReach = (at: number, rem: number): boolean => {
+    const af = at % w;
+    const ar = (at / w) | 0;
+    for (const t of open) {
+      if (struck[t]) continue;
+      const d = Math.abs((t % w) - af) + Math.abs(((t / w) | 0) - ar);
+      if (d <= rem + 2 && ((d - rem) & 1) === 0) return true;
+    }
+    return false;
+  };
   const path: number[] = [];
   const walk = (at: number): void => {
     if (path.length === steps) {
@@ -583,11 +612,16 @@ function dashLongStrikes(
         const s = dashTarget(pos, p, at, df, dr, cage);
         if (s < 0 || seen[s]) continue;
         const v = dashStrike(pos, p, at, s);
-        // A parrying Terry is never the end of a dash (DECISIONS M10).
-        if (v && !v.prof?.parry) visit(path, v, s);
+        if (!v || v.prof?.parry) continue;
+        visit(path, v, s);
+        if (!struck[s]) {
+          struck[s] = 1;
+          left--;
+        }
       }
       return;
     }
+    if (!left || !inReach(at, steps - path.length)) return;
     for (const [df, dr] of R_DIRS) {
       const s = dashTarget(pos, p, at, df, dr, cage);
       if (!dashOpen(pos, s, seen)) continue;
@@ -646,7 +680,7 @@ export function dashPathOk(pos: Position, m: Move, path: readonly number[]): boo
  * what it took), each with one path that gets there; the player may run any other path to the
  * same outcome. In a realm (`plain`) it is a one-square stepper with ordinary moves.
  */
-function genDash(pos: Position, p: PPiece, out: Move[], max: number, plain: boolean): void {
+function genDash(pos: Position, p: PPiece, out: Move[], max: number, plain: boolean, only: DashGen): void {
   const from = p.sq;
   const cage = cageOf(pos, from);
   const n = pos.w * pos.h;
@@ -666,7 +700,7 @@ function genDash(pos: Position, p: PPiece, out: Move[], max: number, plain: bool
   };
 
   // Quiet dashes: anywhere within `max` steps.
-  for (const r of dashReach(pos, p, from, max, -1, cage)) add(r.sq, r.path, null, null);
+  if (only === 'all') for (const r of dashReach(pos, p, from, max, -1, cage)) add(r.sq, r.path, null, null);
 
   // A first-step strike: the dash may end there, or run on (not after a parry).
   const firsts: { v: PPiece; sq: number }[] = [];
@@ -677,13 +711,14 @@ function genDash(pos: Position, p: PPiece, out: Move[], max: number, plain: bool
     add(s, [s], null, v);
     if (!v.prof?.parry && max > 1) firsts.push({ v, sq: s });
   }
-  if (plain || max < DASH_STEPS) return;
-  for (const f of firsts) {
-    // the victim is gone: the square is free to run on from
-    pos.cells[f.sq] = null;
-    for (const r of dashReach(pos, p, f.sq, max - 1, from, cage)) add(r.sq, [f.sq, ...r.path], f.v, null);
-    pos.cells[f.sq] = f.v;
-  }
+  if (plain || max < DASH_STEPS || only === 'near') return;
+  if (only === 'all')
+    for (const f of firsts) {
+      // the victim is gone: the square is free to run on from
+      pos.cells[f.sq] = null;
+      for (const r of dashReach(pos, p, f.sq, max - 1, from, cage)) add(r.sq, [f.sq, ...r.path], f.v, null);
+      pos.cells[f.sq] = f.v;
+    }
 
   // A seventh-step strike: six quiet steps, then the capture.
   const trail = new Uint8Array(n);
@@ -888,7 +923,7 @@ function genKing(pos: Position, p: PPiece, out: Move[], side: Side): void {
   }
 }
 
-function genPieceMoves(pos: Position, p: PPiece, out: Move[], side: Side): void {
+function genPieceMoves(pos: Position, p: PPiece, out: Move[], side: Side, dashes: DashGen = 'all'): void {
   const prof = p.prof;
   if (prof?.frozen) return;
   const types = movementTypes(p);
@@ -926,7 +961,7 @@ function genPieceMoves(pos: Position, p: PPiece, out: Move[], side: Side): void 
         genLeaper(pos, p, U_OFF[p.ctrl === 1 ? 1 : 0], out, false);
         break;
       case 'L':
-        genDash(pos, p, out, pos.realm || prof?.slowed || capped ? 1 : DASH_STEPS, pos.realm);
+        genDash(pos, p, out, pos.realm || prof?.slowed || capped ? 1 : DASH_STEPS, pos.realm, dashes);
         break;
     }
   }
@@ -946,11 +981,11 @@ function dedupe(out: Move[], start: number): void {
   out.length = j;
 }
 
-export function genPseudo(pos: Position, side: Controller): Move[] {
+export function genPseudo(pos: Position, side: Controller, dashes: DashGen = 'all'): Move[] {
   const out: Move[] = [];
   for (const p of pos.pieces) {
     if (p.sq < 0 || p.ctrl !== side) continue;
-    genPieceMoves(pos, p, out, side === 2 ? 0 : side);
+    genPieceMoves(pos, p, out, side === 2 ? 0 : side, dashes);
   }
   return out;
 }

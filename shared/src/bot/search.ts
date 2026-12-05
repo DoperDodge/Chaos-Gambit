@@ -24,6 +24,11 @@ export interface SearchLimits {
   now?: () => number;
   /** Score every root move exactly (weaker levels pick among them); slower. */
   scoreAll?: boolean;
+  /**
+   * With `scoreAll`: a root move scoring more than this below the best can't be picked (the
+   * level's noise can't lift it that far), so it only needs a bound, which is far cheaper.
+   */
+  scoreMargin?: number;
   /** Only these root moves (card constraints, extra-move rules). */
   rootFilter?: (m: Move) => boolean;
 }
@@ -39,7 +44,11 @@ export interface SearchResult {
   depth: number;
   nodes: number;
   pv: Move[];
-  /** Root moves with their last scores (exact with `scoreAll`; otherwise bounds except the best). */
+  /**
+   * Root moves with their scores from the last finished iteration (exact with `scoreAll`, apart
+   * from upper bounds for moves `scoreMargin` or more below the best; otherwise bounds except the
+   * best).
+   */
   root: RootScore[];
 }
 
@@ -53,9 +62,21 @@ export const moveCode = (m: Move): number =>
   (m.parry ? 1 << 15 : 0) |
   (m.cap1 !== undefined ? (m.path![0]! + 1) << 16 : 0);
 
-/** Does `m` take anything (a No Limits dash may strike on its first step only, M10)? */
-const takes = (m: Move): boolean => m.cap !== undefined || m.cap1 !== undefined;
+/**
+ * Does the search treat `m` as a capture? A No Limits dash that strikes on its first step and then
+ * runs on (M10) does not: each first-step victim brings dozens of those, one per square the run can
+ * end on, and they all take the same piece as the one-step strike, which is always generated too
+ * and stands for the capture. So they are ordered, reduced and pruned like quiet moves, and
+ * quiescence skips them. A double strike (`cap1` and `cap`) is a capture.
+ */
+const takes = (m: Move): boolean => m.cap !== undefined;
 
+/**
+ * Quiescence plies that may still strike from afar with No Limits (its seventh step or a double
+ * strike, M10). Deeper, only its one-step strikes count: it can reach most of the board, so every
+ * exchange would otherwise grow into a long chain of cross-board strikes.
+ */
+const Q_FAR_STRIKES = 2;
 const TT_EXACT = 1;
 const TT_LOWER = 2;
 const TT_UPPER = 3;
@@ -177,8 +198,10 @@ export class Searcher {
     let prev = 0;
     for (let depth = 1; depth <= maxDepth; depth++) {
       let score: number;
+      // an iteration cut short leaves a mix of depths: keep the last finished one's scores
+      const done = depth > 1 && limits.scoreAll ? this.rootMoves.map((rm) => rm.score) : null;
       try {
-        if (limits.scoreAll) score = this.scoreAllRoot(depth);
+        if (limits.scoreAll) score = this.scoreAllRoot(depth, limits.scoreMargin ?? INF);
         else if (depth >= 5 && Math.abs(prev) < MATE_BOUND) {
           let delta = 25;
           let alpha = prev - delta;
@@ -200,6 +223,7 @@ export class Searcher {
         } else score = this.root(depth, -INF, INF);
       } catch (e) {
         if (!(e instanceof Abort)) throw e;
+        if (done) this.rootMoves.forEach((rm, i) => (rm.score = done[i]!));
         break;
       }
       prev = score;
@@ -275,14 +299,21 @@ export class Searcher {
     return best;
   }
 
-  /** Exact score for every root move (full window). */
-  private scoreAllRoot(depth: number): number {
+  /**
+   * A score for every root move (full window), best moves of the last iteration first. A move that
+   * can't come within `margin` of the best so far is only proven to be below that (a null window).
+   */
+  private scoreAllRoot(depth: number, margin: number): number {
     const sp = this.sp;
     let best = -INF;
     for (const rm of this.rootMoves) {
       sp.make(rm.move);
       const ext = sp.inCheck() ? 1 : 0;
-      rm.score = -this.negamax(depth - 1 + ext, -INF, INF, 1, true);
+      const floor = best - margin;
+      if (floor > -MATE_BOUND) {
+        rm.score = -this.negamax(depth - 1 + ext, -floor - 1, -floor, 1, true);
+        if (rm.score > floor) rm.score = -this.negamax(depth - 1 + ext, -INF, INF, 1, true);
+      } else rm.score = -this.negamax(depth - 1 + ext, -INF, INF, 1, true);
       sp.unmake();
       if (rm.score > best) {
         best = rm.score;
@@ -468,7 +499,7 @@ export class Searcher {
       if (best >= beta) return best;
       if (best > alpha) alpha = best;
     }
-    const moves = sp.pseudo();
+    const moves = sp.pseudo(inCheck ? 'all' : qply < Q_FAR_STRIKES ? 'strikes' : 'near');
     const cells = sp.pos.cells;
     const cand: Move[] = [];
     const sc: number[] = [];

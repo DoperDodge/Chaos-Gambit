@@ -64,6 +64,8 @@ export interface BotDecision {
 
 /** Nodes per ms when a level's time budget has to become a node budget (no clock given). */
 const NODES_PER_MS = 120;
+/** Node cap for the fixed-depth levels (plain chess never comes near it, M10). */
+const SCORE_ALL_NODES = 300_000;
 
 /** The game as `side` may see it: opponent's hand and face-down cards hidden, unpredictable RNG. */
 export function botView(s: GameState, side: Side, seed = 0): GameState {
@@ -208,7 +210,19 @@ class Brain {
 
   private moveBudget(): SearchLimits {
     const L = this.level;
-    if (L.scoreAll) return { depth: L.depth, scoreAll: true };
+    if (L.scoreAll) {
+      // A move more than twice the noise below the best is never picked. The node cap and the
+      // thinking time (the clock, or 12 s without one) keep a crowded board (several No Limits
+      // dashing) from stalling the bot: it then plays from the last depth it finished.
+      const b: SearchLimits = {
+        depth: L.depth,
+        scoreAll: true,
+        scoreMargin: 2 * L.noise,
+        nodes: SCORE_ALL_NODES,
+      };
+      if (!this.now || this.cap === Infinity) return b;
+      return { ...b, timeMs: Math.max(150, this.cap - this.elapsed() - 400), now: this.now };
+    }
     const left = Math.max(150, Math.min(L.timeMs, this.cap - this.elapsed() - 400));
     if (this.now) return { depth: L.depth, timeMs: left, now: this.now };
     return { depth: L.depth, nodes: left * NODES_PER_MS };

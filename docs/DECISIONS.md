@@ -708,8 +708,35 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   order, and colour snaps back where it stops. Reduced motion: no travel, the path lights up. In
   Fog of War a dash is shown only if every square of its path is visible (the same rule as every
   other event); otherwise the board just updates.
-- **The bot dashes too.** Its search treats a dash like any move (both strikes count when ordering
-  captures), and it never makes the dash that would burn its No Limits out unless nothing else is
-  legal.
+- **The bot dashes too.** Its search treats a dash like any move, and it never makes the dash that
+  would burn its No Limits out unless nothing else is legal.
+- **Keeping the bot quick with several No Limits on the board.** The slow suite's Mythic-heavy bot
+  fuzz timed out after the first commit: with three No Limits a side, Club took 30-60 s and Expert
+  up to 150 s per move. Each dash that strikes on step 1 can run on to dozens of squares, and a
+  No Limits can strike from across the board on step 7, so the capture search chased chains of
+  long-range strikes up to 19 plies deep. Changes (none of them change the rules or the moves
+  the game generates):
+  - A dash that strikes on step 1 and then runs on counts as a quiet move for move ordering and
+    pruning, and the capture search leaves it out. The one-step strike on the same piece is
+    always generated too and stands for the capture.
+  - The capture search considers long-range strikes (step 7, or two strikes in one dash) only in
+    its first two plies; deeper, only one-step strikes. It also asks the move generator for
+    strikes alone (`genPseudo(pos, side, 'strikes' | 'near')`), so it no longer builds every
+    quiet dash just to drop it.
+  - Looking for step-7 strikes, the generator stops following a path once it can no longer end
+    next to an enemy piece it hasn't struck yet (distance plus the board's colouring). The moves
+    it lists are exactly the same; a differential check over 3 000 random positions with No
+    Limits on both sides matched move for move.
+  - The fixed-depth levels (Beginner to Expert) score every root move so their noise can pick
+    among them. A move more than twice the noise below the best can never be picked, so it now
+    only gets an upper bound (a null-window search) instead of an exact score. The noise still
+    chooses among the same moves with the same odds; this alone makes those levels 3-10x cheaper,
+    in plain chess too.
+  - A node cap (300 000) on those levels, and in the app their thinking time too (the clock
+    minus 2.5 s, or 12 s without one; before, only Master and Grandmaster watched it): when a
+    search would run past either, the bot plays from the last depth it finished. Plain chess
+    stays far below both (about 11 000 nodes for Expert on a busy middlegame).
+  - Result: Club about 1 s and Expert about 0.6 s on the crowded test board (three No Limits a
+    side, 150 moves to choose from); the whole Mythic-heavy fuzz batch runs in 15 s.
 - **Codex demo.** No Limits' preview uses its own position (a black knight landed on e4, diagonal
   to d3) so it can show the whole idea: arrive, strike on step 1, run, strike on step 7.

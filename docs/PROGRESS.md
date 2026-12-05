@@ -228,13 +228,28 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   colour snaps back. Burnout plays a red glitch ("Haywire!") and the piece glitches while the
   opponent runs it. New: piece art, pixel sprites (runner card art, heat gauge), a heat badge
   (1-3, red hot at 3), summon scene, five sounds, a Codex demo that strikes twice in one dash.
-- **Bot**: searches dashes like any move (both strikes count when ordering captures) and never
-  makes the dash that would burn its No Limits out unless nothing else is legal.
+- **Bot**: searches dashes like any move and never makes the dash that would burn its No Limits
+  out unless nothing else is legal.
+- **Bot speed with several No Limits** (found by the slow suite after the first M10 commit: the
+  Mythic-heavy bot fuzz timed out, Club needed 30-60 s a move with three No Limits a side). The
+  capture search no longer chases long-range strike chains (far strikes only in its first two
+  plies, strike-and-run dashes searched as quiet, a strikes-only move list), the step-7 strike
+  walk prunes paths that can't reach an unstruck piece (same moves, checked against the old
+  generator on 3 000 random positions), the fixed-depth levels only bound the root moves their
+  noise could never pick, and a 300 000-node cap (in the app also the thinking time, which only
+  Master and Grandmaster watched before) falls back to the last finished depth. The
+  crowded test board now takes about 1 s at Club and 0.6 s at Expert; `bot.slow.test.ts` went
+  from 885 s (one timeout) to 47 s. Details: DECISIONS M10.
 - **Tests**: 8 No Limits rule tests (`shared/test/cards/mythic.test.ts`: reach, no diagonal or
   repeated steps, strikes on steps 1/7 only, double strike, check geometry, Slowed, Parry Terry,
   burnout and cooling) plus the generated smoke test; the Codex demo (`tools/preview.test.ts`);
   `e2e/nolimits.spec.ts` (tap-built dash and replay frames, far-tap route and reduced motion,
   burnout, Codex demo, phone layout) and `e2e/m10.spec.ts` (back arrow, dropped connection, paused
-  bot game). Review frames: `e2e/screenshots/nolimits/`.
-- Checks at the M10 commit: `npm test` 899/899, lint, typecheck and `npm run build` clean,
-  `e2e/nolimits.spec.ts` 5/5. The slow suite and the full e2e run follow in the next commit.
+  bot game). Review frames: `e2e/screenshots/nolimits/`. Bot (`shared/test/bot.test.ts`): the
+  strikes-only move lists equal the full list filtered, Club and Expert stay under 250 000 nodes
+  on the crowded board, the node cap keeps the last finished depth's scores, a level with a clock
+  stops in time, and a red-hot No Limits is never dashed a 4th time while anything else can
+  move.
+- Checks: at the first M10 commit `npm test` 899/899 and `e2e/nolimits.spec.ts` 5/5; after the
+  bot fix `npm test` 904/904, `npm run test:slow` 109 passed (5 skipped, as before), lint,
+  typecheck and `npm run build` clean. The full e2e run comes next.

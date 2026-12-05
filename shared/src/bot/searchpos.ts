@@ -12,6 +12,7 @@ import {
   inCheck,
   makeMove,
   unmakeMove,
+  type DashGen,
   type PPiece,
   type Position,
   type Undo,
@@ -244,8 +245,9 @@ export class SearchPos {
     return inCheck(this.pos, this.stm);
   }
 
-  pseudo(): Move[] {
-    return genPseudo(this.pos, this.stm);
+  /** Pseudo-legal moves; `dashes` narrows No Limits dashes to strikes (the capture search). */
+  pseudo(dashes: DashGen = 'all'): Move[] {
+    return genPseudo(this.pos, this.stm, dashes);
   }
 
   /** Same position earlier on this search path (inside the 50-move window). */

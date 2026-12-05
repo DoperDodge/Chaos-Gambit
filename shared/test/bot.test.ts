@@ -5,15 +5,27 @@
 import { describe, expect, it } from 'vitest';
 import {
   apply,
+  buildPosition,
   createGame,
+  genPseudo,
   makeConfig,
   otherSide,
   parseSq,
   pieceAt,
   seedFromInt,
+  type Action,
   type Move,
 } from '../src/index.js';
-import { MATE, SearchPos, Searcher, botView, decide, evaluate, type BotLevelId } from '../src/bot/index.js';
+import {
+  MATE,
+  SearchPos,
+  Searcher,
+  botView,
+  decide,
+  evaluate,
+  moveCode,
+  type BotLevelId,
+} from '../src/bot/index.js';
 import { BOT_LEVELS, botLevel } from '../src/index.js';
 import { cardGame, give } from './helpers/cards.js';
 import { PERFT } from './helpers/positions.js';
@@ -221,5 +233,93 @@ describe('bot decisions (M9)', () => {
     expect(decide(botView(s, 1), 1, { level: 'club' })).toBeNull();
     expect(decide(botView(s, 0), 0, { level: 'club' })?.action.t).toBe('MOVE');
     expect(otherSide(0)).toBe(1);
+  });
+});
+
+describe('bot and No Limits (M10)', () => {
+  /** Three No Limits a side on an open board: well over a hundred dashes to choose from. */
+  const CROWDED = 'r4rk1/pp3ppp/2l1l3/8/8/2LLL3/PP3PPP/R4RK1 w - - 0 1';
+  /** No Limits on d3 next to a black knight on e4: one-step, seventh-step and double strikes. */
+  const KNIGHTS = 'r2q1rk1/ppp2ppp/2nb1n2/4p3/4n3/2NL1N2/PPPP1PPP/R1BQ1RK1 w - - 0 1';
+
+  it('the capture search lists strikes only: exactly the full list, filtered', () => {
+    for (const fen of [CROWDED, KNIGHTS]) {
+      const pos = buildPosition(pure(fen), 0);
+      for (const side of [0, 1] as const) {
+        const all = genPseudo(pos, side);
+        const keep = (f: (m: Move) => boolean) => all.filter((m) => !m.path || f(m));
+        expect(genPseudo(pos, side, 'strikes')).toEqual(keep((m) => m.cap !== undefined));
+        expect(genPseudo(pos, side, 'near')).toEqual(
+          keep((m) => m.cap !== undefined && m.path!.length === 1),
+        );
+      }
+    }
+    const ms = genPseudo(buildPosition(pure(KNIGHTS), 0), 0);
+    expect(ms.some((m) => m.cap !== undefined && m.path?.length === 1)).toBe(true);
+    expect(ms.some((m) => m.cap !== undefined && m.cap1 === undefined && m.path?.length === 7)).toBe(true);
+    expect(ms.some((m) => m.cap !== undefined && m.cap1 !== undefined)).toBe(true);
+  });
+
+  it('Club and Expert decide a crowded board in a modest number of nodes', () => {
+    // Before the M10 search fixes this took 700 000+ nodes at Club depth (and a minute of play).
+    for (const id of ['club', 'expert'] as const) {
+      const L = botLevel(id);
+      const r = new Searcher(16).search(SearchPos.fromState(pure(CROWDED)), {
+        depth: L.depth,
+        scoreAll: true,
+        scoreMargin: 2 * L.noise,
+      });
+      expect(r.depth, id).toBe(L.depth);
+      expect(r.nodes, id).toBeLessThan(250_000);
+    }
+  });
+
+  it('a node cap keeps the root scores of the last depth it finished', () => {
+    const run = (limits: { depth: number; nodes?: number }) =>
+      new Searcher(16).search(SearchPos.fromState(pure(CROWDED)), {
+        ...limits,
+        scoreAll: true,
+        scoreMargin: 90,
+      });
+    const two = run({ depth: 2 });
+    const cut = run({ depth: 3, nodes: two.nodes * 2 + 1 });
+    expect(cut.depth).toBe(2);
+    expect(cut.nodes).toBeGreaterThan(two.nodes * 2);
+    const scores = (r: typeof two) => new Map(r.root.map((rm) => [moveCode(rm.move), rm.score]));
+    expect(scores(cut)).toEqual(scores(two));
+    expect(cut.best && moveCode(cut.best)).toBe(two.best && moveCode(two.best));
+  });
+
+  it('with a clock, a fixed-depth level stops in time and plays from the last depth it finished', () => {
+    const s = pure(CROWDED);
+    let t = 0;
+    // a clock that runs 25 ms per look: the Expert search (depth 4) can't finish in 2 s
+    const d = decide(botView(s, 0, 9), 0, { level: 'expert', seed: 9, maxMs: 2000, now: () => (t += 25) });
+    expect(d?.note).toMatch(/^depth [1-3],/);
+    expect(apply(s, 0, d!.action).ok).toBe(true);
+  });
+
+  it('never burns out its own No Limits while anything else can move', () => {
+    let s = cardGame({ fen: '7k/p7/8/8/3L4/8/7P/K7 w - - 0 1' });
+    const run = (a: Action) => {
+      const r = apply(s, s.turn.side, a);
+      if (!r.ok) throw new Error(r.error);
+      s = r.state;
+    };
+    // three turns of dashing in a row (a step up or down), Black shuffling its king
+    for (const [from, to, k] of [
+      ['d4', 'd5', 'h8g8'],
+      ['d5', 'd4', 'g8h8'],
+      ['d4', 'd5', 'h8g8'],
+    ] as const) {
+      run({ t: 'DASH', from: parseSq(from), path: [parseSq(to)] });
+      run({ t: 'MOVE', from: parseSq(k.slice(0, 2)), to: parseSq(k.slice(2)) });
+    }
+    // red hot: a 4th dash in a row would hand it to Black, so every level moves something else
+    for (const level of ['casual', 'club', 'expert'] as const) {
+      const d = decide(botView(s, 0, 5), 0, { level, seed: 5 });
+      expect(d?.action.t, level).toBe('MOVE');
+      expect(apply(s, 0, d!.action).ok, level).toBe(true);
+    }
   });
 });
