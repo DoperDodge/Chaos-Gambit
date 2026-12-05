@@ -623,6 +623,27 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   card budgets, then Master (1.2 s per move) and Grandmaster (3.2 s, full strength, no noise).
   Under a clock (Blitz) it never uses more than the time left minus 2.5 s. Level, colour (White,
   Black, Random), mode and the Mythic switch are remembered on the device (`cg.offline`).
+- **How strong the levels are (measured).** Plain chess (Pure mode), balanced openings from a
+  fixed list, colours alternating; the reference is Stockfish 19 (the npm WASM build, run only in
+  a scratch folder, never shipped) with `UCI_LimitStrength` and `go movetime 2000`. A game is
+  adjudicated when Stockfish sees ±10 pawns four of its moves running, or a dead draw (within
+  0.15 pawns for 12 moves) after move 70.
+
+  | Match                                     | Games | Score   | Performance        |
+  | ----------------------------------------- | ----- | ------- | ------------------ |
+  | Grandmaster vs Stockfish `UCI_Elo` 2500   | 10    | 8 / 10  | about +240 → ~2700 |
+  | Master vs Stockfish `UCI_Elo` 2200        | 7     | 6 / 7   | about +310 → ~2500 |
+  | Expert vs Club (bot vs bot, depth 4 vs 3) | 16    | 15 / 16 | at least +400      |
+  | Club vs Casual (depth 3 vs 2)             | 20    | 20 / 20 | at least +400      |
+  | Casual vs Beginner (depth 2 vs 1 + noise) | 20    | 20 / 20 | at least +400      |
+
+  The samples are small (the strong levels take 2-9 minutes a game here) and `UCI_Elo` is only
+  roughly a human rating, so the labels stay conservative: Beginner ~600, Casual ~1000, Club
+  ~1400, Expert ~1800, Master ~2200, Grandmaster ~2500. Each level beats the one below it
+  almost every game, so a player moving up always meets a clearly stronger opponent.
+  `tools/bot-calibrate.ts` reruns the measurement against any UCI engine. (Measured before the
+  M10 search speed-ups, which leave the moves each level can pick, and their odds, unchanged.)
+
 - **It answers draw offers, never makes them.** It accepts when its search says it is clearly
   worse (1.5 pawns or more; the two weakest levels are less discerning), otherwise a "Draw
   declined" banner says it plays on. A bot that offers draws would only nag.
