@@ -27,6 +27,31 @@ export const BALANCE_NOTES: Record<string, string> = {
   'EFF-E06':
     'Needs pawns on rank 6 or beyond, which mostly happens to the side that is already winning ' +
     '(selection), and only about 65 side-games: the interval runs from about +2 to +26. Kept as in the plan.',
+  'EFF-L03':
+    'Legendary (one spin in 20): up to three new pieces (knight, bishop, rook) is the most material ' +
+    'any card adds, and the 1-ply bots convert material reliably. The M7 run had it just under the ' +
+    'line (+11.9), the M9 rerun just over (+14.1); the interval reaches below 12 %. Kept as in the plan.',
+  'RIT-L01':
+    'Legendary and a Ritual: it costs your queen and returns every other captured non-pawn piece, so ' +
+    'it is cast late, by a side with plenty to revive. Only about 150 side-games a run, and the two ' +
+    'runs disagree (M7 +3.8, M9 rerun +13.5, both ±8): noise around a modest edge. Kept as in the plan.',
+  'EFF-R03':
+    'Needs a pawn on rank 5 or beyond, which mostly happens to the side that is already ahead ' +
+    '(selection, as for Mass Promotion), then adds two points of material. Sits on the line in both ' +
+    'runs (M7 +10.9, M9 rerun +12.6) and the interval reaches well below 12 %. Kept as in the plan.',
+  'EFF-M01':
+    'Mythic: about one pull per player per 15 games (Ulo’s M9 request). It summons a whole new piece ' +
+    '(a short-range queen with a parry), so whoever plays it is a piece up, which the 1-ply bots ' +
+    'convert. Meant to swing the game (DECISIONS M9); the lobby switch turns Mythics off.',
+  'EFF-M02':
+    'Mythic: about one pull per player per 15 games (Ulo’s M9 request). It summons a whole new piece ' +
+    'whose wards also shield your two most valuable pieces, a piece up that the 1-ply bots convert. ' +
+    'Meant to swing the game (DECISIONS M9); the lobby switch turns Mythics off.',
+  'EFF-M03':
+    'Mythic: about one pull per player per 15 games (Ulo’s M10 request). It summons a whole new piece ' +
+    'that can strike across the board; the simulator’s bots ignore its heat, so some of their No ' +
+    'Limits burn out and serve the other side for a turn. Meant to swing the game (DECISIONS M9); the ' +
+    'lobby switch turns Mythics off.',
   'ATK-E02':
     'Combo card: needs an enemy piece that is already Frozen or Marked, so it is played in games where ' +
     'its owner already spent a card on the setup and is ahead. Only about 36 side-games; the interval ' +

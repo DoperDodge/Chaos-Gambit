@@ -204,6 +204,47 @@ emulation already passed every row marked ✓e (`e2e/devices.spec.ts`, `e2e/onli
 
 Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
 
+## M9 — Blitz, Chaos slots, discards, last card, Mythics, play vs bot (Ulo's requests)
+
+- **Blitz** (M9a): a card every turn, two slots, 30 s per move (fixed by the mode). Decision
+  clocks are a pure plan (`shared/src/engine/clock.ts`) that the server and in-browser games
+  share. **Chaos** holds four cards.
+- **Discarding set cards** (M9b): a face-down card can be discarded (free) once five of your turns
+  have passed since it was set; the opponent only learns that one was discarded.
+- **Your last card** (M9c): your own last played card sits on your bar (tap to read it again).
+- **Mythic rarity** (M9d): about one pull per player per 15 games (600-game runs: 1.05, 1.16 and
+  1.00), a lobby switch to turn it off; prismatic frames, holo foil and a wheel fanfare.
+- **Parry Terry and Bounce Back** (M9e): instant Effect cards that summon new pieces with passives
+  (parry, bounce, wards), with piece art and bespoke summon scenes. (No Limits joined them in M10.)
+- **Play vs bot** (M9f): six levels, Beginner to Grandmaster. `shared/src/bot` (exported as
+  `@cg/shared/bot`) is an alpha-beta search (iterative deepening, aspiration windows, PVS,
+  transposition table, null move, LMR, futility, killers/history, quiescence) with a PeSTO
+  evaluation, on the game's own move generator, so statuses, terrain, realms and the Mythic
+  passives are part of what it sees. `brain.ts` turns the bot's view into one action: moves,
+  cards (each option played out with the real reducer and searched), wheel, prompts, Last Chance
+  and draw answers. It runs in a Web Worker and only ever gets `projectFor(state, botSide)`, so
+  it plays fair. Home has a **Play vs bot** panel (level, colour, mode, Mythic switch, remembered
+  per device); a "thinking" chip, a 0.7 s minimum pause, Blitz-clock aware.
+- **How strong the levels are** (DECISIONS M9, `tools/bot-calibrate.ts`): Grandmaster scored 8/10
+  against Stockfish limited to 2500 (about +240), Master 6/7 against 2200 (about +310); Expert
+  beat Club 15/16, Club beat Casual 20/20 and Casual beat Beginner 20/20. The labels stay
+  conservative: 600 / 1000 / 1400 / 1800 / 2200 / 2500.
+- **Tests**: `shared/test/modes.test.ts` (Blitz, Chaos slots, clocks), `discard-set.test.ts`,
+  `cards/mythic.test.ts`, `wheel-odds.test.ts` (Mythic odds), `bot.test.ts` (mates, fork,
+  stalemate, incremental hash/eval against perft, colour symmetry, card play, draw answers, hidden
+  information, wheel, legal decisions in short card games), `bot.slow.test.ts` (bot fuzz in every
+  mode incl. Mythic-heavy; level ordering), `e2e/bot.spec.ts` and `e2e/m9.spec.ts`.
+- **Balance rerun** (now with the Mythics): `npm run sim -- --games 5000 --seed 1` →
+  `reports/balance.md`: 0 crashes, 0 invariant violations, 0 stalled games; average game 84.7
+  plies, 83.9 % end in mate; every card got played; the wheel within |z| ≤ 1.3 of its odds
+  (Mythic 0.92 per player per 15 games, target about 1); card-aware bots beat no-cards bots
+  62.4 % to 37.6 %. Ten cards flagged, all documented in `tools/sim/notes.ts`: the three Mythics
+  (high by design, DECISIONS M9) and Grand Mobilization, Rite of Resurrection and Field
+  Promotion, which crossed the 12 % line since M7 (their intervals reach below it).
+- Checks: `npm test` 904/904, `npm run test:slow` 109 passed (5 skipped), `npm run e2e`
+  67/67 (incl. `bot.spec.ts` and `m9.spec.ts`), lint, typecheck and `npm run build` clean (run
+  at the end of M10, which builds on M9).
+
 ## M10 — Reconnect, the back arrow, No Limits (Ulo's requests)
 
 - **Reconnect to match** (M10a): when the connection drops, the game menu ("Connection lost. Your
@@ -251,5 +292,6 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   stops in time, and a red-hot No Limits is never dashed a 4th time while anything else can
   move.
 - Checks: at the first M10 commit `npm test` 899/899 and `e2e/nolimits.spec.ts` 5/5; after the
-  bot fix `npm test` 904/904, `npm run test:slow` 109 passed (5 skipped, as before), lint,
-  typecheck and `npm run build` clean. The full e2e run comes next.
+  bot fix `npm test` 904/904, `npm run test:slow` 109 passed (5 skipped, as before),
+  `npm run e2e` 67/67 (`nolimits.spec.ts`, `m10.spec.ts` and the 253-card animation sweep
+  included), lint, typecheck and `npm run build` clean.

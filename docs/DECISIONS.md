@@ -587,9 +587,11 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
 - **Your own cards always work on your Mythic pieces.** Passives only stop the enemy's pieces and
   cards; a ward doesn't stop the owner's Swap or Transform. A Terry or Bounce Back turned into
   something else permanently loses the passive.
-- **Mythic win rates are high by design.** The balance report flags both (about 70-78 % for the
-  side that plays one in bot games, about 60 plays each in 600 games): they're one pull in 15
-  games, so they are meant to swing the game the way the request describes.
+- **Mythic win rates are high by design.** The balance report flags them: the side that plays one
+  scores about 70 % in bot games (5 000-game run: Parry Terry +23.6, Bounce Back +21.2 and, since
+  M10, No Limits +19.7 points over the games where it wasn't played, about 130 plays each).
+  They're one pull in 15 games, so they are meant to swing the game the way the request describes;
+  the lobby switch turns them off.
 - **The bot runs on the player's device.** "A bot mode with selectable levels of difficulty":
   bot games are local sessions like pass-and-play (`SessionKind 'bot'`), with the bot thinking in
   a Web Worker (`client/src/bot/`) so the board never stalls. No server work, no network, and it
