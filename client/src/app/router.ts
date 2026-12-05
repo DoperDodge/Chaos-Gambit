@@ -64,19 +64,45 @@ interface RouterStore {
   go(r: Route, replace?: boolean): void;
 }
 
+/**
+ * Scroll positions are ours to restore: every history entry gets a key, and coming back to an
+ * entry (the back arrow) restores where it was, except Home, which comes back at the top, where
+ * the games you can return to are listed.
+ */
+if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+let keySeq = Date.now() % 1_000_000_000;
+const scrollOf = new Map<number, number>();
+const keyOf = (state: unknown): number =>
+  typeof state === 'object' && state !== null && typeof (state as { k?: unknown }).k === 'number'
+    ? (state as { k: number }).k
+    : 0;
+let current = keyOf(window.history.state);
+if (!current) {
+  current = ++keySeq;
+  window.history.replaceState({ k: current }, '');
+}
+
 export const useRouter = create<RouterStore>((set) => ({
   route: parseRoute(window.location.pathname),
   go(r, replace = false) {
     const path = routePath(r);
-    if (replace) window.history.replaceState(null, '', path);
-    else window.history.pushState(null, '', path);
+    scrollOf.set(current, window.scrollY);
+    current = ++keySeq;
+    if (replace) window.history.replaceState({ k: current }, '', path);
+    else window.history.pushState({ k: current }, '', path);
     set({ route: r });
     window.scrollTo(0, 0);
   },
 }));
 
-window.addEventListener('popstate', () => {
-  useRouter.setState({ route: parseRoute(window.location.pathname) });
+window.addEventListener('popstate', (e) => {
+  scrollOf.set(current, window.scrollY);
+  current = keyOf(e.state);
+  const route = parseRoute(window.location.pathname);
+  useRouter.setState({ route });
+  const y = route.name === 'home' ? 0 : (scrollOf.get(current) ?? 0);
+  // after the screen has rendered (and is tall enough again)
+  window.requestAnimationFrame(() => window.scrollTo(0, y));
 });
 
 export const go = (r: Route, replace?: boolean) => useRouter.getState().go(r, replace);

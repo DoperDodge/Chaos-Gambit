@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { MODES, botLevel } from '@cg/shared';
-import { useSession, endSession } from '../app/game';
+import { useSession, endSession, resumeLocal, suspendLocal } from '../app/game';
 import { go } from '../app/router';
 import { useLocalClock } from '../app/localClock';
 import { startBotGame, useBot } from '../bot/driver';
@@ -34,6 +34,11 @@ export function BotScreen() {
   useEffect(() => {
     if (kind !== 'bot') go({ name: 'home' }, true);
   }, [kind]);
+  // Away from the board (back arrow, Home, Settings) the clock stops and the bot waits.
+  useEffect(() => {
+    resumeLocal();
+    return () => suspendLocal();
+  }, []);
   if (kind !== 'bot' || !view || !local || !bot) return null;
 
   const mode = MODES.find((m) => m.id === local.config.mode)?.name ?? 'Normal';
@@ -42,9 +47,11 @@ export function BotScreen() {
     <GameScreen
       title={`vs ${level.name} bot · ${mode}`}
       onLeave={() => {
-        endSession();
+        // an unfinished game stays on this device: Home offers to resume it
+        if (view.result) endSession();
         go({ name: 'home' });
       }}
+      leaveBody="The game waits for you: resume it from the home screen (until you start another one)."
       onRematch={() => startBotGame({ ...local.config }, bot.level, bot.color)}
       panelRight={(side) => (
         <>

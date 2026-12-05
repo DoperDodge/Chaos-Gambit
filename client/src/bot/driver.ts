@@ -21,6 +21,7 @@ import {
 } from '@cg/shared';
 import {
   applyLocal,
+  isAway,
   onLocalUpdate,
   randomSeed,
   startBotSession,
@@ -102,7 +103,7 @@ function ask(noCards = false): void {
 function kick(): void {
   version++;
   const cur = seat();
-  if (!cur || !botTurn(cur.s, cur.bot.side)) {
+  if (!cur || isAway() || !botTurn(cur.s, cur.bot.side)) {
     pending = null;
     setThinking(false);
     return;

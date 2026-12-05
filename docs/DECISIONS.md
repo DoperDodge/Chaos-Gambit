@@ -633,3 +633,31 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   and `origin` (everyone sees both on the board anyway). The bot needs them to judge cards like
   Gravity Crush on its view, and the human card picker no longer offers targets the server
   would refuse for the same reason.
+
+## Ulo's M10 requests (reconnect, the back arrow, No Limits)
+
+- **"Reconnect to match" wherever a lost connection shows.** The socket already retries on its
+  own (backoff up to 10 s); the button drops the dead connection and dials again at once, and the
+  server hands the seat back. It sits in the game menu ("Connection lost. Your seat is held for 2
+  minutes."), as a link in the status line, and on Home's match card. The seat is held for the
+  usual 120 s, then the game is forfeit.
+- **Leaving the board never resigns a running match.** The back arrow, the lobby's back button
+  and the menu's Leave game all keep the match going (the confirmation says the clock keeps
+  running). Resign is the only way to give up; Leave on a finished game still leaves the lobby.
+  A lobby update only opens the lobby screen when this device asked for it (create, join, share
+  link, a lobby/game URL) or when the finished game on screen is gone; someone who went Home
+  stays there.
+- **The way back is on Home and in the lobby.** Home lists what you can return to: the online
+  match ("Return to match", with whose move it is and your running clock), the lobby you are
+  still in, and a paused bot or pass & play game ("Resume", or "End game" after a confirmation).
+  The lobby screen during a match shows the same match card and hides ready/start/settings.
+  Home comes back scrolled to the top (where those cards are); other screens get their scroll
+  position back (our own restoration: `history.scrollRestoration = 'manual'`).
+- **Games on this device wait for you.** Leaving a bot or pass & play game's screen (back arrow,
+  Home, Settings) pauses it: the move clock holds its remaining time and the bot does not move.
+  Coming back resumes both. Such a game lives in memory only, until the page closes or another
+  game starts.
+- **One game at a time.** Starting a bot or local game, creating or joining another lobby, or
+  playing the How to play game while you are in a lobby asks first: "Leave lobby X?", or "Resign
+  your online match?" when one is running. A Codex preview or the sandbox borrows the board and
+  gives the game back afterwards (an online match keeps receiving updates meanwhile).

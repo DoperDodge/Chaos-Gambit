@@ -57,6 +57,12 @@ export class Socket {
     this.ws = null;
   }
 
+  /** The player asked to reconnect: drop whatever connection we have and open a new one now. */
+  reconnect(): void {
+    this.stopped = false;
+    this.reconnectNow();
+  }
+
   /** Reconnect immediately if we're not connected (tab became visible, network came back). */
   kick(): void {
     if (this.stopped) return;

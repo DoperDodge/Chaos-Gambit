@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apply, cardDef, eventsFor, projectFor, type GameState } from '@cg/shared';
 import { GameScreen } from './Game';
-import { endSession, useSession } from '../app/game';
+import { borrowSession, returnSession, useSession } from '../app/game';
 import { formatEvents } from '../app/log';
 import { buildPreview, type PreviewOutcome, type PreviewScript } from '../app/preview';
 import { go } from '../app/router';
@@ -90,10 +90,12 @@ export function CodexPreviewScreen({ id }: { id: string }) {
   );
 
   useEffect(() => {
+    // a game in progress is set aside while the preview borrows the board, then comes back
+    borrowSession();
     if (script) void run(script);
     return () => {
       token.n++;
-      endSession();
+      returnSession();
     };
   }, [script, run, token]);
 

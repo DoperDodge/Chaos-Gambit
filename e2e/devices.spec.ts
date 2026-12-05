@@ -238,7 +238,7 @@ test('a phone backgrounded mid-game comes back to the same game', async ({ brows
     } else {
       await move(host, hb, 'd2', 'd3');
       await expect(hb.getByRole('gridcell', { name: 'd3, white pawn' })).toBeVisible();
-      await expect(guest.getByText('Reconnecting…')).toBeVisible();
+      await expect(guest.getByText('Connection lost')).toBeVisible(); // with its Reconnect button
       await guest.screenshot({ path: `${SHOTS}/background-guest-phone-asleep.png` });
     }
     await guest.waitForTimeout(1500);

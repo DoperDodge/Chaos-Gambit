@@ -65,3 +65,24 @@
     opacity: 0;
   }
 }
+/* "Connection lost · Reconnect" in the header status line */
+.reconnect {
+  border: 0;
+  padding: 2px 4px;
+  min-height: 0;
+  background: none;
+  color: var(--accent-2);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.reconnect {
+  position: relative;
+}
+/* a 44 px tap area around the short link */
+.reconnect::after {
+  content: '';
+  position: absolute;
+  inset: -12px -10px;
+}

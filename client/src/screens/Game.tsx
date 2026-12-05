@@ -44,6 +44,10 @@ export interface GameScreenProps {
   footer?: ReactNode;
   /** Extra line in the game-over card (rematch votes). */
   overNote?: ReactNode;
+  /** What "Leave game" does, for its confirmation. */
+  leaveBody?: string;
+  /** Online and disconnected: offer "Reconnect to match" in the menu. */
+  onReconnect?: () => void;
 }
 
 export function kingSquare(view: PlayerView, side: Side | null): number | null {
@@ -123,6 +127,8 @@ export function GameScreen({
   panelRight,
   footer,
   overNote,
+  leaveBody,
+  onReconnect,
 }: GameScreenProps) {
   const vp = useViewport();
   const session = useSession();
@@ -461,6 +467,8 @@ export function GameScreen({
         onFlip={() => setFlipped((f) => !f)}
         onShowLog={layout.mode === 'wide' ? undefined : () => setLogOpen(true)}
         onLeave={onLeave}
+        {...(leaveBody ? { leaveBody } : {})}
+        {...(onReconnect ? { onReconnect } : {})}
       />
       <CardSheet view={target} target={sheet} onClose={() => setSheet(null)} />
       <Sheet open={effectsOpen} onClose={() => setEffectsOpen(false)} title="Active effects">

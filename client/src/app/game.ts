@@ -22,7 +22,13 @@ import {
 import { pushUpdate, resetDisplay } from '../fx/director';
 import { resetLastPlayed } from '../fx/lastPlayed';
 import { formatEvents, type LogEntry } from './log';
-import { stopLocalClock, syncLocalClock } from './localClock';
+import {
+  holdLocalClock,
+  releaseLocalClock,
+  resetLocalClockHold,
+  stopLocalClock,
+  syncLocalClock,
+} from './localClock';
 
 export type SessionKind = 'local' | 'bot' | 'online' | 'sandbox';
 
@@ -88,6 +94,126 @@ export function onLocalUpdate(fn: (() => void) | null): void {
 }
 
 /**
+ * The player stepped away from the board of a game that runs here (back arrow, Home, Settings):
+ * its clock is held and the bot waits, so nothing happens behind their back. `resumeLocal` picks
+ * the game up again where it was.
+ */
+let away = false;
+export const isAway = (): boolean => away;
+
+export function suspendLocal(): void {
+  const st = useSession.getState();
+  if (st.kind !== 'local' && st.kind !== 'bot') return;
+  away = true;
+  holdLocalClock();
+}
+
+export function resumeLocal(): void {
+  if (!away) return;
+  away = false;
+  const st = useSession.getState();
+  if ((st.kind === 'local' || st.kind === 'bot') && st.local) releaseLocalClock(st.local, applyLocal);
+  afterLocal?.();
+}
+
+/** A new game (or none) is never on hold. */
+function freshStart(): void {
+  away = false;
+  resetLocalClockHold();
+}
+
+type SessionData = Omit<SessionStore, 'send' | 'clearError'>;
+
+function dataOf(st: SessionStore): SessionData {
+  return {
+    kind: st.kind,
+    bot: st.bot,
+    history: st.history,
+    lastEvents: st.lastEvents,
+    view: st.view,
+    names: st.names,
+    log: st.log,
+    error: st.error,
+    local: st.local,
+    remoteSend: st.remoteSend,
+  };
+}
+
+/**
+ * A game put aside while a Codex preview or the sandbox borrows the board. Online updates keep
+ * reaching it, a local game's clock stays held, and `returnSession` puts it back.
+ */
+let parked: SessionData | null = null;
+
+/** A Codex preview or the sandbox is about to take the board: park the game in progress. */
+export function borrowSession(): void {
+  const st = useSession.getState();
+  if (parked || (st.kind !== 'online' && st.kind !== 'local' && st.kind !== 'bot')) return;
+  if (st.kind !== 'online') suspendLocal(); // normally already done when its screen closed
+  parked = dataOf(st);
+}
+
+/** The borrower is done: the parked game comes back (or the borrowed board is cleared). */
+export function returnSession(): void {
+  const p = parked;
+  parked = null;
+  if (!p) {
+    if (useSession.getState().kind === 'sandbox') endSession();
+    return;
+  }
+  resetDisplay(p.view);
+  resetLastPlayed();
+  useSession.setState(p);
+}
+
+/** The online game's session wherever it is: on the board, or parked behind a preview. */
+export function onlineSession(): Pick<SessionData, 'view' | 'log'> | null {
+  if (parked?.kind === 'online') return parked;
+  const st = useSession.getState();
+  return st.kind === 'online' ? st : null;
+}
+
+/**
+ * Online: the server sent the whole game, either a new one or a resync after a reconnect. It
+ * replaces whatever runs here, except that a resync of a parked match updates it where it is.
+ */
+export function startOnlineSession(
+  data: Pick<SessionData, 'view' | 'names' | 'log' | 'remoteSend'>,
+  opts: { resync: boolean },
+): void {
+  const next: SessionData = {
+    kind: 'online',
+    bot: null,
+    history: [],
+    lastEvents: [],
+    error: null,
+    local: null,
+    ...data,
+  };
+  if (opts.resync && parked?.kind === 'online') {
+    parked = next;
+    return;
+  }
+  const was = useSession.getState().kind;
+  if (parked || was === 'local' || was === 'bot' || was === 'sandbox') {
+    // one game at a time: a local game here (or one parked) gives way to the online match
+    parked = null;
+    freshStart();
+    stopLocalClock();
+  }
+  resetDisplay(next.view);
+  resetLastPlayed();
+  useSession.setState(next);
+  if (was === 'bot') afterLocal?.(); // the bot driver goes idle
+}
+
+/** Online: we left the lobby (or were removed). A parked copy of the match goes too. */
+export function dropOnlineSession(): void {
+  if (parked?.kind === 'online') parked = null;
+  if (useSession.getState().kind === 'online') useSession.setState({ kind: null, view: null, log: [] });
+}
+
+/**
  * Apply an action to a game that runs in this browser and publish the result. The clock's TIMEOUT
  * comes in here as a 'system' action. `quiet`: a refused action shows no error (the bot's).
  */
@@ -130,6 +256,7 @@ export function startLocalGame(
   names: [string, string] = ['White', 'Black'],
   seed = randomSeed(),
 ): void {
+  freshStart();
   const state = createGame(config, seed);
   const viewer = (actorOf(state) ?? 0) as Side;
   const view = projectFor(state, viewer);
@@ -155,6 +282,7 @@ export function startBotSession(
   names: [string, string],
   seed = randomSeed(),
 ): void {
+  freshStart();
   const state = createGame(config, seed);
   const view = projectFor(state, otherSide(bot.side));
   resetDisplay(view);
@@ -175,7 +303,11 @@ export function startBotSession(
 
 /** Sandbox: replace the engine state directly (inject cards, undo...). */
 export function setSandboxState(state: GameState, opts: { keepHistory?: boolean } = {}): void {
-  stopLocalClock();
+  // a parked game keeps its held clock; otherwise nothing else runs here
+  if (!parked) {
+    freshStart();
+    stopLocalClock();
+  }
   const viewer = (actorOf(state) ?? state.turn.side) as Side;
   const view = projectFor(state, viewer);
   resetDisplay(view);
@@ -204,6 +336,7 @@ export function startSandbox(config: GameConfig, seed = randomSeed()): void {
 }
 
 export function endSession(): void {
+  freshStart();
   stopLocalClock();
   resetDisplay(null);
   resetLastPlayed();
@@ -221,7 +354,21 @@ export function endSession(): void {
 
 /** Online: apply a server update. */
 export function receiveOnline(view: PlayerView, events: GameEvent[], names?: [string, string]): void {
+  const p = parked;
+  if (p?.kind === 'online') {
+    // behind a Codex preview: keep the parked match current, show it when it comes back
+    const nm = names ?? p.names;
+    parked = {
+      ...p,
+      view,
+      names: nm,
+      log: [...p.log, ...formatEvents(events, nm, view, p.view)],
+      error: null,
+    };
+    return;
+  }
   const st = useSession.getState();
+  if (st.kind !== 'online' && st.kind !== null) return; // another game has the board
   const nm = names ?? st.names;
   useSession.setState({
     kind: 'online',

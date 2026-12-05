@@ -11,7 +11,7 @@ import {
   EventLog,
 } from '@cg/shared';
 import { GameScreen } from './Game';
-import { endSession, setSandboxState, startSandbox, useSession } from '../app/game';
+import { borrowSession, returnSession, setSandboxState, startSandbox, useSession } from '../app/game';
 import { pushUpdate, resetDisplay } from '../fx/director';
 import { go } from '../app/router';
 import { projectFor, actorOf, eventsFor } from '@cg/shared';
@@ -30,6 +30,11 @@ export function SandboxScreen() {
   const [open, setOpen] = useState(true);
   const [wheel, setWheel] = useState(false);
 
+  // A game in progress is set aside while the sandbox has the board, and comes back after.
+  useEffect(() => {
+    borrowSession();
+    return () => returnSession();
+  }, []);
   useEffect(() => {
     if (kind !== 'sandbox') startSandbox(makeConfig('normal', { wheelEvery: 0, redrawEvery: 0 }));
   }, [kind]);
@@ -152,14 +157,5 @@ export function SandboxScreen() {
     </div>
   );
 
-  return (
-    <GameScreen
-      title="Sandbox"
-      onLeave={() => {
-        endSession();
-        go({ name: 'home' });
-      }}
-      footer={panel}
-    />
-  );
+  return <GameScreen title="Sandbox" onLeave={() => go({ name: 'home' })} footer={panel} />;
 }

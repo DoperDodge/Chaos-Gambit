@@ -13,6 +13,10 @@ export interface GameMenuProps {
   onFlip: () => void;
   onShowLog?: () => void;
   onLeave: () => void;
+  /** What leaving does (shown in the confirmation). */
+  leaveBody?: string;
+  /** Online: the connection is down and this reconnects right away. */
+  onReconnect?: () => void;
 }
 
 export function GameMenu(p: GameMenuProps) {
@@ -32,6 +36,20 @@ export function GameMenu(p: GameMenuProps) {
     <>
       <Sheet open={p.open} onClose={p.onClose} title="Game menu">
         <div className={styles.list}>
+          {p.onReconnect && (
+            <div className={styles.lost} role="status">
+              <p>Connection lost. Your seat is held for 2 minutes.</p>
+              <button
+                className={`btn btn-primary ${styles.item}`}
+                onClick={() => {
+                  p.onReconnect?.();
+                  p.onClose();
+                }}
+              >
+                Reconnect to match
+              </button>
+            </div>
+          )}
           {item('Flip board', () => {
             p.onFlip();
             p.onClose();
@@ -66,7 +84,7 @@ export function GameMenu(p: GameMenuProps) {
       <Confirm
         open={confirm === 'leave'}
         title="Leave the game?"
-        body="You can come back later from the same device while the game is still running."
+        body={p.leaveBody ?? 'You can come back to it from the home screen.'}
         confirm="Leave"
         onConfirm={() => {
           p.onClose();

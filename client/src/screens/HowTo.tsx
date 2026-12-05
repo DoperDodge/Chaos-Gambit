@@ -11,6 +11,7 @@ import { startLocalGame } from '../app/game';
 import { reducedMotion, useSettings } from '../app/settings';
 import { saveString } from '../app/storage';
 import { BackButton } from './BackButton';
+import { useOneGame } from './Continue';
 import page from './Page.module.css';
 import styles from './HowTo.module.css';
 
@@ -254,10 +255,11 @@ export function HowToScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, [all.length]);
 
-  const playLocal = () => {
+  const { guard, dialog } = useOneGame();
+  const playLocal = guard(() => {
     startLocalGame(makeConfig('normal'), ['White', 'Black']);
     go({ name: 'local' });
-  };
+  });
 
   return (
     <div className={`${page.root} ${styles.root}`}>
@@ -337,6 +339,7 @@ export function HowToScreen() {
           </button>
         </div>
       )}
+      {dialog}
     </div>
   );
 }

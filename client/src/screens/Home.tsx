@@ -7,6 +7,8 @@ import { startBotGame, type BotColor } from '../bot/driver';
 import { PieceSvg } from '../board/PieceSvg';
 import { PixelIcon } from '../cards/pixel/PixelIcon';
 import { loadJson, loadString, saveJson } from '../app/storage';
+import { useOnline } from '../net/online';
+import { Continue, useOneGame } from './Continue';
 import { HOWTO_SEEN_KEY } from './HowTo';
 import page from './Page.module.css';
 import styles from './Home.module.css';
@@ -89,16 +91,19 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
   const [newHere] = useState(() => loadString(HOWTO_SEEN_KEY) === null);
   const level = botLevel(prefs.level);
   const localMode = prefs.localMode;
+  const lobby = useOnline((s) => s.lobby);
+  const { guard, dialog } = useOneGame();
 
   const config = (mode: ModeId) => makeConfig(mode, prefs.mythic ? {} : { disableMythic: true });
-  const startLocal = () => {
+  const startLocal = guard(() => {
     startLocalGame(config(localMode), ['White', 'Black']);
     go({ name: 'local' });
-  };
-  const startBot = () => {
+  });
+  const startBot = guard(() => {
     startBotGame(config(prefs.botMode), prefs.level, prefs.color);
     go({ name: 'bot' });
-  };
+  });
+  const create = guard(() => onCreateLobby?.());
 
   return (
     <div className={styles.root}>
@@ -112,6 +117,8 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
         </h1>
         <p className={styles.tag}>Chess, but each player carries up to three cards that bend the rules.</p>
       </header>
+
+      <Continue />
 
       {newHere && (
         <button className={`panel ${styles.newHere}`} onClick={() => go({ name: 'howto' })}>
@@ -147,7 +154,7 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
           />
         </label>
         <div className={styles.row}>
-          <button className="btn btn-primary" disabled={!online} onClick={onCreateLobby}>
+          <button className="btn btn-primary" disabled={!online} onClick={create}>
             Create lobby
           </button>
         </div>
@@ -155,7 +162,10 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
           className={styles.row}
           onSubmit={(e) => {
             e.preventDefault();
-            if (code.trim().length >= 4) onJoinLobby?.(code.trim().toUpperCase());
+            const c = code.trim().toUpperCase();
+            if (c.length < 4) return;
+            if (lobby?.code === c) go({ name: lobby.status === 'waiting' ? 'lobby' : 'game', code: c });
+            else guard(() => onJoinLobby?.(c))();
           }}
         >
           <input
@@ -268,6 +278,8 @@ export function Home({ onCreateLobby, onJoinLobby, online = true, publicList, no
           Sandbox (dev)
         </button>
       </nav>
+
+      {dialog}
     </div>
   );
 }

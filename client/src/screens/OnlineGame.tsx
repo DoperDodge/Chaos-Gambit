@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { EMOTES, MODES, type Side } from '@cg/shared';
 import { GameScreen } from './Game';
 import { Clock } from '../game/Clock';
-import { leaveLobby, requestRematch, sendEmote, useOnline } from '../net/online';
+import { leaveLobby, reconnectToMatch, requestRematch, sendEmote, useOnline } from '../net/online';
 import { useSession } from '../app/game';
 import { go } from '../app/router';
 import styles from './OnlineGame.module.css';
@@ -33,8 +33,16 @@ export function OnlineGameScreen({ code }: { code: string }) {
 
   const mode = MODES.find((m) => m.id === view.config.mode)?.name ?? 'Normal';
   const opp: Side = meta.seat === 0 ? 1 : 0;
-  let statusLine: string | undefined;
-  if (status !== 'online') statusLine = 'Reconnecting…';
+  let statusLine: ReactNode;
+  if (status !== 'online')
+    statusLine = (
+      <>
+        Connection lost ·{' '}
+        <button className={styles.reconnect} onClick={reconnectToMatch}>
+          Reconnect
+        </button>
+      </>
+    );
   else if (gone)
     statusLine = `Opponent disconnected — ${Math.max(0, Math.ceil((gone.until - now) / 1000))} s until forfeit`;
 
@@ -54,9 +62,16 @@ export function OnlineGameScreen({ code }: { code: string }) {
         title={`Online · ${mode} · ${code}`}
         status={statusLine}
         onLeave={() => {
-          leaveLobby();
+          // A finished game: leave the lobby. A running one keeps going (Home offers the way back).
+          if (view.result) leaveLobby();
           go({ name: 'home' });
         }}
+        leaveBody={
+          view.result
+            ? 'You leave the lobby too.'
+            : 'The match keeps running: come back from the home screen or the lobby. Your clock keeps going while you are away.'
+        }
+        {...(status !== 'online' ? { onReconnect: reconnectToMatch } : {})}
         onRematch={() => requestRematch()}
         overNote={overNote}
         panelRight={(side) => (
