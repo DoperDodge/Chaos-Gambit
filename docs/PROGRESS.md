@@ -302,5 +302,6 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   bot fix `npm test` 904/904, `npm run test:slow` 109 passed (5 skipped, as before),
   `npm run e2e` 67/67 (`nolimits.spec.ts`, `m10.spec.ts` and the 253-card animation sweep
   included), lint, typecheck and `npm run build` clean. After the retune (M10f): `npm test`
-  904/904, `e2e/nolimits.spec.ts` 5/5 (red-hot, burnout, haywire and home-again frames reviewed),
-  lint, typecheck and `npm run build` clean.
+  904/904, `npm run test:slow` 109 passed (5 skipped, as before), `npm run e2e` 67/67
+  (red-hot, burnout, haywire and home-again frames reviewed), lint, typecheck and
+  `npm run build` clean.
