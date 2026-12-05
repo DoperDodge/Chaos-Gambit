@@ -1,0 +1,208 @@
+.wrap {
+  display: grid;
+  gap: 8px;
+  /* a full hand (three cards, four in Chaos) always fits the rail in one row */
+  --slots: 3;
+  --hand-w: min(118px, calc((100% - (var(--slots) - 1) * 8px) / var(--slots)));
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.compact .row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 4px 4px 4px;
+  scrollbar-width: none;
+  align-items: center;
+}
+.sep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--line-2);
+  margin: 0 2px;
+  flex: none;
+}
+.empty {
+  /* its own line, so the empty slots below stay in one row */
+  flex-basis: 100%;
+  color: var(--text-3);
+  font-size: 13px;
+  padding: 8px 4px 0;
+}
+.slot {
+  aspect-ratio: 5 / 7;
+  border-radius: 10px;
+  border: 1.5px dashed var(--line-2);
+  flex: none;
+}
+.slot.hand {
+  width: var(--hand-w, 118px);
+}
+.slot.mini {
+  width: 64px;
+}
+.redraw {
+  min-height: 40px;
+  font-size: 13px;
+}
+/* Opponent: last card, then fanned stacks (hand, face-down, primed) so the bar never wraps. */
+.opp {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex: none;
+}
+.stack {
+  display: flex;
+  align-items: center;
+}
+.stack > * {
+  flex: none;
+  width: 34px !important;
+  border-radius: 5px !important;
+  box-shadow: -2px 0 6px rgba(0, 0, 0, 0.45);
+}
+.stack > * + * {
+  margin-left: -16px;
+}
+/* The last card they played: tap to read it again (44 px hit target around a 34 px card). */
+.last {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.lastCard {
+  width: 34px !important;
+  border-radius: 5px !important;
+  animation: lastIn 420ms var(--ease-out);
+}
+.lastTag {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  translate: -50% 0;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(10, 8, 18, 0.9);
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+@keyframes lastIn {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+/* A card back that just came off the opponent's wheel (tinted with its public rarity). */
+.fresh {
+  animation:
+    freshIn 420ms var(--ease-out),
+    freshGlow 1.2s ease-in-out 420ms 3;
+}
+@keyframes freshIn {
+  from {
+    transform: translateY(-14px) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes freshGlow {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--rar),
+      0 0 14px 2px var(--rar);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh,
+  .lastCard {
+    animation: none;
+  }
+}
+/* A face-down card on their side of the table (a Trap or Counter, unknown to you). */
+.token {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 7;
+  background:
+    repeating-linear-gradient(45deg, rgba(139, 92, 246, 0.16) 0 3px, transparent 3px 7px),
+    linear-gradient(160deg, #3b2f6b, #1a1530);
+  outline: 1.5px solid #8b5cf6;
+  outline-offset: -1.5px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.redraw {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A set card with its Discard button under it (after DISCARD_SET_AFTER of your turns). */
+.setCol {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: none;
+}
+.discard {
+  position: relative;
+  min-height: 32px;
+  width: 64px;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* 44 px tap target around the 32 px button */
+.discard::before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.discard.armed {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 30%, var(--bg-2));
+  color: #fff;
+}
+/* Phones: the strip has no room under the card, so the button is a tab over its foot. */
+.discardTab {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  min-height: 26px;
+  border-radius: 0 0 8px 8px;
+  background: rgba(16, 12, 28, 0.92);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.discardTab::before {
+  inset: -18px 0 0;
+}

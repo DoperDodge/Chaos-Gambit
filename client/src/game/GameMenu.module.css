@@ -1,0 +1,26 @@
+.list {
+  display: grid;
+  gap: 8px;
+}
+.item {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 16px;
+}
+.lost {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--bad) 55%, transparent);
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
+.lost p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.lost .item {
+  justify-content: center;
+}

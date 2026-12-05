@@ -1,0 +1,54 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.bar > :first-child {
+  flex: none;
+  width: 52px;
+}
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.text small {
+  color: var(--text-2);
+  font-size: 12.5px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+/* Phones: one short row (the title bar already names the card), so the board keeps its room. */
+:global([data-mode='phone']) .bar {
+  gap: 8px;
+  padding: 6px 8px;
+}
+:global([data-mode='phone']) .bar > :first-child,
+:global([data-mode='phone']) .text strong {
+  display: none;
+}
+:global([data-mode='phone']) .actions :global(.btn) {
+  padding: 0 12px;
+}
+/* The wide layout's side rail is narrow: the buttons take their own row. */
+:global([data-mode='wide']) .bar {
+  flex-wrap: wrap;
+}
+:global([data-mode='wide']) .actions {
+  width: 100%;
+}
+:global([data-mode='wide']) .actions > * {
+  flex: 1;
+}

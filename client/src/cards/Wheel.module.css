@@ -1,0 +1,404 @@
+/* The ticket wheel (Wheel.tsx). Geometry comes in as CSS variables from the component. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b));
+  background: radial-gradient(circle at 50% 48%, rgba(20, 16, 34, 0.8), rgba(5, 3, 10, 0.93) 75%);
+  overflow: hidden;
+  animation: wheelIn 220ms ease-out;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+.title {
+  font-family: var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 15px;
+  color: #f3efff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.landed .title {
+  color: color-mix(in srgb, var(--rar) 55%, #fff);
+}
+.stage {
+  position: relative;
+  flex: none;
+}
+.scaler {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+/* Warm light over the front of the wheel, where your card stops. */
+.spot {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ring-y) - 30px);
+  width: 260px;
+  height: 230px;
+  translate: -50% 0;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(255, 228, 170, 0.22),
+    rgba(255, 228, 170, 0.06) 45%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+.landed .spot {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    color-mix(in srgb, var(--rar) 34%, transparent),
+    transparent 70%
+  );
+}
+/* The 3D scene. The sides fade out so the far tickets read as depth, not clutter. */
+.view {
+  position: absolute;
+  inset: 0;
+  perspective: 1000px;
+  perspective-origin: 50% 38%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  transition: opacity 360ms ease-out;
+}
+.overlay[data-phase='reveal'] .view {
+  opacity: 0.3;
+}
+.rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% var(--ring-y);
+}
+/* The rod the wheel hangs from (on the axis, so it does not turn). */
+.post {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  width: 10px;
+  height: calc(var(--ring-y) - 24px);
+  margin-left: -5px;
+  border-radius: 3px;
+  transform: translateZ(calc(-1 * var(--r)));
+  background: linear-gradient(90deg, #2c2839, #9d97b0 45%, #4a4560);
+}
+.ring {
+  position: absolute;
+  left: 50%;
+  top: var(--ring-y);
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+/* The metal ring itself, lying flat: rim, spokes and hub. */
+.rim {
+  position: absolute;
+  left: calc(-1 * var(--r) - 10px);
+  top: calc(-1 * var(--r) - 10px);
+  width: calc(2 * var(--r) + 20px);
+  height: calc(2 * var(--r) + 20px);
+  border-radius: 50%;
+  transform: rotateX(90deg);
+  border: 8px solid #a39db6;
+  box-shadow:
+    inset 0 0 0 2px #514c66,
+    0 0 0 2px #24202f;
+  background:
+    radial-gradient(circle, #ece8f7 0 3.5%, #7e7892 4% 6%, transparent 6.5%),
+    repeating-conic-gradient(from 9deg, rgba(196, 190, 216, 0.5) 0deg 1.4deg, transparent 1.4deg 45deg);
+}
+.slot {
+  position: absolute;
+  left: calc(var(--tw) / -2);
+  top: 0;
+  width: var(--tw);
+  height: calc(var(--clip) + var(--th));
+  transform-style: preserve-3d;
+}
+.clip {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 18px;
+  height: 13px;
+  margin-left: -9px;
+  border-radius: 3px 3px 4px 4px;
+  background: linear-gradient(180deg, #f4f1fb, #a7a1ba 55%, #5d586f);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.55),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  transform: translateZ(1px);
+}
+.ticket {
+  position: absolute;
+  left: 0;
+  top: var(--clip);
+  width: var(--tw);
+  height: var(--th);
+  transform-style: preserve-3d;
+  transform-origin: 50% -6px;
+  transform: rotateZ(var(--lean, 0deg));
+}
+.face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.backFace {
+  transform: rotateY(180deg);
+}
+/*
+ * Tickets keep the rarity ring but not the cards' soft shadows: Chromium redraws the tickets as the
+ * ring turns, and the shadows were the costliest part of a frame (about 10 fps on a slow machine).
+ */
+.ticket .face > * {
+  box-shadow: 0 0 0 2px var(--rar);
+}
+.ticket .backFace > * {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rar) 80%, #2a2342);
+}
+.ticket .face > * * {
+  box-shadow: none;
+}
+/* Stopped: the tickets swing on their clips. */
+.settle .ticket {
+  animation: swing 950ms ease-out;
+}
+@keyframes swing {
+  0% {
+    transform: rotateZ(9deg);
+  }
+  26% {
+    transform: rotateZ(-6deg);
+  }
+  50% {
+    transform: rotateZ(3.5deg);
+  }
+  72% {
+    transform: rotateZ(-1.5deg);
+  }
+  100% {
+    transform: rotateZ(0deg);
+  }
+}
+.front .face:first-child > * {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 16px 3px var(--rar),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+/* Your card left its clip (it is the .pop card now). */
+.taken .ticket {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+/* The flapper under the front card: it flicks as each card passes. */
+.pointer {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ring-y) + var(--clip) + var(--th) + 6px);
+  width: 0;
+  height: 0;
+  margin-left: -11px;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-bottom: 20px solid #fde68a;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
+  transform-origin: 50% 100%;
+  z-index: 3;
+}
+.landed .pointer {
+  border-bottom-color: color-mix(in srgb, var(--rar) 45%, #fff);
+}
+.burst {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ring-y) + var(--clip) + var(--th) / 2);
+  width: 340px;
+  height: 340px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rar) 65%, transparent), transparent 62%);
+  animation: burst 760ms ease-out forwards;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes burst {
+  from {
+    transform: scale(0.25);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+/* The drawn card unclips and comes up to you. */
+.pop {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ring-y) + var(--clip) + var(--th) / 2);
+  z-index: 4;
+  transform: translate(-50%, calc(-50% - 42px)) scale(1.45);
+  animation: pop 600ms var(--ease-out);
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.6));
+}
+@keyframes pop {
+  from {
+    transform: translate(-50%, -50%) scale(0.54);
+  }
+  55% {
+    transform: translate(-50%, calc(-50% - 50px)) scale(1.53);
+  }
+}
+.caption {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 3.2em;
+  text-align: center;
+}
+.cardName {
+  font-size: 19px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+  animation: wheelIn 300ms ease-out;
+}
+.rarity {
+  min-height: 1.4em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rar);
+  text-shadow: 0 0 12px var(--rar);
+}
+/* Reduced motion: no spin or swing; the wheel fades in on its result. */
+.still .settle .ticket {
+  animation: none;
+}
+.still .pop {
+  animation: wheelIn 300ms ease-out;
+}
+.still .burst {
+  animation: none;
+  opacity: 0.6;
+}
+
+/* Keep / Swap / Decline */
+.choiceBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 4, 12, 0.7);
+  padding: 16px;
+}
+.choice {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-2);
+  max-width: 420px;
+  width: 100%;
+}
+.choice h2 {
+  font-size: 18px;
+}
+.choice p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  text-align: center;
+}
+.handRow {
+  display: flex;
+  gap: 8px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.actions :global(.btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@keyframes wheelIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* M9: a Mythic landing. The title turns into a prism, a ring of every colour sweeps out and the
+   drawn card glows. */
+.mythic .title {
+  background: linear-gradient(90deg, #ff9be9, #fff2a8, #a5f3fc, #c4b5fd, #ff9be9);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: 0.12em;
+  animation: prismText 1.6s linear infinite;
+}
+.prismBurst {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ring-y) + var(--clip) + var(--th) / 2);
+  width: 380px;
+  height: 380px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--prism);
+  -webkit-mask: radial-gradient(circle, transparent 46%, #000 48%, #000 56%, transparent 58%);
+  mask: radial-gradient(circle, transparent 46%, #000 48%, #000 56%, transparent 58%);
+  animation: prismBurst 1100ms ease-out forwards;
+  pointer-events: none;
+  z-index: 3;
+}
+.mythic .pop {
+  filter: drop-shadow(0 0 18px rgba(255, 79, 216, 0.8)) drop-shadow(0 16px 26px rgba(0, 0, 0, 0.6));
+}
+@keyframes prismBurst {
+  from {
+    transform: scale(0.2) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5) rotate(140deg);
+    opacity: 0;
+  }
+}
+@keyframes prismText {
+  to {
+    background-position: -200% 0;
+  }
+}
+.still .prismBurst {
+  animation: none;
+  opacity: 0;
+}
+.still.mythic .title {
+  animation: none;
+}

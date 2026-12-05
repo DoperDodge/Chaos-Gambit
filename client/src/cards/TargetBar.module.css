@@ -1,0 +1,67 @@
+.bar {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, #2d2552, #211b3c);
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(167, 139, 250, 0.2),
+    0 10px 30px rgba(0, 0, 0, 0.45);
+  animation: rise var(--t-move) var(--ease-out);
+}
+@keyframes rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.icon {
+  flex: none;
+}
+.text {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.text span {
+  color: #ddd6fe;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.opt {
+  padding: 0 12px;
+  gap: 6px;
+}
+.optPiece {
+  width: 28px;
+  height: 28px;
+  display: inline-block;
+}
+.optPiece svg {
+  width: 100%;
+  height: 100%;
+}
+.optCard {
+  display: inline-flex;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}

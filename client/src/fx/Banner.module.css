@@ -1,0 +1,94 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: grid;
+  /* Over the header: the flying card lands on the board and the effect plays there. */
+  place-items: start center;
+  padding-top: calc(var(--safe-t) + 6px);
+  pointer-events: none;
+}
+.banner {
+  min-width: min(320px, 86vw);
+  max-width: 92vw;
+  padding: 8px 20px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(43, 36, 74, 0.96), rgba(25, 21, 42, 0.96));
+  border: 2px solid var(--r-common);
+  box-shadow:
+    0 0 40px rgba(0, 0, 0, 0.6),
+    0 0 26px color-mix(in srgb, var(--r-common) 40%, transparent);
+}
+.title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(19px, 4.6vw, 26px);
+  letter-spacing: 0.04em;
+}
+.icon {
+  margin-right: 0.35em;
+  vertical-align: -0.25em;
+}
+.sub {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.rare {
+  border-color: var(--r-rare);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--r-rare) 50%, transparent);
+}
+.epic {
+  border-color: var(--r-epic);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--r-epic) 55%, transparent);
+}
+.legendary {
+  border-color: var(--r-legendary);
+  box-shadow: 0 0 54px color-mix(in srgb, var(--r-legendary) 60%, transparent);
+  background: linear-gradient(180deg, rgba(74, 52, 16, 0.96), rgba(38, 26, 10, 0.96));
+}
+.mythic {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, rgba(48, 18, 70, 0.97), rgba(18, 10, 36, 0.97)) padding-box,
+    var(--prism) border-box;
+  box-shadow:
+    0 0 50px rgba(255, 79, 216, 0.55),
+    0 0 80px rgba(99, 227, 234, 0.3);
+}
+.mythic .title {
+  background: linear-gradient(90deg, #ffb3ef, #fff2a8, #a5f3fc, #ffb3ef);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cancel {
+  border-color: #f87171;
+  transform: rotate(-3deg);
+}
+.cancel .title {
+  color: #fecaca;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.trap {
+  border-color: #ef4444;
+}
+/* M10: No Limits burns out. A red glitch plate. */
+.burnout {
+  border-color: #ff3b3b;
+  background: linear-gradient(180deg, rgba(64, 10, 14, 0.97), rgba(28, 6, 10, 0.97));
+  box-shadow:
+    0 0 40px rgba(255, 59, 59, 0.55),
+    -3px 0 0 rgba(34, 227, 255, 0.55),
+    3px 0 0 rgba(255, 63, 210, 0.55);
+}
+.burnout .title {
+  color: #ffd2d2;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-shadow:
+    -2px 0 rgba(34, 227, 255, 0.8),
+    2px 0 rgba(255, 63, 210, 0.8);
+}

@@ -1,0 +1,45 @@
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  align-items: flex-start;
+}
+.side {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.terms {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.terms dt {
+  font-weight: 700;
+  color: var(--accent-2);
+}
+.terms dd {
+  margin: 0;
+  color: var(--text-2);
+}
+.actions {
+  display: grid;
+  gap: 8px;
+}
+.reason {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+  font-size: 13px;
+}

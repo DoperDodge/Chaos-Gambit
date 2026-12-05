@@ -1,0 +1,9 @@
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.2em;
+  object-fit: contain;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}

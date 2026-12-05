@@ -1,0 +1,377 @@
+.card {
+  --rar: #9aa3af;
+  --cls: #94a3b8;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 5 / 7;
+  border-radius: 10px;
+  overflow: hidden;
+  color: #f8f6ff;
+  text-align: left;
+  border: 0;
+  padding: 0;
+  /* Tinted by class so a hand reads at a glance (the pixel art carries the per-card look). */
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--cls) 26%, #1c1630),
+      color-mix(in srgb, var(--cls) 8%, #110e1b) 70%
+    ),
+    #191526;
+  box-shadow:
+    0 0 0 2px var(--rar),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast),
+    filter var(--t-fast);
+  flex: none;
+  font-family: var(--font);
+  -webkit-user-select: none;
+  user-select: none;
+}
+button.card {
+  cursor: pointer;
+}
+button.card:hover {
+  transform: translateY(-3px);
+}
+button.card:active {
+  transform: scale(0.97);
+}
+.selected {
+  transform: translateY(-6px);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 22px var(--rar),
+    0 10px 24px rgba(0, 0, 0, 0.5);
+}
+.dimmed {
+  filter: grayscale(0.75) brightness(0.62);
+}
+.frame {
+  position: absolute;
+  inset: 3px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--rar) 55%, transparent);
+  pointer-events: none;
+}
+.top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 2px;
+  z-index: 1;
+}
+.glyph {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0.5px;
+  border: 1.5px solid var(--cls);
+  border-radius: 50%;
+  background: #151022;
+  flex: none;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.shape {
+  margin-left: auto;
+  color: var(--rar);
+  font-size: 13px;
+  text-shadow: 0 0 6px var(--rar);
+  flex: none;
+}
+.art {
+  position: relative;
+  flex: 1 1 42%;
+  display: block;
+  margin: 2px 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--cls) 30%, #120f1d);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--rar) 40%, transparent);
+  min-height: 0;
+}
+/* Pixel art (40x24, pre-scaled 8x with nearest-neighbour; the browser only scales it down). */
+.artImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}
+.body {
+  position: relative;
+  padding: 6px 10px 4px;
+  display: grid;
+  gap: 6px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+.text {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.long {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #c9c1ea;
+}
+.short {
+  position: relative;
+  padding: 2px 7px 0;
+  font-size: 10px;
+  line-height: 1.25;
+  color: #e6e0ff;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 0 1 auto;
+}
+.foot {
+  position: relative;
+  padding: 4px 8px 7px;
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--rar) 70%, #fff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 2;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(10, 8, 18, 0.85);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* sizes */
+.full {
+  width: min(270px, 74vw);
+}
+.full .name {
+  font-size: 17px;
+}
+.full .glyph {
+  width: 28px;
+  height: 28px;
+  padding: 1.5px;
+}
+.full .shape {
+  font-size: 18px;
+}
+.full .art {
+  flex: 0 0 38%;
+}
+.full .foot {
+  font-size: 11px;
+}
+.hand {
+  width: var(--hand-w, 118px);
+  container-type: inline-size;
+}
+@container (max-width: 100px) {
+  .short {
+    display: none;
+  }
+  .name {
+    font-size: 11px;
+  }
+}
+.mini {
+  width: 64px;
+  border-radius: 8px;
+}
+.mini .top {
+  padding: 4px 4px 0;
+}
+.mini .glyph {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border-width: 1px;
+}
+.mini .shape {
+  font-size: 11px;
+}
+.mini .art {
+  margin: 2px 4px;
+}
+.miniName {
+  position: relative;
+  padding: 1px 4px 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* rarity accents */
+.legendary {
+  box-shadow:
+    0 0 0 2px var(--rar),
+    0 0 18px rgba(245, 158, 11, 0.45),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 236, 179, 0.38) 45%, transparent 60%);
+  background-size: 250% 100%;
+  mix-blend-mode: screen;
+  animation: sheen 3.2s linear infinite;
+}
+@keyframes sheen {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -130% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foil {
+    animation: none;
+  }
+}
+:root[data-speed='reduced'] .foil {
+  animation: none;
+}
+
+/* Mythic (M9): cosmic face, a turning prism frame and a holographic sheen. */
+@property --prism-a {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+.mythic {
+  background:
+    radial-gradient(circle at 28% 18%, rgba(255, 79, 216, 0.28), transparent 55%),
+    radial-gradient(circle at 82% 88%, rgba(99, 227, 234, 0.22), transparent 60%),
+    linear-gradient(160deg, #22103c, #0a0817 72%);
+  box-shadow:
+    0 0 16px rgba(255, 79, 216, 0.55),
+    0 0 26px rgba(99, 227, 234, 0.3),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+  animation: prismTurn 4s linear infinite;
+}
+.mythic::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2.5px;
+  background: var(--prism);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 2;
+}
+.mythic .frame {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.mythic .name {
+  text-shadow:
+    0 0 6px rgba(255, 79, 216, 0.9),
+    0 1px 0 #000;
+}
+.mythic .shape {
+  color: #fff;
+  text-shadow: 0 0 6px #ff4fd8;
+}
+.holo {
+  background: linear-gradient(
+    115deg,
+    transparent 22%,
+    rgba(255, 79, 216, 0.34) 36%,
+    rgba(255, 216, 74, 0.3) 44%,
+    rgba(99, 227, 234, 0.34) 52%,
+    rgba(142, 224, 122, 0.26) 58%,
+    transparent 70%
+  );
+  background-size: 260% 100%;
+  animation-duration: 2.6s;
+}
+@keyframes prismTurn {
+  to {
+    --prism-a: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mythic {
+    animation: none;
+  }
+}
+:root[data-speed='reduced'] .mythic {
+  animation: none;
+}
+.back.mythicBack {
+  box-shadow:
+    0 0 0 2px #ff4fd8,
+    0 0 14px rgba(255, 79, 216, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+/* back */
+.back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 6px, transparent 6px 12px),
+    radial-gradient(circle at 50% 40%, #3a2c6e, #181331 70%);
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--rar) 80%, #2a2342),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.backEmblem {
+  font-size: 22px;
+  color: var(--rar);
+  opacity: 0.9;
+  text-shadow: 0 0 10px var(--rar);
+}
+.hand.back .backEmblem {
+  font-size: 34px;
+}
+/* The plain card back: a pixel knight. */
+.backKnight {
+  width: 54% !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 6px rgba(139, 92, 246, 0.55));
+}

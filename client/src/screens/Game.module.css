@@ -1,0 +1,273 @@
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  /* a long press mid-game must not start a text selection (iOS magnifier and handles) */
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* ...but fields stay editable (iOS Safari blocks typing under user-select: none) */
+.root input,
+.root textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.loading {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  color: var(--text-2);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 8px;
+  flex: none;
+}
+.titleBox {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+.boardWrap {
+  display: flex;
+}
+
+/* wide: rails + board */
+.wide {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 16px;
+  padding: 0 16px 16px;
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  min-width: 0;
+}
+.placeholder {
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-lg);
+  color: var(--text-3);
+  padding: 16px;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* phone landscape: board left, side panel right */
+.landscape {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+  padding: 8px 8px 8px 8px;
+}
+.side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* on a short phone the column scrolls; its rows never get crushed into each other */
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.side > * {
+  flex-shrink: 0;
+}
+.sideTop {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.flex {
+  flex: 1;
+}
+
+/* portrait */
+.tablet,
+.phone {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.tablet {
+  padding: 0 16px 16px;
+}
+.phone {
+  overflow-y: auto;
+  gap: 4px;
+  padding: 0 0 4px;
+  justify-content: flex-start;
+}
+.phone > main {
+  flex: none;
+}
+.footer {
+  flex: none;
+}
+.tray {
+  flex: none;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.floatPhase {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(110px + var(--safe-b));
+  z-index: 40;
+  pointer-events: none;
+}
+.floatPhase > * {
+  pointer-events: auto;
+  box-shadow: var(--shadow-2);
+}
+.fxBtn {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.phone > :not(main) {
+  margin: 0 6px;
+}
+.phone > section,
+.tablet > section {
+  flex: none;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + var(--safe-b));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+  border-radius: var(--r-lg);
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-2);
+  white-space: nowrap;
+}
+.error {
+  position: absolute;
+  left: 50%;
+  top: calc(60px + var(--safe-t));
+  transform: translateX(-50%);
+  z-index: 70;
+  padding: 10px 16px;
+  border-radius: var(--r-md);
+  background: #3b1220;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+  max-width: calc(100% - 32px);
+  box-shadow: var(--shadow-2);
+}
+
+.logSheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(6, 4, 12, 0.6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.logSheetBody {
+  width: min(560px, 100%);
+  height: min(70dvh, 560px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px calc(12px + var(--safe-b));
+  background: var(--bg-2);
+  border-radius: 20px 20px 0 0;
+  border: 1px solid var(--line-2);
+}
+
+.phase {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  font-size: 14px;
+  min-height: 44px;
+}
+.phone > .phase,
+.tablet > .phase {
+  margin: 0 6px;
+}
+.danger {
+  border-color: rgba(248, 113, 113, 0.6);
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.55), rgba(69, 10, 10, 0.4));
+  animation: dangerPulse 1.4s ease-in-out infinite;
+}
+@keyframes dangerPulse {
+  50% {
+    box-shadow: 0 0 18px rgba(248, 113, 113, 0.45);
+  }
+}
+.extra {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.realm {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.5), rgba(49, 27, 4, 0.4));
+}
+.boardWrap {
+  position: relative;
+}
+.realmBoard {
+  box-shadow:
+    0 0 0 4px #b45309,
+    0 0 40px rgba(245, 158, 11, 0.45),
+    0 18px 50px rgba(0, 0, 0, 0.55) !important;
+}

@@ -1,0 +1,550 @@
+.board {
+  position: relative;
+  display: grid;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 4px var(--board-frame),
+    0 18px 50px rgba(0, 0, 0, 0.55);
+  touch-action: none; /* we handle every gesture on the board ourselves */
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  flex: none;
+}
+.board:focus-visible {
+  box-shadow:
+    0 0 0 4px var(--board-frame),
+    0 0 0 7px var(--accent-2),
+    0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+.sq {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.light {
+  background: var(--sq-light);
+}
+.dark {
+  background: var(--sq-dark);
+}
+.fog {
+  background: #15121f !important;
+}
+.fog::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 4px, transparent 4px 9px);
+}
+.dim {
+  filter: brightness(0.62) saturate(0.6);
+}
+.targetable {
+  cursor: pointer;
+}
+.targetable::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 18%;
+  border: 2px dashed rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+}
+
+.last,
+.selected,
+.check,
+.preview,
+.picked,
+.dragOver,
+.mark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.last {
+  background: var(--hl-last);
+}
+.selected {
+  background: var(--hl-select);
+}
+.check {
+  background: radial-gradient(circle, var(--hl-check) 0%, rgba(239, 68, 68, 0.45) 45%, transparent 75%);
+  animation: checkPulse 1.2s ease-in-out infinite;
+}
+@keyframes checkPulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+.preview {
+  background: var(--hl-target);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+.picked {
+  background: rgba(250, 204, 21, 0.45);
+  box-shadow: inset 0 0 0 3px #facc15;
+}
+.dragOver {
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.85);
+}
+.dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30%;
+  height: 30%;
+  margin: -15% 0 0 -15%;
+  border-radius: 50%;
+  background: var(--hl-dot);
+  pointer-events: none;
+}
+.ring {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: calc(var(--cell) * 0.08) solid var(--hl-ring);
+  pointer-events: none;
+}
+
+.coord {
+  position: absolute;
+  font-size: max(9px, calc(var(--cell) * 0.2));
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.rankCoord {
+  left: 4%;
+  top: 5%;
+}
+.fileCoord {
+  right: 6%;
+  bottom: 4%;
+}
+.coordOnLight {
+  color: var(--sq-coord-light);
+}
+.coordOnDark {
+  color: var(--sq-coord-dark);
+}
+
+.markLabel {
+  position: absolute;
+  right: 3%;
+  top: 3%;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: rgba(12, 9, 20, 0.78);
+  color: #fff;
+  font-size: max(9px, calc(var(--cell) * 0.2));
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* terrain kinds (used by zones in M4) */
+.wall {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12), transparent 40%),
+    repeating-linear-gradient(0deg, #3d3552 0 22%, #2b253c 22% 25%), #3d3552 !important;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35);
+}
+.hole {
+  background: radial-gradient(circle, #050308 0%, #0d0915 55%, transparent 72%) !important;
+}
+.rubble {
+  background:
+    radial-gradient(circle at 25% 30%, #7c7088 0 9%, transparent 10%),
+    radial-gradient(circle at 70% 60%, #6b5f78 0 11%, transparent 12%),
+    radial-gradient(circle at 40% 78%, #85799a 0 8%, transparent 9%), rgba(60, 50, 70, 0.35) !important;
+}
+.burning {
+  background: radial-gradient(
+    circle at 50% 70%,
+    rgba(255, 200, 40, 0.95),
+    rgba(239, 68, 68, 0.75) 45%,
+    rgba(120, 20, 10, 0.5) 80%
+  ) !important;
+  animation: flicker 0.9s ease-in-out infinite alternate;
+}
+@keyframes flicker {
+  to {
+    filter: brightness(1.25) hue-rotate(-8deg);
+  }
+}
+.water {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.45), rgba(14, 116, 144, 0.55)) !important;
+}
+
+.pieces {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cell);
+  height: var(--cell);
+  transition: transform var(--t-move) var(--ease-out);
+  will-change: transform;
+  z-index: 1;
+}
+.noSlide {
+  transition: none;
+}
+.dragging {
+  z-index: 10;
+  transition: none;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45));
+}
+.svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.35));
+}
+.dying {
+  animation: dieOut var(--t-move) ease-in forwards;
+}
+@keyframes dieOut {
+  to {
+    opacity: 0;
+    scale: 0.6;
+    filter: blur(2px);
+  }
+}
+.controlled .svg {
+  filter: drop-shadow(0 0 3px #22d3ee) drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.35));
+}
+
+.promoBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 8, 18, 0.55);
+  z-index: 20;
+}
+.promo {
+  position: absolute;
+  display: flex;
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+.promoBtn {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  background: transparent;
+  padding: 6%;
+}
+.promoBtn:hover,
+.promoBtn:focus-visible {
+  background: var(--accent-soft);
+}
+.promoCancel {
+  border: 0;
+  background: var(--panel-2);
+  color: var(--text-2);
+  min-height: 32px;
+}
+
+.trapMine {
+  box-shadow: inset 0 0 0 2px rgba(239, 68, 68, 0.85);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(239, 68, 68, 0.18) 0 5px,
+    transparent 5px 10px
+  ) !important;
+}
+.chipHighlight {
+  box-shadow: inset 0 0 0 3px #facc15;
+  background: rgba(250, 204, 21, 0.25) !important;
+}
+
+/* zone tints get a soft inner outline so 2x2/3x3 zones read as one block */
+.mark:not(.wall):not(.hole):not(.rubble):not(.burning):not(.water):not(.trapMine):not(.chipHighlight) {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+/* VFX hooks (fx/vfx.ts pieceFx): CSS animations on single pieces. The SVG inside animates so
+   the piece's own translate transform (its square) is untouched. */
+.piece[data-fx] .svg {
+  animation-duration: var(--fx-ms, 600ms);
+  animation-fill-mode: both;
+}
+.piece[data-fx='shake'] .svg {
+  animation-name: fxShake;
+}
+.piece[data-fx='drop'] .svg {
+  animation-name: fxDrop;
+  animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.piece[data-fx='pop'] .svg {
+  animation-name: fxPop;
+}
+.piece[data-fx='spin'] .svg {
+  animation-name: fxSpin;
+  animation-timing-function: ease-in-out;
+}
+.piece[data-fx='glow'] .svg {
+  animation-name: fxGlow;
+}
+@keyframes fxShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8%) rotate(-6deg);
+  }
+  40% {
+    transform: translateX(7%) rotate(5deg);
+  }
+  60% {
+    transform: translateX(-5%) rotate(-3deg);
+  }
+  80% {
+    transform: translateX(3%);
+  }
+}
+@keyframes fxDrop {
+  0% {
+    transform: translateY(-180%) scale(1.15);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes fxPop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes fxSpin {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.15);
+  }
+  to {
+    transform: rotate(360deg) scale(1);
+  }
+}
+@keyframes fxGlow {
+  0%,
+  100% {
+    filter: none;
+  }
+  50% {
+    filter: drop-shadow(0 0 10px #fde68a) brightness(1.25);
+  }
+}
+
+/* M9 Mythic pieces: a slow prism glow. Warded pieces: a cyan ward ring under them. */
+.mythic .svg {
+  animation: mythicGlow 3.2s ease-in-out infinite alternate;
+}
+@keyframes mythicGlow {
+  from {
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.05) #ff4fd8)
+      drop-shadow(0 0 calc(var(--cell) * 0.1) rgba(255, 79, 216, 0.55));
+  }
+  to {
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.05) #63e3ea)
+      drop-shadow(0 0 calc(var(--cell) * 0.1) rgba(99, 227, 234, 0.55));
+  }
+}
+.warded::before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 4%;
+  height: 22%;
+  border-radius: 50%;
+  border: max(1.5px, calc(var(--cell) * 0.035)) solid rgba(99, 227, 234, 0.9);
+  box-shadow:
+    0 0 calc(var(--cell) * 0.1) rgba(99, 227, 234, 0.75),
+    inset 0 0 calc(var(--cell) * 0.06) rgba(99, 227, 234, 0.6);
+  animation: wardPulse 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes wardPulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mythic .svg {
+    animation: none;
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.06) #ff4fd8);
+  }
+  .warded::before {
+    animation: none;
+  }
+}
+:root[data-speed='reduced'] .mythic .svg,
+:root[data-speed='reduced'] .warded::before {
+  animation: none;
+}
+
+/* M10 No Limits. Overdrive: the world slows. A scanline veil drains the squares, every piece but
+   the dasher greys out, and the dasher runs lit (fx/vfx.ts `overdrive`). */
+.veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+.veil::before,
+.veil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.veil::before {
+  background: #6b7280;
+  mix-blend-mode: saturation;
+}
+.veil::after {
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 255, 220, 0.07) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 50% 50%, rgba(6, 46, 50, 0.3), rgba(2, 8, 14, 0.74));
+}
+.board[data-overdrive] .veil {
+  opacity: 1;
+}
+.board[data-overdrive] .piece:not([data-dasher]) .svg {
+  filter: grayscale(1) brightness(0.6) contrast(1.1);
+}
+.board[data-overdrive='on'] .piece[data-dasher] {
+  transition-duration: 90ms;
+  transition-timing-function: cubic-bezier(0.2, 0.85, 0.25, 1);
+  z-index: 6;
+}
+.board[data-overdrive] .piece[data-dasher] .svg {
+  filter: drop-shadow(0 0 calc(var(--cell) * 0.05) #39ff88)
+    drop-shadow(0 0 calc(var(--cell) * 0.14) rgba(34, 227, 255, 0.85));
+}
+
+/* A No Limits gone haywire (burnt out: the other side runs it for two turns): it glitches in red. */
+.haywire .svg {
+  animation: haywire 0.8s steps(1, end) infinite;
+}
+@keyframes haywire {
+  0%,
+  100% {
+    transform: none;
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.06) #ff3b3b);
+  }
+  20% {
+    transform: translate(-4%, 1%) skewX(-8deg);
+    filter: drop-shadow(3px 0 0 rgba(255, 63, 210, 0.85)) drop-shadow(-3px 0 0 rgba(34, 227, 255, 0.85));
+  }
+  45% {
+    transform: translate(3%, 0);
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.1) #ff3b3b) brightness(1.3);
+  }
+  70% {
+    transform: translate(-1%, -2%) skewX(5deg);
+    filter: drop-shadow(-2px 0 0 rgba(255, 63, 210, 0.85)) drop-shadow(2px 0 0 rgba(34, 227, 255, 0.85));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .haywire .svg {
+    animation: none;
+    filter: drop-shadow(0 0 calc(var(--cell) * 0.08) #ff3b3b);
+  }
+}
+:root[data-speed='reduced'] .haywire .svg {
+  animation: none;
+  filter: drop-shadow(0 0 calc(var(--cell) * 0.08) #ff3b3b);
+}
+
+/* The dash builder: the trail so far (numbered steps), where the next step can go, and strikes. */
+.dashStep {
+  position: absolute;
+  inset: 10%;
+  border-radius: 22%;
+  background: color-mix(in srgb, var(--dash) 30%, transparent);
+  box-shadow:
+    inset 0 0 0 2px var(--dash),
+    0 0 calc(var(--cell) * 0.18) color-mix(in srgb, var(--dash) 70%, transparent);
+  pointer-events: none;
+}
+.dashNum {
+  position: absolute;
+  right: 6%;
+  top: 4%;
+  font-size: max(10px, calc(var(--cell) * 0.24));
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    0 0 4px var(--dash),
+    0 1px 0 rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.dashNext {
+  position: absolute;
+  inset: 26%;
+  border-radius: 50%;
+  border: max(2px, calc(var(--cell) * 0.06)) solid rgba(57, 255, 136, 0.9);
+  box-shadow: 0 0 calc(var(--cell) * 0.16) rgba(57, 255, 136, 0.6);
+  animation: dashNext 0.9s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes dashNext {
+  to {
+    transform: scale(1.12);
+    opacity: 0.7;
+  }
+}
+.dashStrike {
+  position: absolute;
+  inset: 6%;
+  border-radius: 18%;
+  border: max(2px, calc(var(--cell) * 0.06)) dashed #ff3fd2;
+  box-shadow: 0 0 calc(var(--cell) * 0.2) rgba(255, 63, 210, 0.65);
+  pointer-events: none;
+}
+.dashGhost {
+  opacity: 0.85;
+  z-index: 7;
+}
+.dashGhost .svg {
+  filter: drop-shadow(0 0 calc(var(--cell) * 0.05) #39ff88)
+    drop-shadow(0 0 calc(var(--cell) * 0.14) rgba(34, 227, 255, 0.85));
+}
+.dashFrom {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashNext {
+    animation: none;
+  }
+}

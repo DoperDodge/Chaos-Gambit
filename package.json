@@ -1,0 +1,46 @@
+{
+  "name": "chaos-gambit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chess, but each player carries up to three cards that bend the rules.",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c blue,magenta \"npm run dev -w @cg/server\" \"npm run dev -w @cg/client\"",
+    "build": "npm run typecheck -w @cg/shared && npm run build -w @cg/client && npm run build -w @cg/server",
+    "start": "node server/dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:slow": "vitest run --config vitest.slow.config.ts",
+    "typecheck": "npm run typecheck --workspaces && tsc -p tools/tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "e2e": "playwright test",
+    "sim": "tsx tools/sim/run.ts",
+    "gen:card-tests": "tsx tools/gen-card-tests.ts",
+    "gen:icons": "tsx tools/gen-icons.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.7",
+    "chess.js": "1.4.0",
+    "concurrently": "9.2.5",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "prettier": "3.6.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.46.2",
+    "vite": "6.4.6",
+    "vitest": "3.2.7"
+  }
+}
