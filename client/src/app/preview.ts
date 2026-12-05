@@ -1,11 +1,12 @@
 /**
  * Codex animation previews (§10.7): a short scripted demo for any card. Pure engine code (no DOM)
- * so `tools/preview.test.ts` can check all 252 cards.
+ * so `tools/preview.test.ts` can check all 253 cards.
  *
  * The card goes into the hand of the side to move in the first test position where it has a legal
  * play, and is played on its first target sequence. A face-down card is then shown doing its job
  * when a small, targeted search finds a way: a Trap gets an enemy move that springs it, a Counter an
- * enemy card it cancels. Otherwise the preview ends with the card set face-down.
+ * enemy card it cancels. Otherwise the preview ends with the card set face-down. No Limits (M10)
+ * is shown running: summoned in its own position, then its showiest dash.
  */
 import {
   addStatus,
@@ -20,6 +21,8 @@ import {
   genLegal,
   legalMovesFor,
   makeConfig,
+  moveAction,
+  NO_LIMITS_ID,
   otherSide,
   parseSq,
   playCtx,
@@ -52,6 +55,14 @@ export const PREVIEW_POSITIONS: readonly PreviewPosition[] = [
   // queens traded off (Coronation Rite needs an empty throne)
   { fen: 'r1b1k2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1B1K2R w KQkq - 0 1' },
 ];
+
+/**
+ * No Limits' demo (M10): a black knight has landed on e4, diagonal to where No Limits arrives (d3),
+ * so its dash can strike on the first step and again on the seventh.
+ */
+export const DASH_POSITION: PreviewPosition = {
+  fen: 'r2q1rk1/ppp2ppp/2nb1n2/4p3/4n3/2N2N2/PPPP1PPP/R1BQ1RK1 w - - 0 1',
+};
 
 /** A fresh game in `pos` (fixed seed, no wheel, no redraw), or an error string. */
 export function previewStart(pos: PreviewPosition, seed = 7): GameState | string {
@@ -95,7 +106,7 @@ export function enrich(s: GameState): void {
   s.players[1].hand.push({ iid: s.nextId++, id: 'EFF-C01', got: 0 });
 }
 
-export type PreviewOutcome = 'played' | 'set' | 'sprung' | 'cancelled';
+export type PreviewOutcome = 'played' | 'set' | 'sprung' | 'cancelled' | 'dashed';
 
 export interface PreviewStep {
   actor: Side;
@@ -111,13 +122,6 @@ export interface PreviewScript {
   steps: PreviewStep[];
   outcome: PreviewOutcome;
 }
-
-const moveAction = (m: Move): Action => ({
-  t: 'MOVE',
-  from: m.from,
-  to: m.to,
-  ...(m.promo ? { promo: m.promo } : {}),
-});
 
 /** Squares and pieces a pick sequence touches (to aim the trap search). */
 function pickedSquares(s: GameState, picks: Pick[]): { sqs: number[]; pids: number[] } {
@@ -259,13 +263,39 @@ function fireCounter(w: Search, start: GameState, side: Side, iid: number, def: 
   return null;
 }
 
+const VALUE: Record<string, number> = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
+
+/**
+ * The dash that shows No Limits off best: two strikes, then one, then the longest run; the most
+ * material taken first. Null when `side` has nothing that dashes.
+ */
+function showDash(s: GameState, side: Side): Move | null {
+  const value = (id: number | undefined) => {
+    const p = id === undefined ? undefined : s.pieces.find((x) => x.id === id);
+    return p ? (VALUE[p.type] ?? 1) : 0;
+  };
+  let best: Move | null = null;
+  let top = -1;
+  for (const m of legalMovesFor(s, side)) {
+    if (!m.path) continue;
+    const strikes = Number(m.cap1 !== undefined) + Number(m.cap !== undefined);
+    const score = strikes * 1000 + (value(m.cap1) + value(m.cap)) * 10 + m.path.length;
+    if (score > top) {
+      top = score;
+      best = m;
+    }
+  }
+  return best;
+}
+
 /** The preview script for card `id`, or null when it has no legal play in any test position. */
 export function buildPreview(id: string, budget = BUDGET): PreviewScript | null {
   const def = cardDef(id);
   if (!def) return null;
   const w: Search = { left: budget };
   let fallback: PreviewScript | null = null;
-  for (const pos of PREVIEW_POSITIONS) {
+  const positions = id === NO_LIMITS_ID ? [DASH_POSITION, ...PREVIEW_POSITIONS] : PREVIEW_POSITIONS;
+  for (const pos of positions) {
     const base = previewStart(pos);
     if (typeof base === 'string') continue;
     const side = base.turn.side as Side;
@@ -287,6 +317,16 @@ export function buildPreview(id: string, budget = BUDGET): PreviewScript | null 
       steps: [{ actor: side, action: play }],
       outcome: isSet ? 'set' : 'played',
     };
+    if (id === NO_LIMITS_ID) {
+      const played = apply(start, side, play);
+      const dash = played.ok ? showDash(played.state, side) : null;
+      if (dash)
+        return {
+          ...plain,
+          steps: [...plain.steps, { actor: side, action: moveAction(dash) }],
+          outcome: 'dashed',
+        };
+    }
     if (!isSet) return plain;
     if (def.trap && def.trap.trigger !== 'none') {
       const steps = springTrap(w, start, side, iid, def, seqs);

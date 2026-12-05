@@ -9,6 +9,7 @@ import {
   rngInt,
   seedFromInt,
   stateHash,
+  moveAction,
   type GameState,
   type LoggedAction,
 } from '../src/index.js';
@@ -21,7 +22,7 @@ function randomGame(seed: number): { final: GameState; log: LoggedAction[] } {
   for (let i = 0; i < 400 && !s.result; i++) {
     const ms = legalMovesFor(s, s.turn.side);
     const m = ms[rngInt(rng, ms.length)]!;
-    const action = { t: 'MOVE' as const, from: m.from, to: m.to, ...(m.promo ? { promo: m.promo } : {}) };
+    const action = moveAction(m);
     log.push({ actor: s.turn.side, action });
     s = applyOrThrow(s, s.turn.side, action).state;
   }

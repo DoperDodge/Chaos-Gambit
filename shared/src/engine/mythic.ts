@@ -1,5 +1,5 @@
 /**
- * Mythic passives (M9). Two summoned pieces carry abilities that live in intrinsic statuses:
+ * Mythic passives (M9, M10). Summoned pieces carry abilities that live in intrinsic statuses:
  *
  *  - Parry Terry ('T', status `parry`): on every other enemy turn — the first one right after he
  *    arrives — his parry is up. The first enemy attack on him that turn is parried: an enemy piece
@@ -10,14 +10,31 @@
  *    valuable pieces besides him and the king are Warded (status `warded`): no enemy piece can
  *    capture them and no enemy card affects them.
  *
+ *  - No Limits ('L', status `overdrive`, M10): its moves are dashes (movegen `genDash`). The
+ *    status counts the run of consecutive own turns its owner dashed with it; the fourth in a row
+ *    burns it out: the opponent controls it for their next turn (`noteDash`).
+ *
  * Phases flip at the end of every enemy turn (`flipMythicPhases`), so extra turns and changes of
  * controller keep the rhythm. Wards are recomputed whenever the engine settles (`refreshMythics`).
  */
 import { PIECE_VALUE } from './board.js';
 import type { Ctx } from './registry.js';
-import type { CardClass, GameState, Piece, Side, Status, StatusKind } from './types.js';
+import {
+  otherSide,
+  type CardClass,
+  type GameState,
+  type Piece,
+  type Side,
+  type Status,
+  type StatusKind,
+} from './types.js';
 
-export const MYTHIC_STATUSES: ReadonlySet<StatusKind> = new Set<StatusKind>(['parry', 'bounce', 'warded']);
+export const MYTHIC_STATUSES: ReadonlySet<StatusKind> = new Set<StatusKind>([
+  'parry',
+  'bounce',
+  'warded',
+  'overdrive',
+]);
 
 /** Reason passed to removeStatus when the engine itself moves a ward (the only way to drop one). */
 export const MYTHIC_REASON = 'mythic';
@@ -135,6 +152,74 @@ export function flipMythicPhases(ctx: Ctx, side: Side): void {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// No Limits (M10): heat and burnout
+// ---------------------------------------------------------------------------------------------
+
+/** Consecutive own turns a No Limits may dash; one more burns it out. */
+export const DASH_STREAK_MAX = 3;
+/** The card that summons No Limits (source of its burnout). */
+export const NO_LIMITS_ID = 'EFF-M03';
+
+/** Heat: `streak` own turns in a row ending with turn `turn` (its owner's own-turn count). */
+export interface Heat {
+  streak: number;
+  turn: number;
+}
+
+/** The fresh heat a new No Limits starts with. */
+export const COLD: Heat = { streak: 0, turn: -1 };
+
+export function heatOf(p: Piece): Heat {
+  const v = statusOf(p, 'overdrive')?.v;
+  if (v && typeof v === 'object' && !Array.isArray(v))
+    return {
+      streak: typeof v.streak === 'number' ? v.streak : 0,
+      turn: typeof v.turn === 'number' ? v.turn : -1,
+    };
+  return { ...COLD };
+}
+
+function setHeat(p: Piece, h: Heat): void {
+  const st = statusOf(p, 'overdrive');
+  if (st) st.v = { streak: h.streak, turn: h.turn };
+}
+
+/**
+ * Its owner dashed with No Limits (any move of it counts). A dash on the turn after the last one
+ * extends the run, a later one starts a new run; the fourth in a row burns it out: its heat
+ * resets and the opponent controls it for their next turn. Installed by the card layer
+ * (`setController` lives in ops), so the engine core stays free of ops imports.
+ */
+let burnout: ((ctx: Ctx, p: Piece, to: Side) => void) | null = null;
+export function installBurnout(f: (ctx: Ctx, p: Piece, to: Side) => void): void {
+  burnout = f;
+}
+
+export function noteDash(ctx: Ctx, p: Piece): void {
+  if (p.type !== 'L' || p.ctrl !== p.color || !statusOf(p, 'overdrive')) return;
+  const own = ctx.s.turn.ownTurn[p.color];
+  const h = heatOf(p);
+  const streak = h.turn === own ? h.streak : h.turn === own - 1 ? h.streak + 1 : 1;
+  if (streak <= DASH_STREAK_MAX) {
+    setHeat(p, { streak, turn: own });
+    return;
+  }
+  setHeat(p, { streak: 0, turn: own });
+  fx(ctx, p, 'burnout');
+  burnout?.(ctx, p, otherSide(p.color));
+}
+
+/** End of `side`'s turn: a No Limits of theirs that did not dash this turn cools down. */
+export function coolDashers(ctx: Ctx, side: Side): void {
+  const own = ctx.s.turn.ownTurn[side];
+  for (const p of ctx.s.pieces) {
+    if (p.type !== 'L' || p.color !== side) continue;
+    const h = heatOf(p);
+    if (h.streak > 0 && h.turn !== own) setHeat(p, { streak: 0, turn: h.turn });
+  }
+}
+
 /** The pieces a Bounce Back controlled by `side` wards: the two most valuable besides him and the king. */
 export function wardTargets(s: GameState, side: Side): Piece[] {
   const cands = s.pieces.filter(
@@ -157,7 +242,12 @@ export function refreshMythics(
   const s = ctx.s;
   let any = false;
   for (const p of s.pieces) {
-    if (p.type === 'T' || p.type === 'U' || (p.st.length && p.st.some((st) => MYTHIC_STATUSES.has(st.k)))) {
+    if (
+      p.type === 'T' ||
+      p.type === 'U' ||
+      p.type === 'L' ||
+      (p.st.length && p.st.some((st) => MYTHIC_STATUSES.has(st.k)))
+    ) {
       any = true;
       break;
     }
@@ -169,6 +259,8 @@ export function refreshMythics(
     // A Terry / Bounce Back that became something else (a permanent transform) loses the passive.
     if (p.type !== 'T' && statusOf(p, 'parry')) remove(p, 'parry');
     if (p.type !== 'U' && statusOf(p, 'bounce')) remove(p, 'bounce');
+    if (p.type !== 'L' && statusOf(p, 'overdrive')) remove(p, 'overdrive');
+    if (p.type === 'L' && !statusOf(p, 'overdrive') && p.sq >= 0) add(p, 'overdrive', p.color, { ...COLD });
     if (p.board !== 0 || p.sq < 0 || p.ctrl === 2) continue;
     if (p.type === 'T' && !statusOf(p, 'parry')) add(p, 'parry', p.ctrl, { ...FRESH_PHASE });
     if (p.type === 'U') {

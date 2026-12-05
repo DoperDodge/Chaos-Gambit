@@ -9,6 +9,7 @@ import {
   phaseOf,
   projectFor,
   seedFromInt,
+  moveAction,
   type GameState,
 } from '../src/index.js';
 import { at, cardGame, give, iidOf, moves, mv, P, playCardOk, Q, tryPlay } from './helpers/cards.js';
@@ -229,7 +230,7 @@ describe('wheel & economy (§5)', () => {
         continue;
       }
       const lm = legalMovesFor(s, s.turn.side)[0]!;
-      s = applyOrThrow(s, s.turn.side, { t: 'MOVE', from: lm.from, to: lm.to }).state;
+      s = applyOrThrow(s, s.turn.side, moveAction(lm)).state;
       for (const pl of s.players) expect(pl.spinsSinceEpic).toBeLessThanOrEqual(40);
     }
   });

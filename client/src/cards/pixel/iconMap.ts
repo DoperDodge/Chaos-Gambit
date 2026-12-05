@@ -139,6 +139,8 @@ export const ICON_SPRITE: Readonly<Record<string, string>> = {
   '✂️': 'scissors',
   '🎣': 'hook',
   '🤺': 'parry',
+  '🦾': 'runner',
+  '♨️': 'heat',
   '♻️': 'recycle',
   '🛑': 'stopsign',
   '🔨': 'hammer',
@@ -199,6 +201,7 @@ export const CARD_SPRITE: Readonly<Record<string, string>> = {
   'CHS-L01': 'starburst', // Big Bang
   'EFF-M01': 'fencer', // Parry Terry
   'EFF-M02': 'bouncer', // Bounce Back
+  'EFF-M03': 'runner', // No Limits
 };
 
 /**

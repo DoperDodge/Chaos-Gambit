@@ -13,6 +13,7 @@ import {
   otherSide,
   phaseOf,
   projectFor,
+  moveAction,
   type Action,
   type BotLevelId,
   type GameConfig,
@@ -160,7 +161,7 @@ function fallback(s: GameState, side: Side): Action | null {
       if (s.turn.lastChance) return { t: 'END_LAST_CHANCE' };
       const ms = legalMovesFor(s, side);
       const m = ms[Math.floor(Math.random() * ms.length)];
-      return m ? { t: 'MOVE', from: m.from, to: m.to, ...(m.promo ? { promo: m.promo } : {}) } : null;
+      return m ? moveAction(m) : null;
     }
     default:
       return null;

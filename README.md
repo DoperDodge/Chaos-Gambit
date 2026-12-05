@@ -9,7 +9,7 @@ share link) or pass-and-play on one device, or you against the bot (six levels, 
 Grandmaster; it thinks on your device and only sees what a human opponent would).
 
 - New to it? **How to play** on the home screen explains it in 60 seconds.
-- **Codex**: all 252 cards by class and rarity; every card has an animation preview
+- **Codex**: all 253 cards by class and rarity; every card has an animation preview
   (`/codex/<card id>`, e.g. `/codex/TRP-C01`).
 - Modes: **Normal**, **Chaos** (four cards, the wheel spins every turn, Legendaries are more
   common), **Blitz** (two cards, a new card every turn, 30 seconds a move) and **Pure** (plain

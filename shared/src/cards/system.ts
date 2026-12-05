@@ -19,13 +19,14 @@ import {
   displace,
   emptyInFirstRanks,
   nearestEmpty,
+  setController,
   standable,
   vanish,
 } from '../engine/ops/pieces.js';
 import { removeEffect } from '../engine/ops/effects.js';
 import { getPlayerStatus, playerStatuses, removePlayerStatus } from '../engine/ops/player.js';
 import { expireStatus, hasStatus } from '../engine/ops/status.js';
-import { installSourceClass, withSource } from '../engine/mythic.js';
+import { installBurnout, installSourceClass, NO_LIMITS_ID, withSource } from '../engine/mythic.js';
 import { EVENT_FILTERS, VISIBILITY } from '../engine/project.js';
 import { installCardSystem, type Ctx, type MoveHooks, type MoveInfo } from '../engine/registry.js';
 import { rngPick } from '../engine/rng.js';
@@ -159,11 +160,15 @@ const moveHooks: MoveHooks = {
     if (m.board !== 0) return;
     const s = ctx.s;
     if (!alive(s, mover)) return;
-    // Zone captures, then zone landings.
-    if (info.captured && info.victim && info.capSq !== undefined) {
+    // Zone captures (a No Limits dash may have struck twice, M10), then zone landings.
+    const takes: [Piece, number][] = [];
+    if (info.captured && info.victim1 && info.capSq1 !== undefined) takes.push([info.victim1, info.capSq1]);
+    if (info.captured && info.victim && info.capSq !== undefined) takes.push([info.victim, info.capSq]);
+    for (const [victim, capSq] of takes) {
       for (const e of [...s.effects]) {
-        if (e.board !== 0 || !e.sqs?.includes(info.capSq) || !s.effects.includes(e)) continue;
-        EFFECT_KINDS[e.k]?.onCapture?.(withSource(ctx, e.owner, e.src), e, mover, info.victim, info.capSq);
+        if (!alive(s, mover)) break;
+        if (e.board !== 0 || !e.sqs?.includes(capSq) || !s.effects.includes(e)) continue;
+        EFFECT_KINDS[e.k]?.onCapture?.(withSource(ctx, e.owner, e.src), e, mover, victim, capSq);
       }
     }
     // A landing effect that moves the piece (slide, push, portal) ends landing processing.
@@ -230,7 +235,13 @@ const moveHooks: MoveHooks = {
     if (risky)
       out = out.filter((m) => {
         const capSq = m.cap !== undefined ? getPiece(s, m.cap)?.sq : undefined;
-        if (!risky.has(m.to) && (capSq === undefined || !risky.has(capSq))) return true;
+        const capSq1 = m.cap1 !== undefined ? getPiece(s, m.cap1)?.sq : undefined;
+        if (
+          !risky.has(m.to) &&
+          (capSq === undefined || !risky.has(capSq)) &&
+          (capSq1 === undefined || !risky.has(capSq1))
+        )
+          return true;
         return !landingExposesKing(s, side, m);
       });
     const fm = getPlayerStatus(s, side, 'forcedMover');
@@ -240,7 +251,7 @@ const moveHooks: MoveHooks = {
     }
     for (const p of s.pieces) {
       if (p.ctrl !== side || p.board !== 0 || !hasStatus(p, 'provoked')) continue;
-      const caps = out.filter((m) => m.pid === p.id && m.cap !== undefined);
+      const caps = out.filter((m) => m.pid === p.id && (m.cap !== undefined || m.cap1 !== undefined));
       if (caps.length) {
         out = caps;
         break;
@@ -471,6 +482,8 @@ S({ k: 'soulbound', name: 'Soulbound', icon: '🔗', negative: false });
 S({ k: 'parry', name: 'Parry', icon: '🤺', negative: false });
 S({ k: 'bounce', name: 'Bounce', icon: '🪃', negative: false });
 S({ k: 'warded', name: 'Warded', icon: '🔰', negative: false });
+// No Limits (M10): its heat; the value is { streak, turn } (engine/mythic.ts).
+S({ k: 'overdrive', name: 'Overdrive', icon: '♨️', negative: false });
 S({
   k: 'banished',
   name: 'Banished',
@@ -571,6 +584,8 @@ VISIBILITY.activateReason = (s, side, iid) => activateBlockReason(s, side, iid);
 function eventSquares(ev: GameEvent): { board: number; sqs: number[] } | null {
   switch (ev.t) {
     case 'PIECE_MOVED':
+      // a No Limits dash names every square it ran across (M10)
+      return { board: ev.board, sqs: ev.path ? [ev.from, ...ev.path] : [ev.from, ev.to] };
     case 'PIECE_PUSHED':
     case 'PIECE_TELEPORTED':
       return { board: ev.board, sqs: [ev.from, ev.to] };
@@ -625,4 +640,8 @@ export function installCards(): void {
   installCardSystem({ onTurnStart: turnStartEconomy, rescuePossible }, moveHooks);
   installCardActions(handleCardAction);
   installSourceClass((src) => cardDef(src)?.cls);
+  // No Limits burns out (M10): the opponent controls it for their next turn.
+  installBurnout((ctx, p, to) => {
+    setController(ctx, p, to, 1, to, NO_LIMITS_ID);
+  });
 }

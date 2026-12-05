@@ -8,6 +8,7 @@ import {
   rngInt,
   seedFromInt,
   sqName,
+  moveAction,
   type GameState,
   type Move,
 } from '../../src/index.js';
@@ -79,12 +80,7 @@ export function differentialFuzz(games: number, seed: number, maxPlies = 300): F
         break;
       }
       const m = ours[rngInt(rng, ours.length)]!;
-      s = applyOrThrow(s, s.turn.side, {
-        t: 'MOVE',
-        from: m.from,
-        to: m.to,
-        ...(m.promo ? { promo: m.promo } : {}),
-      }).state;
+      s = applyOrThrow(s, s.turn.side, moveAction(m)).state;
       oracle.move({
         from: sqName(m.from),
         to: sqName(m.to),

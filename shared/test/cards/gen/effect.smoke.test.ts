@@ -64,4 +64,5 @@ describe('effect cards: generated smoke tests', () => {
   it('EFF-L03 Grand Mobilization', () => void smokeCard('EFF-L03'));
   it('EFF-M01 Parry Terry', () => void smokeCard('EFF-M01'));
   it('EFF-M02 Bounce Back', () => void smokeCard('EFF-M02'));
+  it('EFF-M03 No Limits', () => void smokeCard('EFF-M03'));
 });

@@ -309,6 +309,7 @@ export function clearFx(): void {
     const ctx = context2d(geo.canvas);
     ctx?.clearRect(0, 0, geo.canvas.width, geo.canvas.height);
     for (const el of geo.el.querySelectorAll('[data-fx]')) el.removeAttribute('data-fx');
+    overdrive(null);
   }
 }
 
@@ -739,6 +740,137 @@ export function foldBoard(dir: 'in' | 'out', t = 750): void {
   if (off() || reducedMotion()) return;
   camera.fold = { deg: dir === 'in' ? 78 : -78, start: performance.now(), dur: ms(t) };
   kick();
+}
+
+// ------------------------------------------------------------------------------- Overdrive (M10)
+
+const paths = new Map<string, Path2D>();
+function path2d(d: string): Path2D | null {
+  if (typeof Path2D === 'undefined') return null;
+  let p = paths.get(d);
+  if (!p) {
+    p = new Path2D(d);
+    paths.set(d, p);
+  }
+  return p;
+}
+
+/**
+ * A piece-shaped afterimage left on a square: `shape` is an SVG path in the piece's 100x100 box
+ * (`pieceSilhouette`), drawn as a glowing neon ghost that fades over `t` ms. `drift` slides it
+ * a little (in cells) as it fades, the way a smear trails off.
+ */
+export function afterimage(
+  at: Where,
+  shape: string,
+  color: string,
+  t = 1100,
+  o: { alpha?: number; drift?: { x: number; y: number } } = {},
+): void {
+  const p2 = path2d(shape);
+  if (!p2) return;
+  const still = reducedMotion();
+  add({
+    dur: ms(t),
+    draw(g, k, geo) {
+      const c = cellPx(geo);
+      const p = center(at, geo);
+      const fade = (1 - k) * (1 - k * 0.5);
+      const dx = still ? 0 : (o.drift?.x ?? 0) * c * k;
+      const dy = still ? 0 : (o.drift?.y ?? 0) * c * k;
+      g.translate(p.x - c / 2 + dx, p.y - c / 2 + dy);
+      g.scale(c / 100, c / 100);
+      g.globalAlpha = (o.alpha ?? 0.6) * fade;
+      g.shadowColor = color;
+      g.shadowBlur = c * 0.22;
+      g.fillStyle = color;
+      g.fill(p2);
+      g.shadowBlur = 0;
+      g.globalAlpha = Math.min(1, (o.alpha ?? 0.6) * 1.5) * fade;
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 2.2;
+      g.lineJoin = 'round';
+      g.stroke(p2);
+    },
+  });
+}
+
+/** A neon segment between two squares that holds, then fades (the dash's running line). */
+export function streak(from: Where, to: Where, color: string, t = 1200, width = 0.1): void {
+  add({
+    dur: ms(t),
+    draw(g, k, geo) {
+      const c = cellPx(geo);
+      const a = center(from, geo);
+      const b = center(to, geo);
+      const grow = reducedMotion() ? 1 : Math.min(1, k / 0.12);
+      const fade = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+      const x = a.x + (b.x - a.x) * grow;
+      const y = a.y + (b.y - a.y) * grow;
+      g.lineCap = 'round';
+      g.globalAlpha = 0.4 * fade;
+      g.strokeStyle = color;
+      g.lineWidth = width * c * 2.6;
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(x, y);
+      g.stroke();
+      g.globalAlpha = 0.95 * fade;
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = Math.max(1, width * c * 0.5);
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(x, y);
+      g.stroke();
+    },
+  });
+}
+
+/** A blade-cut across a square: one bright diagonal slash that splits and fades (a strike). */
+export function slash(at: Where, color: string, t = 520, dir: 1 | -1 = 1): void {
+  if (reducedMotion()) return typeof at === 'number' ? flash([at], color, t, 0.5) : undefined;
+  add({
+    dur: ms(t),
+    draw(g, k, geo) {
+      const c = cellPx(geo);
+      const p = center(at, geo);
+      const len = c * 0.75 * Math.min(1, k / 0.18);
+      const open = c * 0.06 * Math.max(0, (k - 0.25) / 0.75);
+      g.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        g.globalAlpha = 1 - k;
+        g.strokeStyle = color;
+        g.lineWidth = c * 0.12 * (1 - k * 0.6);
+        g.beginPath();
+        g.moveTo(p.x - len * dir + side * open, p.y - len + side * open);
+        g.lineTo(p.x + len * dir + side * open, p.y + len + side * open);
+        g.stroke();
+      }
+      g.globalAlpha = 1 - k;
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = Math.max(1, c * 0.035);
+      g.beginPath();
+      g.moveTo(p.x - len * dir, p.y - len);
+      g.lineTo(p.x + len * dir, p.y + len);
+      g.stroke();
+    },
+  });
+}
+
+/**
+ * The world slows (Overdrive): the board drains of colour behind a scanline veil and every piece
+ * but the dasher greys out (CSS on `[data-overdrive]` / `[data-dasher]`). `null` turns it off.
+ */
+export function overdrive(dasher: number | null): void {
+  const g = geo;
+  if (!g) return;
+  for (const el of g.el.querySelectorAll('[data-dasher]')) el.removeAttribute('data-dasher');
+  if (dasher === null || off()) {
+    delete g.el.dataset.overdrive;
+    return;
+  }
+  g.el.dataset.overdrive = reducedMotion() ? 'still' : 'on';
+  g.el.querySelector<HTMLElement>(`[data-pid="${dasher}"]`)?.setAttribute('data-dasher', '');
 }
 
 export type PieceAnim = 'shake' | 'drop' | 'pop' | 'spin' | 'glow';

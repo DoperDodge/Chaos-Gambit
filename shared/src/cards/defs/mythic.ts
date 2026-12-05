@@ -1,10 +1,12 @@
 /**
- * Mythic cards (M9, Plan.md A9). Each summons a unique piece whose passive lives in the engine
- * (`engine/mythic.ts`): Parry Terry ('T') parries, Bounce Back ('U') wards and bounces.
+ * Mythic cards (M9, M10, Plan.md A9). Each summons a unique piece whose passive lives in the
+ * engine (`engine/mythic.ts`): Parry Terry ('T') parries, Bounce Back ('U') wards and bounces,
+ * No Limits ('L') dashes (movegen `genDash`) and burns out.
  */
 import { chebyshev, rankOf } from '../../engine/board.js';
 import { spawnPiece, standable } from '../../engine/ops/pieces.js';
 import type { GameState, PieceType, Side } from '../../engine/types.js';
+import type { BespokeKey } from '../anim.js';
 import { defineCard } from '../catalog.js';
 import { anim, sqAt, T } from './helpers.js';
 
@@ -33,7 +35,15 @@ export function summonSquares(s: GameState, side: Side): number[] {
   return out;
 }
 
-const summon = (id: string, type: PieceType, icon: string, prompt: string, long: string, flavor: string) =>
+const summon = (
+  id: string,
+  type: PieceType,
+  icon: string,
+  bespoke: BespokeKey,
+  prompt: string,
+  long: string,
+  flavor: string,
+) =>
   defineCard({
     id,
     icon,
@@ -47,7 +57,7 @@ const summon = (id: string, type: PieceType, icon: string, prompt: string, long:
       const sq = standable(rc)(want) ? want : summonSquares(rc.s, rc.me)[0];
       if (sq !== undefined) spawnPiece(rc.ctx, type, rc.me, sq, { src: rc.src });
     },
-    anim: anim('effect.mythic', icon, { bespoke: type === 'T' ? 'parryTerry' : 'bounceBack' }),
+    anim: anim('effect.mythic', icon, { bespoke }),
   });
 
 // EFF-M01 Parry Terry
@@ -55,6 +65,7 @@ summon(
   'EFF-M01',
   'T',
   '🤺',
+  'parryTerry',
   'Choose where Parry Terry arrives.',
   'Parry Terry arrives on the centre of your third rank and moves up to 2 squares in any line. On every other enemy turn (the first one first) his parry is up: the first enemy attack on him that turn is turned back. A piece that captures him is destroyed instead (a Shielded or Warded one is only stopped, and a king can’t take him then); an enemy Attack card or Stage effect does nothing to him.',
   'He has never once started a fight. He has finished all of them.',
@@ -65,7 +76,19 @@ summon(
   'EFF-M02',
   'U',
   '🪃',
+  'bounceBack',
   'Choose where Bounce Back arrives.',
   'Bounce Back arrives on the centre of your third rank. He steps 1 square forward, left or right. While he stands, your two most valuable pieces (not him, not your king) are Warded: enemy pieces can’t capture them and enemy cards can’t touch them. On every other enemy turn (the first one first) he bounces: nothing of the enemy’s can capture or affect him.',
   'Whatever you throw at him comes back. Usually at your head.',
+);
+
+// EFF-M03 No Limits (M10)
+summon(
+  'EFF-M03',
+  'L',
+  '🦾',
+  'noLimits',
+  'Choose where No Limits arrives.',
+  'No Limits arrives on the centre of your third rank. Its move is a dash: up to 7 steps, each 1 square forward, back, left or right onto an empty square, never back over its own trail. It captures only diagonally, and only with its first step or its seventh (a dash may do both). Your opponent never watches it run: they see the whole dash at once, replayed in Overdrive. Burnout: dash with it on 3 of your turns in a row and it is red hot; a 4th in a row and it goes haywire: your opponent controls it for their next turn.',
+  'Seven steps before your next heartbeat. The body keeps the receipt.',
 );

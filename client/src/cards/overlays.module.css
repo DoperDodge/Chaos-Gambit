@@ -38,3 +38,26 @@
   filter: grayscale(1) brightness(0.7);
   box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.6);
 }
+
+/* M10 No Limits at full heat: one more dash in a row and it burns out. */
+.hot {
+  box-shadow:
+    0 0 0 1px #ff5e5e,
+    0 0 8px rgba(255, 94, 94, 0.85);
+  animation: hot 0.9s ease-in-out infinite alternate;
+}
+.hot b {
+  color: #ffd84a;
+}
+@keyframes hot {
+  to {
+    box-shadow:
+      0 0 0 1px #ffd84a,
+      0 0 12px rgba(255, 94, 94, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hot {
+    animation: none;
+  }
+}

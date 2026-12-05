@@ -17,6 +17,7 @@ const FEN_TYPES: Record<string, PieceType> = {
   k: 'K',
   t: 'T',
   u: 'U',
+  l: 'L',
 };
 
 export interface FenExtras {
@@ -93,6 +94,7 @@ const FEN_CHAR: Record<PieceType, string> = {
   D: 'd',
   T: 't',
   U: 'u',
+  L: 'l',
 };
 
 export function fenOf(state: GameState): string {

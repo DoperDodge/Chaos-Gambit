@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   CLASS_META,
+  DASH_STREAK_MAX,
   EFFECT_KINDS,
   PLAYER_STATUS_KINDS,
   STATUS_KINDS,
@@ -12,7 +13,7 @@ import {
   type Status,
 } from '@cg/shared';
 
-const MYTHIC = new Set<string>(['parry', 'bounce', 'warded']);
+const MYTHIC = new Set<string>(['parry', 'bounce', 'warded', 'overdrive']);
 
 /**
  * Is a Mythic passive (Parry / Bounce) up for the enemy's current or next turn? Phases flip at
@@ -27,6 +28,7 @@ export function passiveReady(view: PlayerView, p: PieceView, st: Status): boolea
 /** Player statuses whose value counts remaining charges ("next 2 spins"). */
 const CHARGES = new Set(['wheelRareBoost', 'wheelCommonReroll', 'wheelMinRare', 'foresight']);
 import type { SquareMark } from '../board/Board';
+import { heatOf } from '../board/dash';
 import { spriteForCard } from './pixel/iconMap';
 import { PixelIcon } from './pixel/PixelIcon';
 import styles from './overlays.module.css';
@@ -104,6 +106,11 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
     if (!shown.length) continue;
     const label = (st: Status) => {
       const name = STATUS_KINDS[st.k]!.name;
+      if (st.k === 'overdrive') {
+        const h = heatOf(st);
+        if (h >= DASH_STREAK_MAX) return `${name}: red hot, a 4th dash in a row burns it out`;
+        return h ? `${name}: heat ${h}/${DASH_STREAK_MAX}` : `${name}: cool`;
+      }
       if (st.k === 'warded') return name;
       if (!MYTHIC.has(st.k)) return name;
       return passiveReady(view, p, st) ? `${name} ready` : `${name} recharging`;
@@ -119,11 +126,25 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
               styles.badge,
               STATUS_KINDS[st.k]!.negative ? styles.neg : styles.pos,
               MYTHIC.has(st.k) ? styles.mythic : '',
-              MYTHIC.has(st.k) && st.k !== 'warded' && !passiveReady(view, p, st) ? styles.off : '',
+              st.k === 'overdrive'
+                ? heatOf(st) >= DASH_STREAK_MAX
+                  ? styles.hot
+                  : heatOf(st)
+                    ? ''
+                    : styles.off
+                : MYTHIC.has(st.k) && st.k !== 'warded' && !passiveReady(view, p, st)
+                  ? styles.off
+                  : '',
             ].join(' ')}
           >
             <PixelIcon icon={STATUS_KINDS[st.k]!.icon} size="1.45em" />
-            {st.n > 0 && st.tick !== 'turn' && st.tick !== 'none' ? <b>{st.n}</b> : null}
+            {st.k === 'overdrive' ? (
+              heatOf(st) ? (
+                <b>{heatOf(st)}</b>
+              ) : null
+            ) : st.n > 0 && st.tick !== 'turn' && st.tick !== 'none' ? (
+              <b>{st.n}</b>
+            ) : null}
           </span>
         ))}
       </span>,
@@ -190,12 +211,21 @@ export function effectChips(view: PlayerView): Chip[] {
     for (const st of p.st) {
       const k = STATUS_KINDS[st.k];
       if (!k || st.k === 'rallied') continue;
+      const heat = st.k === 'overdrive' ? heatOf(st) : 0;
       chips.push({
         key: `s${st.id}`,
         icon: k.icon,
         name: `${k.name} · ${sqName(p.sq)}`,
         owner: st.by,
-        left: unit(st.tick, st.n),
+        // No Limits' heat (M10) instead of a duration: it never runs out
+        left:
+          st.k !== 'overdrive'
+            ? unit(st.tick, st.n)
+            : heat >= DASH_STREAK_MAX
+              ? 'red hot'
+              : heat
+                ? `heat ${heat}/${DASH_STREAK_MAX}`
+                : 'cool',
         sqs: [p.sq],
       });
     }

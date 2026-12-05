@@ -18,18 +18,18 @@ const count = <T extends string>(xs: T[]) =>
 describe('card catalog (§12)', () => {
   const cards = allCards();
 
-  it('has exactly 252 implemented cards (250 + 2 Mythics, M9)', () => {
-    expect(cards).toHaveLength(252);
+  it('has exactly 253 implemented cards (250 + 3 Mythics, M9 and M10)', () => {
+    expect(cards).toHaveLength(253);
     expect(catalogInfo().every((c) => c.implemented)).toBe(true);
   });
 
-  it('rarity totals are C100 / R80 / E50 / L20 / M2', () => {
+  it('rarity totals are C100 / R80 / E50 / L20 / M3', () => {
     expect(count(cards.map((c) => c.rarity))).toEqual({
       common: 100,
       rare: 80,
       epic: 50,
       legendary: 20,
-      mythic: 2,
+      mythic: 3,
     });
   });
 
@@ -38,7 +38,7 @@ describe('card catalog (§12)', () => {
       stage: 35,
       trap: 34,
       attack: 37,
-      effect: 60,
+      effect: 61,
       counter: 22,
       ritual: 21,
       realm: 11,
@@ -47,8 +47,8 @@ describe('card catalog (§12)', () => {
   });
 
   it('ids and names are unique; every card has text and an animation spec', () => {
-    expect(new Set(cards.map((c) => c.id)).size).toBe(252);
-    expect(new Set(cards.map((c) => c.name)).size).toBe(252);
+    expect(new Set(cards.map((c) => c.id)).size).toBe(253);
+    expect(new Set(cards.map((c) => c.name)).size).toBe(253);
     for (const c of cards) {
       expect(c.text.length, c.id).toBeGreaterThan(0);
       expect(c.anim?.template, c.id).toMatch(/^[a-z]+\.[a-z]+$/);
@@ -83,7 +83,7 @@ describe('card catalog (§12)', () => {
     const need = cards.filter(
       (c) => c.rarity === 'legendary' || c.rarity === 'mythic' || SIGNATURE_EPICS.includes(c.id),
     );
-    expect(need.length).toBe(22 + SIGNATURE_EPICS.length);
+    expect(need.length).toBe(23 + SIGNATURE_EPICS.length);
     for (const c of need) expect(c.anim.bespoke, c.id).toBeTruthy();
     for (const c of cards) if (c.anim.bespoke) expect(BESPOKE_KEYS, c.id).toContain(c.anim.bespoke);
   });

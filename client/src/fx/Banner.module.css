@@ -75,3 +75,20 @@
 .trap {
   border-color: #ef4444;
 }
+/* M10: No Limits burns out. A red glitch plate. */
+.burnout {
+  border-color: #ff3b3b;
+  background: linear-gradient(180deg, rgba(64, 10, 14, 0.97), rgba(28, 6, 10, 0.97));
+  box-shadow:
+    0 0 40px rgba(255, 59, 59, 0.55),
+    -3px 0 0 rgba(34, 227, 255, 0.55),
+    3px 0 0 rgba(255, 63, 210, 0.55);
+}
+.burnout .title {
+  color: #ffd2d2;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-shadow:
+    -2px 0 rgba(34, 227, 255, 0.8),
+    2px 0 rgba(255, 63, 210, 0.8);
+}

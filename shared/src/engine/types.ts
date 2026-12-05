@@ -15,7 +15,7 @@ export const NEUTRAL = 2 as const;
  * summons (M9): T = Parry Terry (a queen limited to two squares), U = Bounce Back (one square
  * forward, left or right).
  */
-export type PieceType = 'P' | 'N' | 'B' | 'R' | 'Q' | 'K' | 'D' | 'T' | 'U';
+export type PieceType = 'P' | 'N' | 'B' | 'R' | 'Q' | 'K' | 'D' | 'T' | 'U' | 'L';
 export type PromoType = 'N' | 'B' | 'R' | 'Q';
 
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
@@ -87,7 +87,9 @@ export type StatusKind =
   // Mythic passives (M9): intrinsic, never cleansed or dispelled.
   | 'parry'
   | 'bounce'
-  | 'warded';
+  | 'warded'
+  // No Limits (M10): its heat, the run of consecutive own turns it dashed.
+  | 'overdrive';
 
 export interface Status {
   id: number;
@@ -454,6 +456,13 @@ export interface Move {
    * 2 = the capture is only blocked (the capturer is Shielded or Warded). Either way nothing moves.
    */
   parry?: 1 | 2;
+  /**
+   * A No Limits dash (M10): every square it steps on after `from`, in order (the last is `to`).
+   * Its strikes: `cap1` on the first step (its square is `path[0]`) when the dash goes on, and
+   * the usual `cap` on the last step.
+   */
+  path?: number[];
+  cap1?: number;
 }
 
 export const otherSide = (s: Side): Side => (s === 0 ? 1 : 0);

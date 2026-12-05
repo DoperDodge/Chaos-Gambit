@@ -108,6 +108,9 @@ const R_DIRS = K_OFF.filter(([f, r]) => f === 0 || r === 0);
 const B_DIRS = K_OFF.filter(([f, r]) => f !== 0 && r !== 0);
 const Q_DIRS = K_OFF;
 
+/** No Limits (M10): a dash is up to this many steps. */
+export const DASH_STEPS = 7;
+
 // ---------------------------------------------------------------------------------------------
 // Building
 // ---------------------------------------------------------------------------------------------
@@ -485,6 +488,219 @@ function genLeaper(
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// No Limits dashes (M10)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Where one dash step from `from` by (df, dr) goes: the square, or -1 when it leaves the board,
+ * crosses the Great Divide, leaves the Cage or steps toward the back rank while Hobbled.
+ */
+function dashTarget(pos: Position, p: PPiece, from: number, df: number, dr: number, cage: number): number {
+  const w = pos.w;
+  const f0 = from % w;
+  const f = f0 + df;
+  const r = ((from / w) | 0) + dr;
+  if (f < 0 || r < 0 || f >= w || r >= pos.h) return -1;
+  if (crossesDivide(pos, f0, f)) return -1;
+  const s = r * w + f;
+  if (cageOf(pos, s) !== cage || hobbledBlocks(pos, p, from, s)) return -1;
+  return s;
+}
+
+/** A quiet dash step: onto an empty square it may enter (walls and fire stop it). */
+function dashOpen(pos: Position, s: number, seen: Uint8Array): boolean {
+  if (s < 0 || seen[s] || pos.cells[s]) return false;
+  return !pos.terrain || (pos.terrain[s]! & STEP_BLOCK) === 0;
+}
+
+/** A strike: one square diagonally onto an enemy piece it may capture there. */
+function dashStrike(pos: Position, p: PPiece, from: number, s: number): PPiece | null {
+  if (s < 0 || !canLand(pos, s)) return null;
+  const t = pos.cells[s];
+  if (!t || t.ctrl === p.ctrl || !captureAllowed(pos, p, t, from, s)) return null;
+  return t;
+}
+
+/**
+ * Every square a dash from `start` can stop on within `max` quiet steps (never back over its own
+ * trail or `blocked`), with the shortest path there. Breadth first, so paths are as short as can be.
+ */
+function dashReach(
+  pos: Position,
+  p: PPiece,
+  start: number,
+  max: number,
+  blocked: number,
+  cage: number,
+): { sq: number; path: number[] }[] {
+  const n = pos.w * pos.h;
+  const seen = new Uint8Array(n);
+  const prev = new Int16Array(n).fill(-1);
+  seen[start] = 1;
+  if (blocked >= 0) seen[blocked] = 1;
+  const out: { sq: number; path: number[] }[] = [];
+  let ring = [start];
+  for (let d = 1; d <= max && ring.length; d++) {
+    const next: number[] = [];
+    for (const at of ring) {
+      for (const [df, dr] of R_DIRS) {
+        const s = dashTarget(pos, p, at, df, dr, cage);
+        if (!dashOpen(pos, s, seen)) continue;
+        seen[s] = 1;
+        prev[s] = at;
+        next.push(s);
+        if (canLand(pos, s)) {
+          const path: number[] = [];
+          for (let q = s; q !== start; q = prev[q]!) path.push(q);
+          path.reverse();
+          out.push({ sq: s, path });
+        }
+      }
+    }
+    ring = next;
+  }
+  return out;
+}
+
+/**
+ * Exactly `steps` quiet steps from `start` (a self-avoiding path), then a strike from the last
+ * square: the seventh-step capture. Depth first; each victim is reported once per path end.
+ */
+function dashLongStrikes(
+  pos: Position,
+  p: PPiece,
+  start: number,
+  steps: number,
+  seen: Uint8Array,
+  cage: number,
+  visit: (path: number[], victim: PPiece, sq: number) => void,
+): void {
+  const path: number[] = [];
+  const walk = (at: number): void => {
+    if (path.length === steps) {
+      for (const [df, dr] of B_DIRS) {
+        const s = dashTarget(pos, p, at, df, dr, cage);
+        if (s < 0 || seen[s]) continue;
+        const v = dashStrike(pos, p, at, s);
+        // A parrying Terry is never the end of a dash (DECISIONS M10).
+        if (v && !v.prof?.parry) visit(path, v, s);
+      }
+      return;
+    }
+    for (const [df, dr] of R_DIRS) {
+      const s = dashTarget(pos, p, at, df, dr, cage);
+      if (!dashOpen(pos, s, seen)) continue;
+      seen[s] = 1;
+      path.push(s);
+      walk(s);
+      path.pop();
+      seen[s] = 0;
+    }
+  };
+  walk(start);
+}
+
+/**
+ * Does `path` run the dash `m` (a legal outcome: where it stops, what it strikes)? The same steps
+ * the generator takes: quiet steps forward, back, left or right onto open squares, never over its
+ * own trail; strikes diagonally on the first step (`m.cap1`) and on the last (`m.cap`: the
+ * seventh, or a dash that is a single strike). The DASH action runs the player's own path when
+ * this holds.
+ */
+export function dashPathOk(pos: Position, m: Move, path: readonly number[]): boolean {
+  const p = pos.cells[m.from];
+  const n = pos.w * pos.h;
+  if (!p || path.length === 0 || path.length > DASH_STEPS || path[path.length - 1] !== m.to) return false;
+  if (m.cap1 !== undefined && path.length < 2) return false;
+  if (m.cap !== undefined && path.length > 1 && path.length !== DASH_STEPS) return false;
+  const cage = cageOf(pos, m.from);
+  const w = pos.w;
+  const seen = new Uint8Array(n);
+  seen[m.from] = 1;
+  let at = m.from;
+  for (let i = 0; i < path.length; i++) {
+    const s = path[i]!;
+    if (!Number.isInteger(s) || s < 0 || s >= n || seen[s]) return false;
+    const df = (s % w) - (at % w);
+    const dr = ((s / w) | 0) - ((at / w) | 0);
+    const strike = i === 0 && m.cap1 !== undefined ? m.cap1 : i === path.length - 1 ? m.cap : undefined;
+    if (strike !== undefined) {
+      if (Math.abs(df) !== 1 || Math.abs(dr) !== 1 || dashTarget(pos, p, at, df, dr, cage) !== s)
+        return false;
+      if (dashStrike(pos, p, at, s)?.id !== strike) return false;
+    } else {
+      if (Math.abs(df) + Math.abs(dr) !== 1 || dashTarget(pos, p, at, df, dr, cage) !== s) return false;
+      if (!dashOpen(pos, s, seen)) return false;
+    }
+    seen[s] = 1;
+    at = s;
+  }
+  return m.cap !== undefined || canLand(pos, m.to);
+}
+
+/**
+ * No Limits (M10). One move is a dash of up to `max` steps, each one square forward, back, left
+ * or right onto an empty square, never back over its own trail. It captures only diagonally, and
+ * only on its first step and on its seventh. Moves are the distinct outcomes (where it stops and
+ * what it took), each with one path that gets there; the player may run any other path to the
+ * same outcome. In a realm (`plain`) it is a one-square stepper with ordinary moves.
+ */
+function genDash(pos: Position, p: PPiece, out: Move[], max: number, plain: boolean): void {
+  const from = p.sq;
+  const cage = cageOf(pos, from);
+  const n = pos.w * pos.h;
+  const seen = new Set<string>();
+  const add = (to: number, path: number[], cap1: PPiece | null, cap: PPiece | null): void => {
+    const key = `${to}:${cap1?.id ?? ''}:${cap?.id ?? ''}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const m: Move = { board: pos.board, from, to, pid: p.id };
+    if (!plain) m.path = path;
+    if (cap1) m.cap1 = cap1.id;
+    if (cap) {
+      m.cap = cap.id;
+      markParry(m, p, cap);
+    }
+    out.push(m);
+  };
+
+  // Quiet dashes: anywhere within `max` steps.
+  for (const r of dashReach(pos, p, from, max, -1, cage)) add(r.sq, r.path, null, null);
+
+  // A first-step strike: the dash may end there, or run on (not after a parry).
+  const firsts: { v: PPiece; sq: number }[] = [];
+  for (const [df, dr] of B_DIRS) {
+    const s = dashTarget(pos, p, from, df, dr, cage);
+    const v = dashStrike(pos, p, from, s);
+    if (!v) continue;
+    add(s, [s], null, v);
+    if (!v.prof?.parry && max > 1) firsts.push({ v, sq: s });
+  }
+  if (plain || max < DASH_STEPS) return;
+  for (const f of firsts) {
+    // the victim is gone: the square is free to run on from
+    pos.cells[f.sq] = null;
+    for (const r of dashReach(pos, p, f.sq, max - 1, from, cage)) add(r.sq, [f.sq, ...r.path], f.v, null);
+    pos.cells[f.sq] = f.v;
+  }
+
+  // A seventh-step strike: six quiet steps, then the capture.
+  const trail = new Uint8Array(n);
+  trail[from] = 1;
+  dashLongStrikes(pos, p, from, DASH_STEPS - 1, trail, cage, (path, v, s) => add(s, [...path, s], null, v));
+  // Both: strike, five quiet steps, strike.
+  for (const f of firsts) {
+    pos.cells[f.sq] = null;
+    trail[f.sq] = 1;
+    dashLongStrikes(pos, p, f.sq, DASH_STEPS - 2, trail, cage, (path, v, s) =>
+      add(s, [f.sq, ...path, s], f.v, v),
+    );
+    trail[f.sq] = 0;
+    pos.cells[f.sq] = f.v;
+  }
+}
+
 function pushPawn(
   out: Move[],
   pos: Position,
@@ -709,6 +925,9 @@ function genPieceMoves(pos: Position, p: PPiece, out: Move[], side: Side): void 
       case 'U':
         genLeaper(pos, p, U_OFF[p.ctrl === 1 ? 1 : 0], out, false);
         break;
+      case 'L':
+        genDash(pos, p, out, pos.realm || prof?.slowed || capped ? 1 : DASH_STEPS, pos.realm);
+        break;
     }
   }
   if (types.length > 1) dedupe(out, start);
@@ -719,7 +938,7 @@ function dedupe(out: Move[], start: number): void {
   let j = start;
   for (let i = start; i < out.length; i++) {
     const m = out[i]!;
-    const key = `${m.to}:${m.promo ?? ''}:${m.castle ? 'c' : ''}`;
+    const key = `${m.to}:${m.promo ?? ''}:${m.castle ? 'c' : ''}:${m.path ? `d${m.cap1 ?? ''}:${m.cap ?? ''}` : ''}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out[j++] = m;
@@ -833,6 +1052,9 @@ function attacksAs(
         ((df === 0 && dr === (p.ctrl === 1 ? -1 : 1)) || (dr === 0 && adf === 1)) &&
         !crossesDivide(pos, pf, tf)
       );
+    case 'L':
+      // No Limits threatens what its first step could strike: the four diagonal neighbours.
+      return adf === 1 && adr === 1 && !crossesDivide(pos, pf, tf);
   }
 }
 
@@ -867,6 +1089,7 @@ export function attacks(pos: Position, p: PPiece, target: number): boolean {
       case 'D':
       case 'T':
       case 'U':
+      case 'L':
         return attacksAs(pos, p, p.type, pf, tf, df, dr, false);
     }
   }
@@ -922,6 +1145,8 @@ export function attackersOf(pos: Position, sq: number, defender: Side): PPiece[]
 
 export interface Undo {
   cap: PPiece | null;
+  /** A dash's first-step victim (M10). */
+  cap1?: PPiece | null;
   ep: Position['ep'];
   moved: boolean;
   type: PieceType;
@@ -956,6 +1181,7 @@ export function makeMove(pos: Position, m: Move): Undo {
     pos.ep = null;
     return u;
   }
+  if (m.cap1 !== undefined) u.cap1 = liftCap1(pos, m);
   if (m.cap !== undefined) {
     const cs = m.capSq ?? m.to;
     const c = pos.cells[cs]!;
@@ -998,6 +1224,7 @@ export function unmakeMove(pos: Position, m: Move, u: Undo): void {
     pos.cells[cs] = u.cap;
     u.cap.sq = cs;
   }
+  if (u.cap1) dropCap1(pos, m, u.cap1);
   if (m.castle && u.rook) {
     pos.cells[m.castle.rto] = null;
     pos.cells[m.castle.rfrom] = u.rook;
@@ -1007,10 +1234,26 @@ export function unmakeMove(pos: Position, m: Move, u: Undo): void {
   pos.ep = u.ep;
 }
 
+/** Take a dash's first-step victim off (its square is the first of the path). */
+function liftCap1(pos: Position, m: Move): PPiece {
+  const s = m.path![0]!;
+  const c = pos.cells[s]!;
+  pos.cells[s] = null;
+  c.sq = -1;
+  return c;
+}
+
+function dropCap1(pos: Position, m: Move, c: PPiece): void {
+  const s = m.path![0]!;
+  pos.cells[s] = c;
+  c.sq = s;
+}
+
 /** Board-only make for legality tests (no flags/ep/type updates). */
 function makeLite(pos: Position, m: Move): PPiece | null {
   const p = pos.cells[m.from]!;
   let cap: PPiece | null = null;
+  if (m.cap1 !== undefined) liftCap1(pos, m);
   if (m.cap !== undefined) {
     const cs = m.capSq ?? m.to;
     cap = pos.cells[cs]!;
@@ -1055,9 +1298,11 @@ export function leavesInCheck(pos: Position, m: Move, side: Side): boolean {
     unmakeParried(pos, m, p);
     return res;
   }
+  const c1 = m.cap1 !== undefined ? pos.cells[m.path![0]!]! : null;
   const cap = makeLite(pos, m);
   const res = inCheck(pos, side);
   unmakeLite(pos, m, cap);
+  if (c1) dropCap1(pos, m, c1);
   return res;
 }
 

@@ -18,6 +18,8 @@ import { HandArea, LastPlayed, OpponentCards } from '../cards/HandArea';
 import { CardSheet, type SheetTarget } from '../cards/CardSheet';
 import { EffectsPanel } from '../cards/EffectsPanel';
 import { TargetBar } from '../cards/TargetBar';
+import { DashBar } from '../board/DashBar';
+import { useDash } from '../board/dash';
 import { WheelChoice, WheelOverlay, clearSpin } from '../cards/Wheel';
 import { boardDecor, effectChips } from '../cards/overlays';
 import { Sheet } from '../ui/Sheet';
@@ -203,6 +205,13 @@ export function GameScreen({
     [session, target?.realm],
   );
 
+  // No Limits (M10): a finished dash goes out as one action.
+  const onDash = useCallback(
+    (from: number, path: number[]) => session.send({ t: 'DASH', from, path }),
+    [session],
+  );
+  const dashing = useDash((s) => s.from !== null);
+
   const targetable = useMemo(
     () => (a && target && boardIdx === 0 ? targetableSquares(target, a) : null),
     [a, target, boardIdx],
@@ -254,6 +263,7 @@ export function GameScreen({
         lastMove={lastMove}
         checkSq={checkSq}
         onMove={onMove}
+        {...(boardIdx === 0 ? { onDash } : {})}
         targetable={targetable}
         onTarget={(sq) => tg.tapSquare(sq)}
         onHover={a ? (sq) => tg.setHover(sq) : undefined}
@@ -339,7 +349,9 @@ export function GameScreen({
     />
   ) : null;
   const phaseBar = <PhaseBar view={target} names={names} />;
-  const targetBar = a ? <TargetBar view={target} /> : null;
+  const dashBar =
+    !a && dashing && boardIdx === 0 ? <DashBar view={target} legal={legal} onGo={onDash} /> : null;
+  const targetBar = a ? <TargetBar view={target} /> : dashBar;
   const turnText = target.result
     ? 'Game over'
     : target.realm

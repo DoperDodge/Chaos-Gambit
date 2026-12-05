@@ -1738,4 +1738,11 @@ export const CARD_TEXT: readonly CardText[] = [
     cls: 'effect',
     text: "Summon Bounce Back on the centre of your third rank. He moves 1 square forward, left or right (and captures the same way). Ward: while he stands, your two most valuable pieces besides him and your king are Warded: enemy pieces can't capture them and enemy cards don't affect them. Bounce: on every other enemy turn (starting with the next one) nothing of the enemy's can capture or affect him.",
   },
+  {
+    id: 'EFF-M03',
+    name: 'No Limits',
+    rarity: 'mythic',
+    cls: 'effect',
+    text: 'Summon No Limits on the centre of your third rank. Its move is a dash of up to 7 steps, each 1 square forward, back, left or right onto an empty square, never back over its own trail. It captures only diagonally, and only with its first step or its seventh. Your opponent sees the whole dash at once, replayed in Overdrive. Burnout: dash with it on a 4th turn of yours in a row and it goes haywire: your opponent controls it for their next turn.',
+  },
 ];

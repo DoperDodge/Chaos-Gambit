@@ -203,3 +203,38 @@ emulation already passed every row marked ✓e (`e2e/devices.spec.ts`, `e2e/onli
 | 13  | Codex: open a card → **Preview animation** plays; **Play again** replays                                                                                    | ✓e       | ☐           | ☐             | ☐              | ☐               |
 
 Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
+
+## M10 — Reconnect, the back arrow, No Limits (Ulo's requests)
+
+- **Reconnect to match** (M10a): when the connection drops, the game menu ("Connection lost. Your
+  seat is held for 2 minutes."), the status line and Home's match card offer **Reconnect to
+  match**: the dead socket is dropped, a new one dials at once and the server hands the seat back.
+- **The back arrow** (M10b): the browser or phone back arrow, the lobby's back button and Leave
+  game no longer resign a running match. The lobby shows a **Return to match** card during play;
+  Home lists the match, the lobby you are in, or a paused bot / pass & play game (**Resume**,
+  **End game**). Bot and local games pause while you are away; one game at a time (starting
+  another asks first); Codex previews and the sandbox borrow the board and give it back.
+- **No Limits** (M10c-e), the third Mythic (`EFF-M03`, piece `L`): arrives on the centre of your
+  third rank; dashes up to 7 steps forward, back, left or right; strikes only diagonally, only on
+  step 1 and step 7 (both in one dash is possible); 3 turns of dashing in a row are fine, a 4th
+  burns it out and the opponent controls it for a turn. Rules and the reasons behind them:
+  DECISIONS M10. Engine: `genDash` / `dashPathOk` (movegen), the `DASH` action, `performDash`
+  (moves), heat and burnout (`engine/mythic.ts`), fog-safe events (the path is part of the move).
+- **Client**: the dash is built with taps (`board/dash.ts`, `DashBar`: numbered spectrum steps,
+  pink strike outlines, Undo step, Cancel, Go, a far tap fills in a route) and sent as one action,
+  so the opponent never sees it being built. Both players watch it replayed in **Overdrive**
+  (`fx/overdrive.ts`): the board drains of colour behind scanlines, time stops, the piece blinks
+  through every step leaving neon afterimages in spectrum order, strikes hit-stop with a blade cut,
+  colour snaps back. Burnout plays a red glitch ("Haywire!") and the piece glitches while the
+  opponent runs it. New: piece art, pixel sprites (runner card art, heat gauge), a heat badge
+  (1-3, red hot at 3), summon scene, five sounds, a Codex demo that strikes twice in one dash.
+- **Bot**: searches dashes like any move (both strikes count when ordering captures) and never
+  makes the dash that would burn its No Limits out unless nothing else is legal.
+- **Tests**: 8 No Limits rule tests (`shared/test/cards/mythic.test.ts`: reach, no diagonal or
+  repeated steps, strikes on steps 1/7 only, double strike, check geometry, Slowed, Parry Terry,
+  burnout and cooling) plus the generated smoke test; the Codex demo (`tools/preview.test.ts`);
+  `e2e/nolimits.spec.ts` (tap-built dash and replay frames, far-tap route and reduced motion,
+  burnout, Codex demo, phone layout) and `e2e/m10.spec.ts` (back arrow, dropped connection, paused
+  bot game). Review frames: `e2e/screenshots/nolimits/`.
+- Checks at the M10 commit: `npm test` 899/899, lint, typecheck and `npm run build` clean,
+  `e2e/nolimits.spec.ts` 5/5. The slow suite and the full e2e run follow in the next commit.

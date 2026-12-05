@@ -4,7 +4,7 @@
  */
 import { buildPosition, inCheck } from './movegen.js';
 import { positionKey } from './hash.js';
-import { MYTHIC_REASON, flipMythicPhases, refreshMythics } from './mythic.js';
+import { MYTHIC_REASON, coolDashers, flipMythicPhases, refreshMythics } from './mythic.js';
 import { addStatus, removeStatus } from './ops/status.js';
 import { SYSTEM, type Ctx } from './registry.js';
 import { hasMainMove, insufficientMaterial, legalMovesFor } from './rules.js';
@@ -67,6 +67,7 @@ export function endTurn(ctx: Ctx): Side {
   if (s.result) return side;
   SYSTEM.moves.tick?.(ctx, side);
   flipMythicPhases(ctx, side);
+  coolDashers(ctx, side);
   ctx.log.emit({ t: 'TURN_ENDED', side, seq: s.turn.seq });
   // A draw offer lapses once its recipient finishes a turn without accepting.
   if (s.drawOffer !== null && s.drawOffer !== side) s.drawOffer = null;

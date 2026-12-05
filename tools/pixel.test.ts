@@ -60,9 +60,9 @@ describe('pixel sprites', () => {
     expect(new Set(keys).size).toBe(CARD_CLASSES.length);
   });
 
-  it('all 252 cards have pixel art (no fallback)', () => {
+  it('all 253 cards have pixel art (no fallback)', () => {
     const cards = catalogInfo();
-    expect(cards.length).toBe(252);
+    expect(cards.length).toBe(253);
     for (const c of cards)
       expect(spriteForCard(c.id, c.icon), `${c.name} ${c.icon}`).not.toBe(FALLBACK_SPRITE);
   });

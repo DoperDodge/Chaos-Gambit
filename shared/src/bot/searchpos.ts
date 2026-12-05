@@ -17,16 +17,16 @@ import {
   type Undo,
 } from '../engine/movegen.js';
 import type { GameState, Move, Side } from '../engine/types.js';
-import { EG_TABLE, EG_VALUE, MG_TABLE, MG_VALUE, PHASE_INC, TYPE_INDEX } from './tables.js';
+import { EG_TABLE, EG_VALUE, MG_TABLE, MG_VALUE, NTYPES, PHASE_INC, TYPE_INDEX } from './tables.js';
 
 const MAX_PLY = 128;
 
-// Zobrist keys (fixed seed, two 32-bit halves): piece (ctrl 0..2, 9 types, 64 squares), an
+// Zobrist keys (fixed seed, two 32-bit halves): piece (ctrl 0..2, NTYPES types, 64 squares), an
 // unmoved king/rook on a square (castling rights), en passant square, side to move.
 const KEY_RNG = rngFromSeed([0x43484153, 0x47414d42, 0x49540001, 0x426f7421]);
 const rand32 = () => rngNext(KEY_RNG) | 0;
-const PIECE_LO = Int32Array.from({ length: 3 * 9 * 64 }, rand32);
-const PIECE_HI = Int32Array.from({ length: 3 * 9 * 64 }, rand32);
+const PIECE_LO = Int32Array.from({ length: 3 * NTYPES * 64 }, rand32);
+const PIECE_HI = Int32Array.from({ length: 3 * NTYPES * 64 }, rand32);
 const UNMOVED_LO = Int32Array.from({ length: 64 }, rand32);
 const UNMOVED_HI = Int32Array.from({ length: 64 }, rand32);
 const EP_LO = Int32Array.from({ length: 64 }, rand32);
@@ -120,7 +120,7 @@ export class SearchPos {
     if (sq < 0) return;
     const t = TYPE_INDEX[p.type];
     const c = p.ctrl;
-    const k = ((c * 9 + t) << 6) | sq;
+    const k = ((c * NTYPES + t) << 6) | sq;
     this.lo ^= PIECE_LO[k]!;
     this.hi ^= PIECE_HI[k]!;
     if (!p.moved && (t === 5 || t === 3)) {
@@ -173,10 +173,13 @@ export class SearchPos {
     const pos = this.pos;
     const mover = pos.cells[m.from]!;
     const cap = m.cap !== undefined && !m.parry ? pos.cells[m.capSq ?? m.to] : null;
+    // a No Limits dash can also strike on its first step (M10)
+    const cap1 = m.cap1 !== undefined ? pos.cells[m.path![0]!] : null;
     const rook = m.castle ? pos.cells[m.castle.rfrom] : null;
     this.save();
     this.toggle(mover, -1);
     if (cap) this.toggle(cap, -1);
+    if (cap1) this.toggle(cap1, -1);
     if (rook) this.toggle(rook, -1);
     if (pos.ep) this.xorEp(pos.ep.sq);
     const u = makeMove(pos, m);
@@ -189,7 +192,7 @@ export class SearchPos {
     if (rook) this.toggle(rook, 1);
     if (pos.ep) this.xorEp(pos.ep.sq);
     this.xorSide();
-    this.halfmove = cap || mover.type === 'P' || m.promo ? 0 : this.halfmove + 1;
+    this.halfmove = cap || cap1 || mover.type === 'P' || m.promo ? 0 : this.halfmove + 1;
     this.undos[this.ply] = u;
     this.moves[this.ply] = m;
     this.ply++;

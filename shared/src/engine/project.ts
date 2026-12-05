@@ -105,6 +105,10 @@ export interface LegalMove {
   cap?: boolean;
   castle?: boolean;
   ep?: boolean;
+  /** A No Limits dash (M10, sent as DASH): one path that gets there; the player may run another. */
+  path?: number[];
+  /** The dash also strikes on its first step (the square `path[0]`). */
+  cap1?: boolean;
 }
 
 export interface TurnView {
@@ -294,13 +298,15 @@ export function projectFor(s: GameState, viewer: Side, opts: ProjectOptions = {}
           if (m.cap !== undefined) lm.cap = true;
           if (m.castle) lm.castle = true;
           if (m.ep) lm.ep = true;
+          if (m.path) lm.path = [...m.path];
+          if (m.cap1 !== undefined) lm.cap1 = true;
           return lm;
         })
       : [];
-  // de-duplicate promotion variants (one entry per from/to)
+  // de-duplicate promotion variants (one entry per from/to; per outcome for dashes)
   const seen = new Set<string>();
   const legalDedup = legal.filter((m) => {
-    const k = `${m.board}:${m.from}:${m.to}`;
+    const k = `${m.board}:${m.from}:${m.to}${m.path ? `:d${m.cap1 ? m.path[0] : ''}` : ''}`;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;

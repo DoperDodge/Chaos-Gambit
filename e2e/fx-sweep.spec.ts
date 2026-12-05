@@ -1,5 +1,5 @@
 /**
- * M6 acceptance sweep: every one of the 252 cards plays in the sandbox (middlegame or start
+ * M6 acceptance sweep: every one of the 253 cards plays in the sandbox (middlegame or start
  * position), shows its flying card and draws board effects, and no animation throws.
  * Runs at Fast speed and skips each animation once its board effect has started.
  */

@@ -143,37 +143,51 @@ const EG_KING = [
 const ZERO = new Array<number>(64).fill(0);
 
 /** Piece types in table order (index used by the search's packed arrays). */
-export const TYPES: readonly PieceType[] = ['P', 'N', 'B', 'R', 'Q', 'K', 'D', 'T', 'U'];
-export const TYPE_INDEX: Record<PieceType, number> = { P: 0, N: 1, B: 2, R: 3, Q: 4, K: 5, D: 6, T: 7, U: 8 };
+export const TYPES: readonly PieceType[] = ['P', 'N', 'B', 'R', 'Q', 'K', 'D', 'T', 'U', 'L'];
+export const TYPE_INDEX: Record<PieceType, number> = {
+  P: 0,
+  N: 1,
+  B: 2,
+  R: 3,
+  Q: 4,
+  K: 5,
+  D: 6,
+  T: 7,
+  U: 8,
+  L: 9,
+};
+/** Number of piece types: the stride of the packed tables and Zobrist keys. */
+export const NTYPES = TYPES.length;
 
 /**
  * Material in centipawns. Mythic summons: Terry is a two-square queen that parries (about a
- * rook), Bounce Back moves like a slow king but wards the two best pieces. Neutral monsters
- * (`D`) belong to nobody and score nothing.
+ * rook), Bounce Back moves like a slow king but wards the two best pieces, No Limits runs seven
+ * steps but strikes only diagonally on the first and seventh (about a rook, more in the endgame).
+ * Neutral monsters (`D`) belong to nobody and score nothing.
  */
-export const MG_VALUE: readonly number[] = [82, 337, 365, 477, 1025, 0, 0, 470, 330];
-export const EG_VALUE: readonly number[] = [94, 281, 297, 512, 936, 0, 0, 470, 330];
+export const MG_VALUE: readonly number[] = [82, 337, 365, 477, 1025, 0, 0, 470, 330, 470];
+export const EG_VALUE: readonly number[] = [94, 281, 297, 512, 936, 0, 0, 470, 330, 540];
 /** Game-phase weight per type (24 = the opening set). */
-export const PHASE_INC: readonly number[] = [0, 1, 1, 2, 4, 0, 0, 2, 1];
+export const PHASE_INC: readonly number[] = [0, 1, 1, 2, 4, 0, 0, 2, 1, 2];
 export const PHASE_MAX = 24;
 
-const MG_PST = [MG_PAWN, MG_KNIGHT, MG_BISHOP, MG_ROOK, MG_QUEEN, MG_KING, ZERO, MG_KNIGHT, ZERO];
-const EG_PST = [EG_PAWN, EG_KNIGHT, EG_BISHOP, EG_ROOK, EG_QUEEN, EG_KING, ZERO, EG_KNIGHT, ZERO];
+const MG_PST = [MG_PAWN, MG_KNIGHT, MG_BISHOP, MG_ROOK, MG_QUEEN, MG_KING, ZERO, MG_KNIGHT, ZERO, MG_KNIGHT];
+const EG_PST = [EG_PAWN, EG_KNIGHT, EG_BISHOP, EG_ROOK, EG_QUEEN, EG_KING, ZERO, EG_KNIGHT, ZERO, EG_KNIGHT];
 
 /**
- * Packed tables: index `((ctrl * 9 + type) << 6) | sq` -> value incl. material, from the
+ * Packed tables: index `((ctrl * NTYPES + type) << 6) | sq` -> value incl. material, from the
  * controller's point of view (White: rank 0 = its back rank; Black mirrored).
  */
-export const MG_TABLE = new Int16Array(2 * 9 * 64);
-export const EG_TABLE = new Int16Array(2 * 9 * 64);
+export const MG_TABLE = new Int16Array(2 * NTYPES * 64);
+export const EG_TABLE = new Int16Array(2 * NTYPES * 64);
 for (let ctrl = 0; ctrl < 2; ctrl++) {
-  for (let t = 0; t < 9; t++) {
+  for (let t = 0; t < NTYPES; t++) {
     for (let sq = 0; sq < 64; sq++) {
       const r = sq >> 3;
       const f = sq & 7;
       // published layout: index 0 = a8 from White's side
       const src = ctrl === 0 ? (7 - r) * 8 + f : r * 8 + f;
-      const i = ((ctrl * 9 + t) << 6) | sq;
+      const i = ((ctrl * NTYPES + t) << 6) | sq;
       MG_TABLE[i] = MG_VALUE[t]! + MG_PST[t]![src]!;
       EG_TABLE[i] = EG_VALUE[t]! + EG_PST[t]![src]!;
     }

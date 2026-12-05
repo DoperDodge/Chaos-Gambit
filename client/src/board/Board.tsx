@@ -8,6 +8,17 @@ import {
   type Side,
 } from '@cg/shared';
 import { useSettings, haptic } from '../app/settings';
+import {
+  SPECTRUM,
+  dashSent,
+  dashesFrom,
+  isDiag,
+  planDash,
+  routeTo,
+  setDash,
+  statusText,
+  useDash,
+} from './dash';
 import { PieceSvg } from './PieceSvg';
 import { fromDisplay, squareName, toDisplay } from './geometry';
 import styles from './Board.module.css';
@@ -33,6 +44,8 @@ export interface BoardProps {
   lastMove?: { from: number; to: number } | null;
   checkSq?: number | null;
   onMove?: (from: number, to: number, promo?: PromoType) => void;
+  /** No Limits (M10): send a finished dash. Without it dashes can't be built on this board. */
+  onDash?: (from: number, path: number[]) => void;
   /** Target-picker mode: squares that can be clicked, and the click handler. */
   targetable?: Set<number> | null;
   onTarget?: (sq: number) => void;
@@ -72,6 +85,7 @@ function BoardImpl(props: BoardProps) {
     lastMove,
     checkSq,
     onMove,
+    onDash,
     targetable,
     onTarget,
     picked,
@@ -128,6 +142,71 @@ function BoardImpl(props: BoardProps) {
     setPromo(null);
   }, [movesFrom]);
 
+  // ----- No Limits dash builder (M10): a selected dasher starts a trail -----
+  const dash = useDash();
+  const dashFrom = onDash && selected !== null && dashesFrom(legal, selected).length ? selected : null;
+  useEffect(() => {
+    if (dashFrom === null) {
+      if (useDash.getState().from !== null) setDash(null);
+    } else if (useDash.getState().from !== dashFrom) setDash(dashFrom);
+  }, [dashFrom]);
+  useEffect(() => () => setDash(null), []);
+  // a dash sent from the dash bar drops the selection too
+  const sent = dash.sent;
+  const sentSeen = useRef(sent);
+  useEffect(() => {
+    if (sentSeen.current === sent) return;
+    sentSeen.current = sent;
+    setSelected(null);
+  }, [sent]);
+  const trail = dashFrom !== null && dash.from === dashFrom ? dash.trail : null;
+  const plan = useMemo(
+    () => (dashFrom !== null && trail ? planDash(w, legal, dashFrom, trail) : null),
+    [dashFrom, trail, legal, w],
+  );
+  const trailAt = useMemo(() => {
+    const m = new Map<number, number>();
+    trail?.forEach((q, i) => m.set(q, i));
+    return m;
+  }, [trail]);
+
+  /** A tap while a dash is being built. True when it was used. */
+  const dashTap = useCallback(
+    (sq: number): boolean => {
+      if (dashFrom === null || !trail || !plan) return false;
+      if (sq === dashFrom) {
+        if (trail.length) setDash(dashFrom, []);
+        else setSelected(null);
+        return true;
+      }
+      const idx = trail.indexOf(sq);
+      if (idx >= 0) {
+        if (idx === trail.length - 1 && plan.ready) {
+          haptic(12);
+          onDash?.(dashFrom, [...trail]);
+          dashSent();
+        } else setDash(dashFrom, trail.slice(0, idx + 1));
+        return true;
+      }
+      if (plan.steps.has(sq) || plan.strikes.has(sq)) {
+        haptic(5);
+        setDash(dashFrom, [...trail, sq]);
+        return true;
+      }
+      const route = routeTo(legal, dashFrom, sq);
+      if (
+        route &&
+        !(trail.length === 0 && (movesFrom.get(dashFrom) ?? []).some((m) => m.to === sq && !m.path))
+      ) {
+        haptic(5);
+        setDash(dashFrom, route);
+        return true;
+      }
+      return false;
+    },
+    [dashFrom, trail, plan, legal, movesFrom, onDash],
+  );
+
   const sqFromPoint = useCallback(
     (clientX: number, clientY: number): number | null => {
       const el = rootRef.current;
@@ -143,7 +222,8 @@ function BoardImpl(props: BoardProps) {
 
   const tryMove = useCallback(
     (from: number, to: number) => {
-      const lm = (movesFrom.get(from) ?? []).find((m) => m.to === to);
+      // a dash is never made by a plain tap or drop (see the dash builder)
+      const lm = (movesFrom.get(from) ?? []).find((m) => m.to === to && !m.path);
       if (!lm) return false;
       if (lm.promo) {
         setPromo({ from, to });
@@ -164,6 +244,7 @@ function BoardImpl(props: BoardProps) {
         return;
       }
       if (promo) return;
+      if (dashTap(sq)) return;
       if (selected !== null) {
         if (sq === selected) {
           setSelected(null);
@@ -176,7 +257,7 @@ function BoardImpl(props: BoardProps) {
         haptic(5);
       } else setSelected(null);
     },
-    [targetable, onTarget, promo, selected, tryMove, movesFrom],
+    [targetable, onTarget, promo, selected, tryMove, movesFrom, dashTap],
   );
 
   // ----- pointer input: tap-tap primary, drag optional (threshold) -----
@@ -186,7 +267,9 @@ function BoardImpl(props: BoardProps) {
     if (sq === null) return;
     setCursor(sq);
     const p = bySq.get(sq);
-    if (!targetable && !promo && p && movesFrom.has(sq)) {
+    // a dasher is never dragged: its run is built a step at a time
+    const dasher = !!onDash && dashesFrom(legal, sq).length > 0;
+    if (!targetable && !promo && p && movesFrom.has(sq) && !dasher && dashFrom === null) {
       drag.current = { pid: p.id, from: sq, startX: e.clientX, startY: e.clientY, active: false };
       (e.target as Element).setPointerCapture?.(e.pointerId);
     } else drag.current = null;
@@ -302,19 +385,30 @@ function BoardImpl(props: BoardProps) {
       const fog = !!fogged?.has(sq);
       const name = squareName(sq, w);
       // statuses are read out too (§10.8: essential info available as text)
-      const sts = p ? p.st.map((x) => STATUS_KINDS[x.k]?.name.toLowerCase() ?? x.k).join(', ') : '';
+      const sts = p
+        ? p.st.map((x) => statusText(x, STATUS_KINDS[x.k]?.name.toLowerCase() ?? x.k)).join(', ')
+        : '';
       const aria = p
         ? `${name}, ${p.color === 0 ? 'white' : 'black'} ${PIECE_NAME[p.type]}${p.ctrl !== p.color ? ' (controlled)' : ''}${sts ? `, ${sts}` : ''}`
         : fog
           ? `${name}, hidden`
           : `${name}, empty`;
       const sqMarks = markBySq.get(sq);
+      const step = trailAt.get(sq);
+      const stepStrike =
+        step !== undefined && dashFrom !== null && isDiag(w, step ? trail![step - 1]! : dashFrom, sq);
       squares.push(
         <div
           key={sq}
           id={`${idBase}-${sq}`}
           role="gridcell"
-          aria-label={aria}
+          aria-label={
+            step !== undefined
+              ? `${aria}, dash step ${step + 1}`
+              : plan?.steps.has(sq) || plan?.strikes.has(sq)
+                ? `${aria}, next dash step`
+                : aria
+          }
           aria-selected={selected === sq}
           className={[
             styles.sq,
@@ -341,7 +435,20 @@ function BoardImpl(props: BoardProps) {
           {preview?.has(sq) && <div className={styles.preview} />}
           {picked?.has(sq) && <div className={styles.picked} />}
           {dragOver === sq && t && <div className={styles.dragOver} />}
-          {showLegal && t && (t.cap ? <div className={styles.ring} /> : <div className={styles.dot} />)}
+          {showLegal &&
+            t &&
+            !(trail && trail.length) &&
+            (t.cap ? <div className={styles.ring} /> : <div className={styles.dot} />)}
+          {step !== undefined && (
+            <div
+              className={styles.dashStep}
+              style={{ ['--dash' as string]: stepStrike ? '#ff3fd2' : SPECTRUM[step % SPECTRUM.length] }}
+            >
+              <span className={styles.dashNum}>{step + 1}</span>
+            </div>
+          )}
+          {plan?.steps.has(sq) && <div className={styles.dashNext} />}
+          {plan?.strikes.has(sq) && <div className={styles.dashStrike} />}
           {sqMarks?.map((mk, i) =>
             mk.label ? (
               <span key={`l${i}`} className={styles.markLabel}>
@@ -393,6 +500,7 @@ function BoardImpl(props: BoardProps) {
       }}
     >
       {squares}
+      <div className={styles.veil} aria-hidden="true" />
       <div className={styles.pieces} aria-hidden="true">
         {pieces.map((p) => {
           if (p.sq < 0) return null;
@@ -411,8 +519,10 @@ function BoardImpl(props: BoardProps) {
                 isDrag ? styles.dragging : '',
                 dying?.has(p.id) ? styles.dying : '',
                 p.ctrl !== p.color && p.ctrl !== 2 ? styles.controlled : '',
-                p.type === 'T' || p.type === 'U' ? styles.mythic : '',
+                p.type === 'T' || p.type === 'U' || p.type === 'L' ? styles.mythic : '',
+                p.type === 'L' && p.ctrl !== p.color && p.ctrl !== 2 ? styles.haywire : '',
                 p.st.some((x) => x.k === 'warded') ? styles.warded : '',
+                trail?.length && p.sq === dashFrom ? styles.dashFrom : '',
               ].join(' ')}
               style={isDrag ? undefined : { transform: `translate(${col * 100}%, ${row * 100}%)` }}
             >
@@ -421,6 +531,22 @@ function BoardImpl(props: BoardProps) {
             </div>
           );
         })}
+        {trail && trail.length > 0 && dashFrom !== null && bySq.get(dashFrom) && (
+          <div
+            className={`${styles.piece} ${styles.dashGhost}`}
+            style={(() => {
+              const { col, row } = toDisplay(trail[trail.length - 1]!, w, h, orientation);
+              return { transform: `translate(${col * 100}%, ${row * 100}%)` };
+            })()}
+          >
+            <PieceSvg
+              type={bySq.get(dashFrom)!.type}
+              tone={bySq.get(dashFrom)!.color as 0 | 1}
+              set={pieceSet}
+              className={styles.svg}
+            />
+          </div>
+        )}
       </div>
       {props.children}
       {promo && (

@@ -661,3 +661,55 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   playing the How to play game while you are in a lobby asks first: "Leave lobby X?", or "Resign
   your online match?" when one is running. A Codex preview or the sandbox borrows the board and
   gives the game back afterwards (an online match keeps receiving updates meanwhile).
+- **No Limits is the third Mythic (EFF-M03, piece `L`).** An instant Effect that summons it where
+  the other two arrive: the empty centre of your third rank (d3/e3, d6/e6), else the nearest empty
+  squares. The Mythic weight is per rarity, so a Mythic still turns up about once in 15 games; each
+  of the three is a third of those. Plan.md A9 has the card row and the rules.
+- **No borrowed names.** The request was a nod to a well-known anime's cyberware. The game never
+  uses that show's, its hero's or its condition's names: the effect is **Overdrive**, the drawback
+  **burnout**, the state after it **haywire**. "No Limits" is a plain phrase and stays.
+- **The dash.** Its move is up to 7 steps, each one square forward, back, left or right onto an
+  empty square, never back over its own trail; it may stop after any step. It never passes
+  through a piece. It captures only diagonally, and only with its first step or its seventh ("its
+  first and last move of the 7" read as step 1 and step 7, so a shorter dash can't end in a
+  strike unless it is a single strike). A seventh-step strike needs six quiet steps before it; a
+  double strike is strike, five quiet steps, strike. A first-step strike may end the dash or start
+  a run. Kings are never struck.
+- **One action, any valid path.** A dash is one `DASH` action carrying the whole path. The legal
+  list has one entry per outcome (where it stops, what it strikes), each with a path that gets
+  there; the server runs the player's path when it is a valid way to that outcome and the listed
+  one otherwise, so a stale or tampered path can never do more than the rules allow.
+- **What it crosses doesn't notice.** Traps, zones and other move hooks trigger only on the square
+  it stops on; squares it only ran across trigger nothing (it is too fast to catch). Zone capture
+  hooks run for each piece it struck. A strike that is intercepted (a parry, a Counter) ends the
+  dash there: the piece stays on the square it struck from, or is destroyed by a reversal. A
+  parrying Parry Terry can only be struck by a one-step dash, never as part of a run.
+- **Check is its diagonal neighbours.** It gives check like a one-step diagonal striker: a king on
+  one of the four diagonal squares next to it is in check. A seventh-step strike from afar is
+  never check (kings can't be struck anyway, and seven-step threats on every king move would make
+  check unreadable). Slowed or a Quagmire limit it to one step; inside a realm it makes plain
+  one-square moves.
+- **Parity.** Each straight step changes square colour and a diagonal one doesn't, so a single
+  strike (step 1 or step 7) always takes a piece on the colour No Limits stands on, and the second
+  strike of a double always takes one on the other colour. A natural rule of thumb for both
+  players; nothing enforces it separately.
+- **Heat and burnout.** Its `overdrive` status counts the owner turns in a row it has dashed (a
+  second dash in the same turn, from an extra move, adds nothing). A turn without a dash cools it
+  to 0. Three in a row is fine; a fourth in a row burns it out: "Haywire!", the heat resets and the
+  opponent controls it for their next turn (it then comes back). Dashes made while the opponent
+  controls it don't count. A thermometer badge shows the heat (1-3) and glows red at 3, when the
+  dash bar warns before the dash that would burn it out.
+- **The opponent never watches it run.** The owner builds the dash on their own screen (tap the
+  piece, then step by step: numbered spectrum squares, strikes outlined in pink, Undo step,
+  Cancel; or one tap on a far square fills in the route with the fewest strikes) and nothing is
+  sent until Go. Both players then see it replayed in Overdrive: the world drains of colour behind
+  scanlines, time stops with a shock ring, the piece blinks through its path one beat per step
+  (strikes hit-stop with a blade cut), every square it leaves keeps a neon afterimage in spectrum
+  order, and colour snaps back where it stops. Reduced motion: no travel, the path lights up. In
+  Fog of War a dash is shown only if every square of its path is visible (the same rule as every
+  other event); otherwise the board just updates.
+- **The bot dashes too.** Its search treats a dash like any move (both strikes count when ordering
+  captures), and it never makes the dash that would burn its No Limits out unless nothing else is
+  legal.
+- **Codex demo.** No Limits' preview uses its own position (a black knight landed on e4, diagonal
+  to d3) so it can show the whole idea: arrive, strike on step 1, run, strike on step 7.

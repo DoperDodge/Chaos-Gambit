@@ -24,6 +24,7 @@ import {
   rngFromSeed,
   rngInt,
   viewToState,
+  moveAction,
   type Action,
   type CardDef,
   type GameState,
@@ -33,6 +34,7 @@ import {
   type RngState,
   type Side,
 } from '../index.js';
+import { DASH_STREAK_MAX, heatOf } from '../engine/mythic.js';
 import { evaluate } from './eval.js';
 import { botLevel, type BotLevel, type BotLevelId } from './levels.js';
 import { MATE, Searcher, moveCode, type SearchLimits } from './search.js';
@@ -86,10 +88,6 @@ export function prepareView(v: GameState, seed = 0): GameState {
 }
 
 const RARITY_VALUE: Record<Rarity, number> = { common: 12, rare: 20, epic: 30, legendary: 45, mythic: 90 };
-
-function moveAction(m: Move): Action {
-  return { t: 'MOVE', from: m.from, to: m.to, ...(m.promo ? { promo: m.promo } : {}) };
-}
 
 interface CardOption {
   action: Action;
@@ -242,9 +240,25 @@ class Brain {
     return { move, note: `depth ${r.depth}, score ${r.score}, ${r.nodes} nodes` };
   }
 
+  /**
+   * No Limits (M10): a 4th dash in a row would burn it out (the opponent runs it for a turn), so
+   * a red-hot one sits still whenever anything else can move.
+   */
+  private cool(moves: Move[]): Move[] {
+    const own = this.s.turn.ownTurn[this.side];
+    const hot = this.s.pieces.filter((p) => {
+      if (p.type !== 'L' || p.color !== this.side || p.ctrl !== this.side) return false;
+      const h = heatOf(p);
+      return h.streak >= DASH_STREAK_MAX && h.turn === own - 1;
+    });
+    if (!hot.length) return moves;
+    const rest = moves.filter((m) => !hot.some((p) => p.id === m.pid));
+    return rest.length ? rest : moves;
+  }
+
   private main(): BotDecision | null {
     const s = this.s;
-    const moves = legalMovesFor(s, this.side);
+    const moves = this.cool(legalMovesFor(s, this.side));
     if (s.config.cards && !this.noCards) {
       const r = this.redraw() ?? this.discardOld() ?? this.cards();
       if (r) return r;
@@ -255,7 +269,7 @@ class Brain {
   }
 
   private extra(): BotDecision {
-    const moves = legalMovesFor(this.s, this.side);
+    const moves = this.cool(legalMovesFor(this.s, this.side));
     if (!moves.length) return { action: { t: 'END_TURN' } };
     const { move, note } = this.chooseMove(moves, 0);
     return { action: moveAction(move), note: `extra: ${note}` };

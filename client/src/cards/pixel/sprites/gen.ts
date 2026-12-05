@@ -901,6 +901,26 @@ const canyon = feat([
 ]);
 const rewind = flipX(OBJECTS.ffwd!);
 
+// The Overdrive heat gauge: a thermometer running hot, heat shimmering off it.
+const heat: Rows = [
+  '................',
+  '.....777........',
+  '.....7i7....9...',
+  '.....7i7...9....',
+  '.....7i7....9...',
+  '.....7a7...9....',
+  '.....7a7........',
+  '.....787....a...',
+  '.....787...a....',
+  '.....787....a...',
+  '....78887...a...',
+  '...7888887......',
+  '...7889887......',
+  '...7888887......',
+  '....78887.......',
+  '.....777........',
+];
+
 export const GENERATED: Record<string, Rows> = {
   smoke,
   chain,
@@ -965,4 +985,5 @@ export const GENERATED: Record<string, Rows> = {
   dice,
   starburst,
   seal,
+  heat,
 };

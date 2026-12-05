@@ -18,6 +18,7 @@ const NOTE: Record<PreviewOutcome, string | null> = {
   set: 'Set face-down. It waits there for its moment.',
   sprung: 'Set face-down, then an enemy piece walks into it.',
   cancelled: 'Set face-down, then it cancels the enemy’s card.',
+  dashed: 'It arrives, then dashes: a strike on the first step, a run, a strike on the seventh.',
 };
 
 /** Resolves when the animation director has played everything queued. */

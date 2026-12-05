@@ -15,6 +15,8 @@ interface Shape {
   detail?: boolean;
   /** Filled with the detail colour (eyes). */
   dot?: boolean;
+  /** A path filled with the detail colour (No Limits' visor). */
+  ink?: boolean;
   /** The Mythic gem (M9): always pink with a glint, whatever the side's colours. */
   gem?: boolean;
 }
@@ -107,9 +109,44 @@ const SHAPES: Record<PieceType, Shape[]> = {
     { d: 'M42 42 Q50 48 58 42', detail: true },
     { circle: [50, 20.5, 3.4], gem: true },
   ],
+  // M10 No Limits: a runner leaning into the dash, visor down, hair streaming back, a spine implant.
+  L: [
+    { d: BASE },
+    { d: 'M33 80 L41 53 Q43 46 50 46 H59 Q66 46 67 53 L71 80 Z' },
+    { d: 'M38 49.5 Q38 44 44 44 H64 Q70 44 70 49.5 Q70 55 64 55 H44 Q38 55 38 49.5 Z' },
+    { d: 'M44 20 L17 12 L42 27 Z' },
+    { d: 'M44 27 L12 25 L44 33 Z' },
+    { d: 'M46 34 L19 39 L48 38 Z' },
+    { circle: [57, 27.5, 14] },
+    { d: 'M43.5 25 L71 20.5 L71.5 28 L44.5 32.5 Z', ink: true },
+    { d: 'M47 60 H55 M45.5 66.5 H54.5 M44 73 H54', detail: true },
+    { d: 'M8 57 H27 M5 66 H25 M10 75 H26', detail: true },
+    { circle: [54, 49.5, 3.4], gem: true },
+  ],
 };
 
 const GEM = '#ff4fd8';
+
+const silhouettes = new Map<PieceType, string>();
+/**
+ * The outline of a piece as one SVG path in its 100x100 box (filled shapes only, circles as two
+ * arcs): No Limits' Overdrive draws its afterimages with it on the VFX canvas (M10).
+ */
+export function pieceSilhouette(type: PieceType): string {
+  let d = silhouettes.get(type);
+  if (d === undefined) {
+    d = SHAPES[type]
+      .filter((s) => !s.detail && !s.dot && !s.ink)
+      .map((s) => {
+        if (!s.circle) return s.d ?? '';
+        const [cx, cy, r] = s.circle;
+        return `M${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} Z`;
+      })
+      .join(' ');
+    silhouettes.set(type, d);
+  }
+  return d;
+}
 
 export type PieceSet = 'chaos' | 'minimal';
 
@@ -137,6 +174,7 @@ const LETTER: Record<PieceType, string> = {
   D: 'D',
   T: 'T',
   U: 'U',
+  L: 'L',
 };
 
 function PieceSvgImpl({ type, tone, set = 'chaos', className }: PieceSvgProps) {
@@ -149,7 +187,7 @@ function PieceSvgImpl({ type, tone, set = 'chaos', className }: PieceSvgProps) {
           cy="52"
           r={type === 'P' ? 24 : 34}
           fill={c.fill}
-          stroke={type === 'T' || type === 'U' ? GEM : c.line}
+          stroke={type === 'T' || type === 'U' || type === 'L' ? GEM : c.line}
           strokeWidth="4"
         />
         {LETTER[type] && (
@@ -201,6 +239,8 @@ function PieceSvgImpl({ type, tone, set = 'chaos', className }: PieceSvgProps) {
               stroke={s.dot ? 'none' : c.line}
               strokeWidth={3}
             />
+          ) : s.ink ? (
+            <path key={i} d={s.d} fill={c.detail} stroke={c.line} strokeWidth={2} />
           ) : s.detail ? (
             <path key={i} d={s.d} fill="none" stroke={c.detail} strokeWidth={2.4} opacity={0.85} />
           ) : (

@@ -11,6 +11,7 @@ import {
   rngFromSeed,
   rngInt,
   seedFromInt,
+  moveAction,
   type Action,
   type ApplyResult,
   type GameConfig,
@@ -112,12 +113,7 @@ export function pass(s: GameState, plies: number, seed = 1): GameState {
     const ms = legalMovesFor(s, s.turn.side).filter((m) => m.cap === undefined);
     const pool = ms.length ? ms : legalMovesFor(s, s.turn.side);
     const m = pool[rngInt(rng, pool.length)]!;
-    s = applyOrThrow(s, s.turn.side, {
-      t: 'MOVE',
-      from: m.from,
-      to: m.to,
-      ...(m.promo ? { promo: m.promo } : {}),
-    }).state;
+    s = applyOrThrow(s, s.turn.side, moveAction(m)).state;
   }
   return s;
 }

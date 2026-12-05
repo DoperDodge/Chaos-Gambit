@@ -5,8 +5,11 @@
  * (walls about to rise, pieces about to spawn) to aim at the right squares.
  */
 import type { BespokeKey, CardDef, GameEvent } from '@cg/shared';
+import { SPECTRUM } from '../board/dash';
+import { pieceSilhouette } from '../board/PieceSvg';
 import type { Anchor } from './templates';
 import {
+  afterimage,
   after,
   allSquares,
   aura,
@@ -20,11 +23,13 @@ import {
   implode,
   MIDDLE,
   pieceFx,
+  pointOf,
   push,
   ring,
   shake,
   sigil,
   SKY,
+  streak,
   trail,
   vignette,
   zone,
@@ -266,6 +271,39 @@ export const SCENES: Record<BespokeKey, Scene> = {
     after(1150, () => {
       PRISM.forEach((col, i) => after(i * 90, () => ring(at, col, 1000, 2 + i * 0.6, 0.08)));
       glyph(at, 'ward', 900, 0.7);
+    });
+  },
+
+  noLimits(a, c) {
+    const at = spawned(c.rest)[0] ?? a.main;
+    dim(0.55, 2200);
+    vignette('rgba(57,255,136,0.7)', 2300);
+    // It boots: a raster scan runs down the board, then seven spectrum afterimages converge on
+    // its square from every side at once, and the implant lights up.
+    for (let row = 0; row < 8; row++)
+      after(row * 45, () =>
+        streak({ x: -0.5, y: row + 0.5 }, { x: 8.5, y: row + 0.5 }, '#39ff88', 380, 0.03),
+      );
+    const shape = pieceSilhouette('L');
+    const centre = pointOf(at);
+    SPECTRUM.forEach((col, i) => {
+      const ang = (i / SPECTRUM.length) * Math.PI * 2 - Math.PI / 2;
+      const dx = Math.cos(ang) * 1.7;
+      const dy = Math.sin(ang) * 1.7;
+      after(380 + i * 60, () =>
+        afterimage({ x: centre.x + dx, y: centre.y + dy }, shape, col, 640, {
+          alpha: 0.75,
+          drift: { x: -dx, y: -dy },
+        }),
+      );
+    });
+    after(900, () => {
+      flash([at], '#d9fff0', 320, 0.85);
+      burst(at, ['#39ff88', '#22e3ff', '#ffffff', '#ff3fd2'], 40, { spark: true, speed: 1.6 });
+      ring(at, '#39ff88', 700, 1.8, 0.14);
+      after(120, () => ring(at, '#22e3ff', 760, 2.6, 0.08));
+      glyph(at, 'runner', 1100, 1.1);
+      shake(4, 260);
     });
   },
 

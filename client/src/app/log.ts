@@ -34,6 +34,7 @@ const ICON: Record<PieceType, string> = {
   D: '🐉',
   T: 'T',
   U: 'U',
+  L: 'L',
 };
 let seq = 1;
 
@@ -129,6 +130,7 @@ export function formatEvents(
             .find((e) => e.t === 'PIECE_TRANSFORMED' && e.promo && e.pid === ev.pid);
           text = `${ICON[ev.type]} ${sqName(ev.from, w(ev.board))}${ev.capture ? '×' : '→'}${sqName(ev.to, w(ev.board))}`;
           if (ev.ep) text += ' e.p.';
+          if (ev.path) text += ` · ${ev.path.length}-step dash`;
           if (promo && promo.t === 'PIECE_TRANSFORMED') text += ` =${ICON[promo.to]}`;
           if (ev.extra) text = `(extra) ${text}`;
           if (ev.board !== 0) text = `[realm] ${text}`;
@@ -282,6 +284,15 @@ export function formatEvents(
         break;
       case 'DRAW_DECLINED':
         out.push({ id: seq++, side: ev.side, text: `${names[ev.side]} declined the draw`, kind: 'system' });
+        break;
+      case 'FX':
+        if (ev.key === 'burnout')
+          out.push({
+            id: seq++,
+            side: null,
+            text: 'No Limits burnt out: it works for the other side next turn',
+            kind: 'system',
+          });
         break;
       default:
         break;

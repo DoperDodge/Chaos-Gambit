@@ -92,6 +92,8 @@ export const PIECE_VALUE: Record<PieceType, number> = {
   // Mythic summons: Terry is a short-range queen; Bounce Back is slow but wards two pieces.
   T: 5,
   U: 3,
+  // No Limits: a seven-step dash that only strikes diagonally, on its first and seventh step.
+  L: 5,
 };
 export const PIECE_NAME: Record<PieceType, string> = {
   P: 'pawn',
@@ -103,6 +105,7 @@ export const PIECE_NAME: Record<PieceType, string> = {
   D: 'dragon',
   T: 'Parry Terry',
   U: 'Bounce Back',
+  L: 'No Limits',
 };
 export const SIDE_NAME = ['White', 'Black'] as const;
 

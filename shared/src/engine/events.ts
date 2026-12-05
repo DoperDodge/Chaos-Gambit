@@ -33,6 +33,8 @@ export type GameEvent =
       ep?: boolean;
       extra?: boolean;
       free?: string;
+      /** A No Limits dash (M10): every square it ran across, in order (the last is `to`). */
+      path?: number[];
     }
   | { t: 'PIECE_CAPTURED'; board: number; pid: number; sq: number; type: PieceType; color: Side; by: number }
   | {

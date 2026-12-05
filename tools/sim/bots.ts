@@ -33,6 +33,7 @@ import {
   rngInt,
   rngPick,
   unmakeMove,
+  moveAction,
   type Action,
   type ApplyResult,
   type GameState,
@@ -54,10 +55,6 @@ export interface BotTurn {
   result: Extract<ApplyResult, { ok: true }>;
   /** Card played by this action (for stats). */
   card?: string;
-}
-
-function moveAction(m: Move): Action {
-  return { t: 'MOVE', from: m.from, to: m.to, ...(m.promo ? { promo: m.promo } : {}) };
 }
 
 const val = (p: PPiece) => (p.type === 'K' ? 0 : PIECE_VALUE[p.type]);

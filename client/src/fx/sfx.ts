@@ -90,6 +90,26 @@ const SOUNDS: Record<string, Tone[]> = {
     { f: 1900, to: 1400, ms: 90, type: 'square', gain: 0.06 },
     { f: 2600, ms: 160, type: 'triangle', gain: 0.08, delay: 10 },
   ],
+  // M10 No Limits: time drops out (a falling sweep under a high whine), each step a dry tick, a
+  // strike a bright cut, time snapping back (a rising sweep), and a burnout (a sputtering buzz).
+  overdrive: [
+    { f: 900, to: 90, ms: 380, type: 'sawtooth', gain: 0.05 },
+    { f: 3200, to: 2400, ms: 420, type: 'sine', gain: 0.03, delay: 40 },
+  ],
+  step: [{ f: 2200, to: 1600, ms: 24, type: 'square', gain: 0.025 }],
+  slash: [
+    { f: 3000, to: 700, ms: 110, type: 'sawtooth', gain: 0.06 },
+    { f: 220, to: 90, ms: 140, type: 'square', gain: 0.07, delay: 30 },
+  ],
+  snap: [
+    { f: 120, to: 1300, ms: 220, type: 'sawtooth', gain: 0.045 },
+    { f: 1568, ms: 160, type: 'triangle', gain: 0.05, delay: 180 },
+  ],
+  burnout: [
+    { f: 160, to: 60, ms: 160, type: 'square', gain: 0.07 },
+    { f: 140, to: 70, ms: 160, type: 'square', gain: 0.07, delay: 180 },
+    { f: 1800, to: 300, ms: 260, type: 'sawtooth', gain: 0.04, delay: 360 },
+  ],
 };
 
 export function sfx(key: string): void {

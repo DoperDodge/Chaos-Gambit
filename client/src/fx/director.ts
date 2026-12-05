@@ -50,26 +50,30 @@ export const useDisplay = create<DisplayStore>(() => ({
   busy: false,
 }));
 
-interface Beat {
+export interface Beat {
   ms: number;
   start(d: Draft): void;
   end?(d: Draft): void;
 }
 
-interface Draft {
+export interface Draft {
   view: PlayerView;
   dying: Set<number>;
   snap: Set<number>;
 }
 
 /** Per-event-type beat builders. The card layer adds more in M4/M6 via `registerBeat`. */
-type BeatBuilder = (
+export type BeatBuilder = (
   ev: GameEvent,
   ctx: { next: GameEvent | undefined; rest: readonly GameEvent[] },
 ) => Beat | Beat[] | null;
 const builders = new Map<string, BeatBuilder>();
 export function registerBeat(type: GameEvent['t'], b: BeatBuilder): void {
   builders.set(type, b);
+}
+/** The builder registered for an event type (to wrap it, as No Limits' Overdrive does). */
+export function beatBuilder(type: GameEvent['t']): BeatBuilder | undefined {
+  return builders.get(type);
 }
 
 let flashSeq = 1;
@@ -98,10 +102,10 @@ export function showBanner(
   );
 }
 
-function patchPiece(d: Draft, pid: number, patch: Partial<PieceView>): void {
+export function patchPiece(d: Draft, pid: number, patch: Partial<PieceView>): void {
   d.view = { ...d.view, pieces: d.view.pieces.map((p) => (p.id === pid ? { ...p, ...patch } : p)) };
 }
-function removePiece(d: Draft, pid: number): void {
+export function removePiece(d: Draft, pid: number): void {
   d.view = { ...d.view, pieces: d.view.pieces.filter((p) => p.id !== pid) };
   d.dying.delete(pid);
 }

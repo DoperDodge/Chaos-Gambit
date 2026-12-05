@@ -26,6 +26,7 @@ import { SCENES } from './scenes';
 import { sfx } from './sfx';
 import { anchorOf, playTemplate, type Anchor } from './templates';
 import * as vfx from './vfx';
+import './overdrive';
 
 /** Card beat lengths per rarity (§11 tier budgets; the board effect overlaps the next beats). */
 const TIER_MS: Record<Rarity, number> = {
@@ -747,6 +748,30 @@ const FX: Record<string, (sqs: number[]) => void> = {
     vfx.ring(at, '#ff4fd8', 380, 1.05, 0.22);
     vfx.after(160, () => vfx.ring(at, '#63e3ea', 420, 1.5, 0.14));
     vfx.glyph(at, 'boomerang', 650, 0.52);
+  },
+  // No Limits burns out (M10): it shorts out in red, sparks and smoke, and goes haywire.
+  burnout(sqs) {
+    const at = sqs[0]!;
+    sfx('burnout');
+    vfx.flash([at], '#ff3b3b', 420, 0.7);
+    vfx.crackle({ x: vfx.pointOf(at).x - 0.6, y: vfx.pointOf(at).y - 0.7 }, at, '#ff5e5e', 380);
+    vfx.after(120, () =>
+      vfx.crackle({ x: vfx.pointOf(at).x + 0.7, y: vfx.pointOf(at).y - 0.5 }, at, '#22e3ff', 320),
+    );
+    vfx.burst(at, ['#ff3b3b', '#ffd84a', '#ffffff'], 30, { spark: true, speed: 1.4 });
+    vfx.after(260, () =>
+      vfx.burst(at, ['#57534e', '#a8a29e', '#292524'], 16, { gravity: -0.6, speed: 0.35, life: 1.2 }),
+    );
+    vfx.ring(at, '#ff3b3b', 600, 1.5, 0.16);
+    vfx.glyph(at, 'heat', 900, 0.62);
+    vfx.shake(5, 320);
+    showBanner(
+      'Haywire!',
+      'No Limits overheated: it works for the other side next turn',
+      'burnout',
+      1900,
+      '♨️',
+    );
   },
 };
 

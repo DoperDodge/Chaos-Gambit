@@ -51,7 +51,7 @@ function MythicSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =
   return (
     <div className={page.field}>
       <span>
-        Mythic cards<small>Parry Terry and Bounce Back: about one pull in 15 games.</small>
+        Mythic cards<small>Parry Terry, Bounce Back and No Limits: about one pull in 15 games.</small>
       </span>
       <button
         className={page.switch}

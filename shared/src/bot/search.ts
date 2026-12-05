@@ -45,9 +45,16 @@ export interface SearchResult {
 
 const promoIdx = (p: PieceType | undefined): number =>
   p === 'Q' ? 4 : p === 'R' ? 3 : p === 'B' ? 2 : p === 'N' ? 1 : 0;
-/** Compact move code for the TT, killers and history. */
+/** Compact move code for the TT, killers and history (a dash's first-step strike square too, M10). */
 export const moveCode = (m: Move): number =>
-  m.from | (m.to << 6) | (promoIdx(m.promo) << 12) | (m.parry ? 1 << 15 : 0);
+  m.from |
+  (m.to << 6) |
+  (promoIdx(m.promo) << 12) |
+  (m.parry ? 1 << 15 : 0) |
+  (m.cap1 !== undefined ? (m.path![0]! + 1) << 16 : 0);
+
+/** Does `m` take anything (a No Limits dash may strike on its first step only, M10)? */
+const takes = (m: Move): boolean => m.cap !== undefined || m.cap1 !== undefined;
 
 const TT_EXACT = 1;
 const TT_LOWER = 2;
@@ -359,7 +366,7 @@ export class Searcher {
         scores[bi] = ts;
       }
       const m = moves[n]!;
-      const quiet = m.cap === undefined && !m.promo;
+      const quiet = !takes(m) && !m.promo;
       if (futile && quiet && legal > 0) continue;
       // late move pruning at shallow depth
       if (!pvNode && !inCheck && quiet && depth <= 3 && quietsTried > 3 + depth * depth * 2 && legal > 0)
@@ -431,12 +438,14 @@ export class Searcher {
       if (code === ttMove) scores[i] = 1 << 24;
       else if (m.parry)
         scores[i] = -100000; // a parried capture just loses the capturer
-      else if (m.cap !== undefined || m.promo) {
+      else if (takes(m) || m.promo) {
         const victim = m.cap !== undefined ? cells[m.capSq ?? m.to] : null;
+        const first = m.cap1 !== undefined ? cells[m.path![0]!] : null;
         const attacker = cells[m.from];
         scores[i] =
           100000 +
-          (victim ? valueOf(victim.type) * 10 : 0) -
+          (victim ? valueOf(victim.type) * 10 : 0) +
+          (first ? valueOf(first.type) * 10 : 0) -
           (attacker ? valueOf(attacker.type) : 0) +
           (m.promo ? valueOf(m.promo) : 0);
       } else if (code === k0) scores[i] = 90000;
@@ -464,11 +473,12 @@ export class Searcher {
     const cand: Move[] = [];
     const sc: number[] = [];
     for (const m of moves) {
-      if (!inCheck && ((m.cap === undefined && !m.promo) || m.parry)) continue;
+      if (!inCheck && ((!takes(m) && !m.promo) || m.parry)) continue;
       let s = 0;
-      if (m.cap !== undefined && !m.parry) {
-        const victim = cells[m.capSq ?? m.to];
-        const v = victim ? valueOf(victim.type) : 0;
+      if (takes(m) && !m.parry) {
+        const victim = m.cap !== undefined ? cells[m.capSq ?? m.to] : null;
+        const first = m.cap1 !== undefined ? cells[m.path![0]!] : null;
+        const v = (victim ? valueOf(victim.type) : 0) + (first ? valueOf(first.type) : 0);
         // delta pruning: even winning the piece can't reach alpha
         if (!inCheck && !m.promo && best + v + 200 < alpha) continue;
         s = v * 10 - (cells[m.from] ? valueOf(cells[m.from]!.type) : 0);

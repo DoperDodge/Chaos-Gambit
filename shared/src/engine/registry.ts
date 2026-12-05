@@ -38,6 +38,9 @@ export interface MoveInfo {
   /** The piece that was captured (already off the board). */
   victim?: Piece;
   capSq?: number;
+  /** A No Limits dash's first-step victim and its square (M10). */
+  victim1?: Piece;
+  capSq1?: number;
 }
 
 export interface MoveHooks {

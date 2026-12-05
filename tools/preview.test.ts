@@ -10,7 +10,7 @@ describe('Codex previews', () => {
   const scripts = new Map(allCards().map((c) => [c.id, buildPreview(c.id)] as const));
 
   it('every card has a preview whose steps replay cleanly', () => {
-    expect(scripts.size).toBe(252);
+    expect(scripts.size).toBe(253);
     for (const [id, sc] of scripts) {
       expect(sc, id).not.toBeNull();
       let s = sc!.start;
@@ -47,8 +47,27 @@ describe('Codex previews', () => {
     }
   });
 
+  it('No Limits arrives, then dashes with a strike on its first step and its seventh', () => {
+    const sc = scripts.get('EFF-M03')!;
+    expect(sc.outcome).toBe('dashed');
+    expect(sc.steps.map((x) => [x.actor, x.action.t])).toEqual([
+      [sc.side, 'PLAY_CARD'],
+      [sc.side, 'DASH'],
+    ]);
+    let s = sc.start;
+    const events = sc.steps.flatMap((step) => {
+      const r = apply(s, step.actor, step.action);
+      if (!r.ok) throw new Error(r.error);
+      s = r.state;
+      return r.events.map((e) => e.ev);
+    });
+    const dash = events.find((e) => e.t === 'PIECE_MOVED' && e.path);
+    expect(dash && dash.t === 'PIECE_MOVED' ? dash.path : []).toHaveLength(7);
+    expect(events.filter((e) => e.t === 'PIECE_CAPTURED')).toHaveLength(2);
+  });
+
   it('ordinary cards are simply played by their owner', () => {
-    for (const c of allCards().filter((d) => d.placement !== 'set')) {
+    for (const c of allCards().filter((d) => d.placement !== 'set' && d.id !== 'EFF-M03')) {
       const sc = scripts.get(c.id)!;
       expect(sc.outcome, c.id).toBe('played');
       expect(sc.steps).toHaveLength(1);

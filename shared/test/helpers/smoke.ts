@@ -28,6 +28,7 @@ import {
   rngFromSeed,
   rngInt,
   seedFromInt,
+  moveAction,
   type Action,
   type GameState,
   type Pick,
@@ -64,7 +65,7 @@ function position(id: string, seed: number, o: { plies: number; fullHand: boolea
     const ms = legalMovesFor(s, side);
     if (!ms.length) break;
     const m = ms[rngInt(rng, ms.length)]!;
-    const r = apply(s, side, { t: 'MOVE', from: m.from, to: m.to, ...(m.promo ? { promo: m.promo } : {}) });
+    const r = apply(s, side, moveAction(m));
     if (!r.ok) break;
     s = r.state;
     // settle any prompt the move opened (none expected without cards)

@@ -1,6 +1,6 @@
 /** Applying a chosen chess move to the real state (captures, castling, en passant, promotion). */
 import { deletePiece, mustPiece, relocate } from './board.js';
-import { guardBlocks, spendParry } from './mythic.js';
+import { guardBlocks, noteDash, spendParry } from './mythic.js';
 import { destroyPiece, forgetPiece } from './ops/pieces.js';
 import { SYSTEM, type Ctx } from './registry.js';
 import type { Fate, Move, Piece } from './types.js';
@@ -67,8 +67,96 @@ export interface MoveOutcome {
   intercepted: 'reverse' | 'negate' | null;
 }
 
+/**
+ * A No Limits dash (M10): the piece runs its whole path in one go. The strikes resolve in order,
+ * the first step's (`cap1`) then the last step's (`cap`); one that is intercepted (a parry, a
+ * Counter) ends the dash right there: the piece stays on the square it struck from, or is
+ * destroyed by a 'reverse'. Capture hooks run once the piece has stopped, then the move hooks
+ * for the square it stopped on (the squares it only ran across trigger nothing).
+ */
+function performDash(ctx: Ctx, m: Move, opts: { extra?: boolean }): MoveOutcome {
+  const s = ctx.s;
+  const t = s.turn;
+  const p = mustPiece(s, m.pid);
+  const path = m.path!;
+  const taken: { victim: Piece; sq: number }[] = [];
+  let ran = path.length;
+  let intercepted: MoveOutcome['intercepted'] = null;
+  const strike = (id: number, last: boolean): void => {
+    const victim = mustPiece(s, id);
+    const verdict =
+      last && m.parry ? parryCapture(ctx, p, victim, m) : SYSTEM.moves.beforeCapture?.(ctx, p, victim, m);
+    if (verdict) {
+      intercepted = verdict;
+      ran = last ? path.length - 1 : 0;
+      return;
+    }
+    const sq = victim.sq;
+    removeCaptured(ctx, victim, p);
+    taken.push({ victim, sq });
+  };
+  if (m.cap1 !== undefined) strike(m.cap1, false);
+  if (!intercepted && m.cap !== undefined) strike(m.cap, true);
+
+  const alive = (): boolean => s.pieces.includes(p) && p.sq >= 0;
+  const trail = path.slice(0, ran);
+  const to = trail.length ? trail[trail.length - 1]! : m.from;
+  const captured = taken.length > 0;
+  if (alive() && to !== m.from) {
+    relocate(s, p, to);
+    p.moved = true;
+    p.lastMoved = t.ownTurn[p.color];
+    ctx.log.emit({
+      t: 'PIECE_MOVED',
+      board: m.board,
+      pid: p.id,
+      from: m.from,
+      to,
+      type: p.type,
+      ctrl: p.ctrl,
+      path: trail,
+      ...(captured ? { capture: true } : {}),
+      ...(opts.extra ? { extra: true } : {}),
+    });
+  }
+  for (const c of taken) {
+    SYSTEM.moves.afterCapture?.(ctx, p, c.victim, c.sq, m.board);
+    forgetPiece(ctx, c.victim.id);
+  }
+
+  s.ep = null;
+  t.ply++;
+  if (captured || intercepted) {
+    t.noProgress = 0;
+    s.history.reps = [];
+  } else t.noProgress++;
+  t.captures += taken.length;
+  t.lastMove = { board: m.board, from: m.from, to, pid: p.id, capture: captured };
+  if (!alive()) return { captured, intercepted };
+  if (m.board === 0 && p.ctrl !== 2)
+    s.players[p.ctrl].lastMove = { pid: p.id, from: m.from, to, capture: captured, seq: t.seq };
+  noteDash(ctx, p);
+  if (to === m.from && !captured) return { captured, intercepted };
+
+  const last = taken.find((c) => c.victim.id === m.cap);
+  const first = taken.find((c) => c.victim.id === m.cap1);
+  SYSTEM.moves.afterMove?.(
+    ctx,
+    p,
+    { ...m, to, path: trail },
+    {
+      captured,
+      extra: !!opts.extra,
+      ...(last ? { victim: last.victim, capSq: last.sq } : {}),
+      ...(first ? { victim1: first.victim, capSq1: first.sq } : {}),
+    },
+  );
+  return { captured, intercepted };
+}
+
 /** Apply a legal move `m` (already validated) to `ctx.s`. */
 export function performMove(ctx: Ctx, m: Move, opts: { extra?: boolean } = {}): MoveOutcome {
+  if (m.path) return performDash(ctx, m, opts);
   const s = ctx.s;
   const t = s.turn;
   const p = mustPiece(s, m.pid);

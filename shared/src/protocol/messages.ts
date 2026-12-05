@@ -37,6 +37,7 @@ const picks = z.array(PickSchema).max(12);
 
 export const ActionSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('MOVE'), from: sq, to: sq, promo: promo.optional() }),
+  z.object({ t: z.literal('DASH'), from: sq, path: z.array(sq).min(1).max(7) }),
   z.object({ t: z.literal('END_TURN') }),
   z.object({ t: z.literal('PLAY_CARD'), iid: z.number().int().min(0), picks }),
   z.object({ t: z.literal('ACTIVATE_PRIMED'), iid: z.number().int().min(0), picks }),
