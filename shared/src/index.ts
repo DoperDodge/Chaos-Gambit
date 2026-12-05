@@ -21,7 +21,7 @@ export * from './engine/invariants.js';
 export * from './engine/view-state.js';
 export * from './engine/clock.js';
 // No Limits (M10): the client shows its heat and builds its Codex demo from these.
-export { DASH_STREAK_MAX, NO_LIMITS_ID } from './engine/mythic.js';
+export { BURNOUT_TURNS, DASH_STREAK_MAX, NO_LIMITS_ID } from './engine/mythic.js';
 export * from './cards/modes.js';
 export * from './protocol/messages.js';
 export * from './engine/kinds.js';

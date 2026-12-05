@@ -11,8 +11,8 @@
  *    capture them and no enemy card affects them.
  *
  *  - No Limits ('L', status `overdrive`, M10): its moves are dashes (movegen `genDash`). The
- *    status counts the run of consecutive own turns its owner dashed with it; the fourth in a row
- *    burns it out: the opponent controls it for their next turn (`noteDash`).
+ *    status counts the run of consecutive own turns its owner dashed with it; the third in a row
+ *    burns it out: the opponent controls it for their next two turns (`noteDash`).
  *
  * Phases flip at the end of every enemy turn (`flipMythicPhases`), so extra turns and changes of
  * controller keep the rhythm. Wards are recomputed whenever the engine settles (`refreshMythics`).
@@ -156,8 +156,10 @@ export function flipMythicPhases(ctx: Ctx, side: Side): void {
 // No Limits (M10): heat and burnout
 // ---------------------------------------------------------------------------------------------
 
-/** Consecutive own turns a No Limits may dash; one more burns it out. */
-export const DASH_STREAK_MAX = 3;
+/** Consecutive own turns a No Limits may dash; one more burns it out (Ulo, M10: 2, was 3). */
+export const DASH_STREAK_MAX = 2;
+/** How many of the opponent's turns a burnt-out No Limits works for them (Ulo, M10: 2, was 1). */
+export const BURNOUT_TURNS = 2;
 /** The card that summons No Limits (source of its burnout). */
 export const NO_LIMITS_ID = 'EFF-M03';
 
@@ -187,8 +189,9 @@ function setHeat(p: Piece, h: Heat): void {
 
 /**
  * Its owner dashed with No Limits (any move of it counts). A dash on the turn after the last one
- * extends the run, a later one starts a new run; the fourth in a row burns it out: its heat
- * resets and the opponent controls it for their next turn. Installed by the card layer
+ * extends the run, a later one starts a new run; one more than `DASH_STREAK_MAX` in a row burns
+ * it out: its heat resets and the opponent controls it for their next `BURNOUT_TURNS` turns.
+ * Installed by the card layer
  * (`setController` lives in ops), so the engine core stays free of ops imports.
  */
 let burnout: ((ctx: Ctx, p: Piece, to: Side) => void) | null = null;

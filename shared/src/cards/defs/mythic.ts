@@ -89,6 +89,6 @@ summon(
   '🦾',
   'noLimits',
   'Choose where No Limits arrives.',
-  'No Limits arrives on the centre of your third rank. Its move is a dash: up to 7 steps, each 1 square forward, back, left or right onto an empty square, never back over its own trail. It captures only diagonally, and only with its first step or its seventh (a dash may do both). Your opponent never watches it run: they see the whole dash at once, replayed in Overdrive. Burnout: dash with it on 3 of your turns in a row and it is red hot; a 4th in a row and it goes haywire: your opponent controls it for their next turn.',
+  'No Limits arrives on the centre of your third rank. Its move is a dash: up to 7 steps, each 1 square forward, back, left or right onto an empty square, never back over its own trail. It captures only diagonally, and only with its first step or its seventh (a dash may do both). Your opponent never watches it run: they see the whole dash at once, replayed in Overdrive. Burnout: dash with it on 2 of your turns in a row and it is red hot; a 3rd in a row and it goes haywire: your opponent controls it for their next 2 turns.',
   'Seven steps before your next heartbeat. The body keeps the receipt.',
 );

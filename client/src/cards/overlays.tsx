@@ -108,7 +108,7 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
       const name = STATUS_KINDS[st.k]!.name;
       if (st.k === 'overdrive') {
         const h = heatOf(st);
-        if (h >= DASH_STREAK_MAX) return `${name}: red hot, a 4th dash in a row burns it out`;
+        if (h >= DASH_STREAK_MAX) return `${name}: red hot, one more dash in a row burns it out`;
         return h ? `${name}: heat ${h}/${DASH_STREAK_MAX}` : `${name}: cool`;
       }
       if (st.k === 'warded') return name;

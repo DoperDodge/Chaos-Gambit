@@ -255,8 +255,8 @@ class Brain {
   }
 
   /**
-   * No Limits (M10): a 4th dash in a row would burn it out (the opponent runs it for a turn), so
-   * a red-hot one sits still whenever anything else can move.
+   * No Limits (M10): one more dash in a row than `DASH_STREAK_MAX` would burn it out (the
+   * opponent runs it for two turns), so a red-hot one sits still whenever anything else can move.
    */
   private cool(moves: Move[]): Move[] {
     const own = this.s.turn.ownTurn[this.side];

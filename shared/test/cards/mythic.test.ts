@@ -305,19 +305,17 @@ describe('EFF-M03 No Limits', () => {
     expect(dashes(w, 'c5').some((m) => m.cap === at(w, 'd6')!.id && m.path!.length === 1)).toBe(true);
   });
 
-  it('burns out on a 4th turn in a row: the opponent controls it for their next turn', () => {
+  it('burns out on a 3rd turn in a row: the opponent controls it for their next 2 turns', () => {
     let s = cardGame({ fen: '7k/8/8/8/3L4/8/8/K7 w - - 0 1' });
     const L = () => s.pieces.find((p) => p.type === 'L')!;
     s = dash(s, 'd4', 'd5').state;
     expect(heatOf(L()).streak).toBe(1);
     s = moves(s, 'h8g8');
     s = dash(s, 'd5', 'd4').state;
-    s = moves(s, 'g8h8');
-    s = dash(s, 'd4', 'd5').state;
-    expect(heatOf(L()).streak).toBe(3);
+    expect(heatOf(L()).streak).toBe(2);
     expect(L().ctrl).toBe(0);
-    s = moves(s, 'h8g8');
-    const r = dash(s, 'd5', 'd4');
+    s = moves(s, 'g8h8');
+    const r = dash(s, 'd4', 'd5');
     s = r.state;
     expect(L()).toMatchObject({ ctrl: 1, color: 0 });
     expect(heatOf(L()).streak).toBe(0);
@@ -325,12 +323,17 @@ describe('EFF-M03 No Limits', () => {
     expect(r.events.map((e) => e.ev)).toContainEqual(
       expect.objectContaining({ t: 'PIECE_CONTROL', ctrl: 1 }),
     );
-    // Black runs it (no heat for them), then it comes home.
-    expect(dashes(s, 'd4').length).toBeGreaterThan(0);
-    s = dash(s, 'd4', 'c4', 'b4').state;
+    // Black runs it on both of its next turns (no heat for them); in between it isn't White's.
+    s = dash(s, 'd5', 'c5', 'b5').state;
+    expect(L()).toMatchObject({ ctrl: 1, sq: parseSq('b5') });
+    expect(dashes(s, 'b5')).toHaveLength(0);
+    s = moves(s, 'a1b1');
+    expect(dashes(s, 'b5').length).toBeGreaterThan(0);
+    s = dash(s, 'b5', 'b4').state;
+    // Black's two turns are over: it comes home, cool.
     expect(L()).toMatchObject({ ctrl: 0, sq: parseSq('b4') });
     expect(heatOf(L()).streak).toBe(0);
-    s = dash(s, 'b4', 'b5').state;
+    s = dash(s, 'b4', 'b3').state;
     expect(heatOf(L()).streak).toBe(1);
   });
 

@@ -26,7 +26,13 @@ import {
 import { removeEffect } from '../engine/ops/effects.js';
 import { getPlayerStatus, playerStatuses, removePlayerStatus } from '../engine/ops/player.js';
 import { expireStatus, hasStatus } from '../engine/ops/status.js';
-import { installBurnout, installSourceClass, NO_LIMITS_ID, withSource } from '../engine/mythic.js';
+import {
+  BURNOUT_TURNS,
+  installBurnout,
+  installSourceClass,
+  NO_LIMITS_ID,
+  withSource,
+} from '../engine/mythic.js';
 import { EVENT_FILTERS, VISIBILITY } from '../engine/project.js';
 import { installCardSystem, type Ctx, type MoveHooks, type MoveInfo } from '../engine/registry.js';
 import { rngPick } from '../engine/rng.js';
@@ -640,8 +646,8 @@ export function installCards(): void {
   installCardSystem({ onTurnStart: turnStartEconomy, rescuePossible }, moveHooks);
   installCardActions(handleCardAction);
   installSourceClass((src) => cardDef(src)?.cls);
-  // No Limits burns out (M10): the opponent controls it for their next turn.
+  // No Limits burns out (M10): the opponent controls it for their next two turns.
   installBurnout((ctx, p, to) => {
-    setController(ctx, p, to, 1, to, NO_LIMITS_ID);
+    setController(ctx, p, to, BURNOUT_TURNS, to, NO_LIMITS_ID);
   });
 }

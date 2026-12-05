@@ -1743,6 +1743,6 @@ export const CARD_TEXT: readonly CardText[] = [
     name: 'No Limits',
     rarity: 'mythic',
     cls: 'effect',
-    text: 'Summon No Limits on the centre of your third rank. Its move is a dash of up to 7 steps, each 1 square forward, back, left or right onto an empty square, never back over its own trail. It captures only diagonally, and only with its first step or its seventh. Your opponent sees the whole dash at once, replayed in Overdrive. Burnout: dash with it on a 4th turn of yours in a row and it goes haywire: your opponent controls it for their next turn.',
+    text: 'Summon No Limits on the centre of your third rank. Its move is a dash of up to 7 steps, each 1 square forward, back, left or right onto an empty square, never back over its own trail. It captures only diagonally, and only with its first step or its seventh. Your opponent sees the whole dash at once, replayed in Overdrive. Burnout: dash with it on a 3rd turn of yours in a row and it goes haywire: your opponent controls it for their next 2 turns.',
   },
 ];

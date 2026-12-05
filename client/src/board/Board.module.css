@@ -451,7 +451,7 @@
     drop-shadow(0 0 calc(var(--cell) * 0.14) rgba(34, 227, 255, 0.85));
 }
 
-/* A No Limits gone haywire (burnt out: the other side runs it for a turn): it glitches in red. */
+/* A No Limits gone haywire (burnt out: the other side runs it for two turns): it glitches in red. */
 .haywire .svg {
   animation: haywire 0.8s steps(1, end) infinite;
 }

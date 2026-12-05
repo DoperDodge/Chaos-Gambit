@@ -1,4 +1,4 @@
-import { DASH_STREAK_MAX, type LegalMove, type PlayerView } from '@cg/shared';
+import { BURNOUT_TURNS, DASH_STREAK_MAX, type LegalMove, type PlayerView } from '@cg/shared';
 import { PixelIcon } from '../cards/pixel/PixelIcon';
 import { STEPS, dashSent, planDash, setDash, useDash } from './dash';
 import styles from './DashBar.module.css';
@@ -57,7 +57,7 @@ export function DashBar({
           {(hot || warm) && (
             <span className={hot ? styles.warn : styles.note}>
               {hot
-                ? 'Red hot: a 4th dash in a row burns it out, and your opponent runs it next turn.'
+                ? `Red hot: one more dash in a row burns it out, and your opponent runs it for ${BURNOUT_TURNS} turns.`
                 : `Heat ${h!.streak}/${DASH_STREAK_MAX}: this dash makes it ${h!.streak + 1}/${DASH_STREAK_MAX}.`}
             </span>
           )}

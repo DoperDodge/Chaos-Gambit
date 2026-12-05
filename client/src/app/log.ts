@@ -3,6 +3,7 @@
  * friendly long-algebraic form ("♘ g1→f3", "♙ e5×d6 e.p.") so no SAN disambiguation is needed.
  */
 import {
+  BURNOUT_TURNS,
   PIECE_NAME,
   RARITY_META,
   areaSquares,
@@ -290,7 +291,7 @@ export function formatEvents(
           out.push({
             id: seq++,
             side: null,
-            text: 'No Limits burnt out: it works for the other side next turn',
+            text: `No Limits burnt out: it works for the other side for ${BURNOUT_TURNS} turns`,
             kind: 'system',
           });
         break;

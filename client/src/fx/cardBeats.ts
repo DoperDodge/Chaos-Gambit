@@ -5,6 +5,7 @@
  * and signature Epics, and small accents for every piece/zone/status event the cards cause.
  */
 import {
+  BURNOUT_TURNS,
   CLASS_META,
   EFFECT_KINDS,
   RARITY_META,
@@ -767,7 +768,7 @@ const FX: Record<string, (sqs: number[]) => void> = {
     vfx.shake(5, 320);
     showBanner(
       'Haywire!',
-      'No Limits overheated: it works for the other side next turn',
+      `No Limits overheated: it works for the other side for ${BURNOUT_TURNS} turns`,
       'burnout',
       1900,
       '♨️',

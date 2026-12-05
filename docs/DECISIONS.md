@@ -588,8 +588,9 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   cards; a ward doesn't stop the owner's Swap or Transform. A Terry or Bounce Back turned into
   something else permanently loses the passive.
 - **Mythic win rates are high by design.** The balance report flags them: the side that plays one
-  scores about 70 % in bot games (5 000-game run: Parry Terry +23.6, Bounce Back +21.2 and, since
-  M10, No Limits +19.7 points over the games where it wasn't played, about 130 plays each).
+  scores about 70 % in bot games (5 000-game run after the M10 No Limits retune: Parry Terry
+  +24.4, Bounce Back +21.6 and No Limits +21.3 points over the games where it wasn't played, about
+  130 plays each).
   They're one pull in 15 games, so they are meant to swing the game the way the request describes;
   the lobby switch turns them off.
 - **The bot runs on the player's device.** "A bot mode with selectable levels of difficulty":
@@ -718,10 +719,14 @@ switch>`, iOS 18+), which gives a light system tick and is ignored elsewhere.
   players; nothing enforces it separately.
 - **Heat and burnout.** Its `overdrive` status counts the owner turns in a row it has dashed (a
   second dash in the same turn, from an extra move, adds nothing). A turn without a dash cools it
-  to 0. Three in a row is fine; a fourth in a row burns it out: "Haywire!", the heat resets and the
-  opponent controls it for their next turn (it then comes back). Dashes made while the opponent
-  controls it don't count. A thermometer badge shows the heat (1-3) and glows red at 3, when the
-  dash bar warns before the dash that would burn it out.
+  to 0. Two in a row is fine; a third in a row burns it out: "Haywire!", the heat resets and the
+  opponent controls it for their next two turns (it then comes back, cool). Dashes made while the
+  opponent controls it don't count. A thermometer badge shows the heat (1-2) and glows red at 2,
+  when the dash bar warns before the dash that would burn it out.
+  - Ulo's follow-up: it first allowed three dashes in a row and handed it over for one turn; Ulo
+    asked for two and two. The numbers live in `DASH_STREAK_MAX` and `BURNOUT_TURNS`
+    (`shared/src/engine/mythic.ts`), and every text that mentions them (card text, dash bar, log,
+    banner) reads them from there.
 - **The opponent never watches it run.** The owner builds the dash on their own screen (tap the
   piece, then step by step: numbered spectrum squares, strikes outlined in pink, Undo step,
   Cancel; or one tap on a far square fills in the route with the fewest strikes) and nothing is

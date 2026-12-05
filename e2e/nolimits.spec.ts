@@ -1,8 +1,9 @@
 /**
  * M10 No Limits: the dash is built with taps (a numbered trail, the Overdrive bar, Go), arrives as
  * one move and is replayed in Overdrive (the board drains and the piece blinks through its path
- * with afterimages); a 4th dash in a row burns it out and the opponent runs it. Frames for review
- * go to e2e/screenshots/nolimits/. Drives the sandbox through the dev-only `window.__cg` hooks.
+ * with afterimages); a 3rd dash in a row burns it out and the opponent runs it for 2 turns.
+ * Frames for review go to e2e/screenshots/nolimits/. Drives the sandbox through the dev-only
+ * `window.__cg` hooks.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { clickSquare, setSettings } from './helpers';
@@ -111,7 +112,7 @@ test('a far tap fills in a route; reduced motion shows the dash without travel',
   await expect(cell(page, /^h6, white No Limits/)).toBeVisible();
 });
 
-test('burnout: a 4th dash in a row and the opponent runs it for a turn', async ({ page }) => {
+test('burnout: a 3rd dash in a row and the opponent runs it for 2 turns', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, 1280, 800);
   const board = page.getByRole('grid');
@@ -125,39 +126,47 @@ test('burnout: a 4th dash in a row and the opponent runs it for a turn', async (
     await expect(bar).toBeHidden();
     await idle(page);
   };
-  const black = async (from: string, to: string) => {
+  const move = async (from: string, to: string) => {
     await clickSquare(page, board, from);
     await clickSquare(page, board, to);
     await idle(page);
   };
   await dashTo('d3', 'd4');
-  await black('h8', 'g8');
+  await move('h8', 'g8');
   await dashTo('d4', 'd5');
-  await black('g8', 'h8');
-  await dashTo('d5', 'd4');
-  await black('h8', 'g8');
-  // Three in a row: the badge is red hot and the bar warns before the 4th.
-  await expect(cell(page, /^d4, white No Limits, overdrive red hot/)).toBeVisible();
-  await clickSquare(page, board, 'd4');
+  await move('g8', 'h8');
+  // Two in a row: the badge is red hot and the bar warns before the 3rd.
+  await expect(cell(page, /^d5, white No Limits, overdrive red hot/)).toBeVisible();
+  await clickSquare(page, board, 'd5');
   await expect(bar).toContainText('Red hot');
+  await expect(bar).toContainText('for 2 turns');
   await page.screenshot({ path: `${OUT}/red-hot.png` });
-  await clickSquare(page, board, 'e4');
-  await clickSquare(page, board, 'e4');
+  await clickSquare(page, board, 'e5');
+  await clickSquare(page, board, 'e5');
   await page.waitForTimeout(1400);
   await page.screenshot({ path: `${OUT}/burnout.png` });
   await idle(page);
-  await expect(cell(page, /^e4, white No Limits \(controlled\)/)).toBeVisible();
-  // once the banner and the smoke are gone: the glitching piece, now Black's for a turn
+  await expect(cell(page, /^e5, white No Limits \(controlled\)/)).toBeVisible();
+  // once the banner and the smoke are gone: the glitching piece, now Black's for 2 turns
   await page.waitForTimeout(2200);
   await page.screenshot({ path: `${OUT}/haywire.png` });
   // Black runs it now: its dash steps light up for Black.
-  await clickSquare(page, board, 'e4');
+  await clickSquare(page, board, 'e5');
   await expect(bar).toBeVisible();
   await clickSquare(page, board, 'e6');
   await clickSquare(page, board, 'e6');
   await idle(page);
-  // Its turn of haywire is over: White has it back, cooled down.
-  await expect(cell(page, /^e6, white No Limits, overdrive$/)).toBeVisible();
+  // White's turn in between: it is still Black's to run.
+  await expect(cell(page, /^e6, white No Limits \(controlled\)/)).toBeVisible();
+  await move('a1', 'b1');
+  await clickSquare(page, board, 'e6');
+  await expect(bar).toBeVisible();
+  await clickSquare(page, board, 'f6');
+  await clickSquare(page, board, 'f6');
+  await idle(page);
+  // Its two turns of haywire are over: White has it back, cooled down.
+  await expect(cell(page, /^f6, white No Limits, overdrive$/)).toBeVisible();
+  await page.screenshot({ path: `${OUT}/home-again.png` });
 });
 
 test('Codex preview: No Limits arrives, then strikes twice in one dash', async ({ page }) => {

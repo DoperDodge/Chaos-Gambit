@@ -50,7 +50,7 @@ export const BALANCE_NOTES: Record<string, string> = {
   'EFF-M03':
     'Mythic: about one pull per player per 15 games (Ulo’s M10 request). It summons a whole new piece ' +
     'that can strike across the board; the simulator’s bots ignore its heat, so some of their No ' +
-    'Limits burn out and serve the other side for a turn. Meant to swing the game (DECISIONS M9); the ' +
+    'Limits burn out and serve the other side for 2 turns. Meant to swing the game (DECISIONS M9); the ' +
     'lobby switch turns Mythics off.',
   'ATK-E02':
     'Combo card: needs an enemy piece that is already Frozen or Marked, so it is played in games where ' +
