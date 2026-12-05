@@ -34,7 +34,7 @@ import {
   type RngState,
   type Side,
 } from '../index.js';
-import { DASH_STREAK_MAX, heatOf } from '../engine/mythic.js';
+import { HEAT_MAX, heatOf } from '../engine/mythic.js';
 import { evaluate } from './eval.js';
 import { botLevel, type BotLevel, type BotLevelId } from './levels.js';
 import { MATE, Searcher, moveCode, type SearchLimits } from './search.js';
@@ -255,15 +255,16 @@ class Brain {
   }
 
   /**
-   * No Limits (M10): one more dash in a row than `DASH_STREAK_MAX` would burn it out (the
-   * opponent runs it for two turns), so a red-hot one sits still whenever anything else can move.
+   * No Limits (M10): a dash at `HEAT_MAX` heat would burn it out (the opponent runs it for two
+   * turns), so a red-hot one sits still, and cools, whenever anything else can move. A second
+   * dash in a turn it already dashed adds no heat.
    */
   private cool(moves: Move[]): Move[] {
     const own = this.s.turn.ownTurn[this.side];
     const hot = this.s.pieces.filter((p) => {
       if (p.type !== 'L' || p.color !== this.side || p.ctrl !== this.side) return false;
       const h = heatOf(p);
-      return h.streak >= DASH_STREAK_MAX && h.turn === own - 1;
+      return h.heat >= HEAT_MAX && h.turn !== own;
     });
     if (!hot.length) return moves;
     const rest = moves.filter((m) => !hot.some((p) => p.id === m.pid));

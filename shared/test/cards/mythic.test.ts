@@ -305,53 +305,90 @@ describe('EFF-M03 No Limits', () => {
     expect(dashes(w, 'c5').some((m) => m.cap === at(w, 'd6')!.id && m.path!.length === 1)).toBe(true);
   });
 
-  it('burns out on a 3rd turn in a row: the opponent controls it for their next 2 turns', () => {
+  it('burns out on a dash at 3 heat: the opponent controls it for their next 2 turns', () => {
     let s = cardGame({ fen: '7k/8/8/8/3L4/8/8/K7 w - - 0 1' });
     const L = () => s.pieces.find((p) => p.type === 'L')!;
     s = dash(s, 'd4', 'd5').state;
-    expect(heatOf(L()).streak).toBe(1);
+    expect(heatOf(L()).heat).toBe(1);
     s = moves(s, 'h8g8');
     s = dash(s, 'd5', 'd4').state;
-    expect(heatOf(L()).streak).toBe(2);
-    expect(L().ctrl).toBe(0);
+    expect(heatOf(L()).heat).toBe(2);
     s = moves(s, 'g8h8');
-    const r = dash(s, 'd4', 'd5');
+    s = dash(s, 'd4', 'd5').state;
+    expect(heatOf(L()).heat).toBe(3);
+    expect(L().ctrl).toBe(0);
+    s = moves(s, 'h8g8');
+    const r = dash(s, 'd5', 'd4');
     s = r.state;
     expect(L()).toMatchObject({ ctrl: 1, color: 0 });
-    expect(heatOf(L()).streak).toBe(0);
+    expect(heatOf(L()).heat).toBe(0);
     expect(r.events.map((e) => e.ev)).toContainEqual(expect.objectContaining({ t: 'FX', key: 'burnout' }));
     expect(r.events.map((e) => e.ev)).toContainEqual(
       expect.objectContaining({ t: 'PIECE_CONTROL', ctrl: 1 }),
     );
     // Black runs it on both of its next turns (no heat for them); in between it isn't White's.
-    s = dash(s, 'd5', 'c5', 'b5').state;
-    expect(L()).toMatchObject({ ctrl: 1, sq: parseSq('b5') });
-    expect(dashes(s, 'b5')).toHaveLength(0);
+    s = dash(s, 'd4', 'c4', 'b4').state;
+    expect(L()).toMatchObject({ ctrl: 1, sq: parseSq('b4') });
+    expect(heatOf(L()).heat).toBe(0);
+    expect(dashes(s, 'b4')).toHaveLength(0);
     s = moves(s, 'a1b1');
-    expect(dashes(s, 'b5').length).toBeGreaterThan(0);
-    s = dash(s, 'b5', 'b4').state;
+    expect(dashes(s, 'b4').length).toBeGreaterThan(0);
+    s = dash(s, 'b4', 'b5').state;
     // Black's two turns are over: it comes home, cool.
-    expect(L()).toMatchObject({ ctrl: 0, sq: parseSq('b4') });
-    expect(heatOf(L()).streak).toBe(0);
-    s = dash(s, 'b4', 'b3').state;
-    expect(heatOf(L()).streak).toBe(1);
+    expect(L()).toMatchObject({ ctrl: 0, sq: parseSq('b5') });
+    expect(heatOf(L()).heat).toBe(0);
+    s = dash(s, 'b5', 'b6').state;
+    expect(heatOf(L()).heat).toBe(1);
   });
 
-  it('cools down on any turn it does not dash', () => {
+  it('a turn without a dash cools it by 1: 3, 2, 1, 0', () => {
     let s = cardGame({ fen: '7k/8/8/8/3L4/8/8/K7 w - - 0 1' });
     const L = () => s.pieces.find((p) => p.type === 'L')!;
     s = dash(s, 'd4', 'd5').state;
     s = moves(s, 'h8g8');
     s = dash(s, 'd5', 'd4').state;
-    expect(heatOf(L()).streak).toBe(2);
-    s = moves(s, 'g8h8', 'a1b1');
-    expect(heatOf(L()).streak).toBe(0);
-    s = moves(s, 'h8g8');
+    s = moves(s, 'g8h8');
     s = dash(s, 'd4', 'd5').state;
-    expect(heatOf(L()).streak).toBe(1);
+    expect(heatOf(L()).heat).toBe(3);
+    // White walks its king instead (no position repeats); each such turn takes 1 heat off.
+    const cooled: number[] = [];
+    for (const [k, b] of [
+      ['h8g8', 'a1b1'],
+      ['g8h8', 'b1c1'],
+      ['h8g8', 'c1d1'],
+      ['g8h8', 'd1e1'],
+    ] as const) {
+      s = moves(s, k, b);
+      cooled.push(heatOf(L()).heat);
+    }
+    expect(cooled).toEqual([2, 1, 0, 0]);
+    expect(L().ctrl).toBe(0);
+    s = moves(s, 'h8g8');
+    s = dash(s, 'd5', 'd4').state;
+    expect(heatOf(L()).heat).toBe(1);
     // replay check: the state is JSON-safe
     expect(applyOrThrow(s, 1, { t: 'MOVE', from: parseSq('g8'), to: parseSq('h8') }).state.v).toBeGreaterThan(
       0,
     );
+  });
+
+  it('one turn of rest buys one more dash: 3, rest to 2, dash to 3, the next dash burns it out', () => {
+    let s = cardGame({ fen: '7k/8/8/8/3L4/8/8/K7 w - - 0 1' });
+    const L = () => s.pieces.find((p) => p.type === 'L')!;
+    s = dash(s, 'd4', 'd5').state;
+    s = moves(s, 'h8g8');
+    s = dash(s, 'd5', 'd4').state;
+    s = moves(s, 'g8h8');
+    s = dash(s, 'd4', 'd5').state;
+    s = moves(s, 'h8g8', 'a1b1');
+    expect(heatOf(L()).heat).toBe(2);
+    s = moves(s, 'g8h8');
+    s = dash(s, 'd5', 'd4').state;
+    expect(heatOf(L()).heat).toBe(3);
+    expect(L().ctrl).toBe(0);
+    s = moves(s, 'h8g8');
+    s = dash(s, 'd4', 'd5').state;
+    expect(L()).toMatchObject({ ctrl: 1, color: 0 });
+    expect(heatOf(L()).heat).toBe(0);
   });
 });

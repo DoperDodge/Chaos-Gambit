@@ -1,9 +1,9 @@
 /**
  * M10 No Limits: the dash is built with taps (a numbered trail, the Overdrive bar, Go), arrives as
  * one move and is replayed in Overdrive (the board drains and the piece blinks through its path
- * with afterimages); a 3rd dash in a row burns it out and the opponent runs it for 2 turns.
- * Frames for review go to e2e/screenshots/nolimits/. Drives the sandbox through the dev-only
- * `window.__cg` hooks.
+ * with afterimages); each turn it dashes heats it up, each turn without a dash cools it, and a
+ * dash at 3 heat burns it out: the opponent runs it for 2 turns. Frames for review go to
+ * e2e/screenshots/nolimits/. Drives the sandbox through the dev-only `window.__cg` hooks.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { clickSquare, setSettings } from './helpers';
@@ -112,7 +112,7 @@ test('a far tap fills in a route; reduced motion shows the dash without travel',
   await expect(cell(page, /^h6, white No Limits/)).toBeVisible();
 });
 
-test('burnout: a 3rd dash in a row and the opponent runs it for 2 turns', async ({ page }) => {
+test('heat: a turn off cools it by 1; a dash at 3 burns it out for 2 turns', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, 1280, 800);
   const board = page.getByRole('grid');
@@ -135,7 +135,22 @@ test('burnout: a 3rd dash in a row and the opponent runs it for 2 turns', async 
   await move('h8', 'g8');
   await dashTo('d4', 'd5');
   await move('g8', 'h8');
-  // Two in a row: the badge is red hot and the bar warns before the 3rd.
+  await dashTo('d5', 'd4');
+  await move('h8', 'g8');
+  await expect(cell(page, /^d4, white No Limits, overdrive red hot/)).toBeVisible();
+  // A turn without a dash takes 1 heat off (it doesn't reset).
+  await move('a1', 'b1');
+  await move('g8', 'h8');
+  await expect(cell(page, /^d4, white No Limits, overdrive heat 2 of 3/)).toBeVisible();
+  await clickSquare(page, board, 'd4');
+  await expect(bar).toContainText('Heat 2/3: this dash makes it 3/3');
+  await page.screenshot({ path: `${OUT}/cooled.png` });
+  await clickSquare(page, board, 'd5');
+  await clickSquare(page, board, 'd5');
+  await expect(bar).toBeHidden();
+  await idle(page);
+  await move('h8', 'g8');
+  // Back at 3: the badge is red hot and the bar warns before the dash that burns it out.
   await expect(cell(page, /^d5, white No Limits, overdrive red hot/)).toBeVisible();
   await clickSquare(page, board, 'd5');
   await expect(bar).toContainText('Red hot');
@@ -158,7 +173,7 @@ test('burnout: a 3rd dash in a row and the opponent runs it for 2 turns', async 
   await idle(page);
   // White's turn in between: it is still Black's to run.
   await expect(cell(page, /^e6, white No Limits \(controlled\)/)).toBeVisible();
-  await move('a1', 'b1');
+  await move('b1', 'a1');
   await clickSquare(page, board, 'e6');
   await expect(bar).toBeVisible();
   await clickSquare(page, board, 'f6');

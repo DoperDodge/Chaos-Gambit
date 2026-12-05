@@ -488,7 +488,7 @@ S({ k: 'soulbound', name: 'Soulbound', icon: '🔗', negative: false });
 S({ k: 'parry', name: 'Parry', icon: '🤺', negative: false });
 S({ k: 'bounce', name: 'Bounce', icon: '🪃', negative: false });
 S({ k: 'warded', name: 'Warded', icon: '🔰', negative: false });
-// No Limits (M10): its heat; the value is { streak, turn } (engine/mythic.ts).
+// No Limits (M10): its heat; the value is { heat, turn } (engine/mythic.ts).
 S({ k: 'overdrive', name: 'Overdrive', icon: '♨️', negative: false });
 S({
   k: 'banished',

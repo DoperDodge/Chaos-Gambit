@@ -235,8 +235,8 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   information, wheel, legal decisions in short card games), `bot.slow.test.ts` (bot fuzz in every
   mode incl. Mythic-heavy; level ordering), `e2e/bot.spec.ts` and `e2e/m9.spec.ts`.
 - **Balance rerun** (now with the Mythics): `npm run sim -- --games 5000 --seed 1` →
-  `reports/balance.md` (last run after the M10 No Limits retune): 0 crashes, 0 invariant
-  violations, 0 stalled games; average game 84.5 plies, 83.8 % end in mate; every card got played;
+  `reports/balance.md` (last run after the M10 No Limits heat retune): 0 crashes, 0 invariant
+  violations, 0 stalled games; average game 84.6 plies, 83.9 % end in mate; every card got played;
   the wheel within |z| ≤ 1.5 of its odds (Mythic 0.91 per player per 15 games, target about 1);
   card-aware bots beat no-cards bots 62.4 % to 37.6 %. Ten cards flagged, all documented in
   `tools/sim/notes.ts`: the three Mythics (high by design, DECISIONS M9) and Grand Mobilization,
@@ -258,11 +258,11 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   another asks first); Codex previews and the sandbox borrow the board and give it back.
 - **No Limits** (M10c-e), the third Mythic (`EFF-M03`, piece `L`): arrives on the centre of your
   third rank; dashes up to 7 steps forward, back, left or right; strikes only diagonally, only on
-  step 1 and step 7 (both in one dash is possible); 2 turns of dashing in a row are fine, a 3rd
-  burns it out and the opponent controls it for their next 2 turns (M10f, below). Rules and the
-  reasons behind them: DECISIONS M10. Engine: `genDash` / `dashPathOk` (movegen), the `DASH`
-  action, `performDash` (moves), heat and burnout (`engine/mythic.ts`), fog-safe events (the path
-  is part of the move).
+  step 1 and step 7 (both in one dash is possible); each turn it dashes adds 1 heat and each turn
+  without a dash takes 1 off; a dash at 3 heat burns it out and the opponent controls it for their
+  next 2 turns (M10f-g, below). Rules and the reasons behind them: DECISIONS M10. Engine:
+  `genDash` / `dashPathOk` (movegen), the `DASH` action, `performDash` (moves), heat and burnout
+  (`engine/mythic.ts`), fog-safe events (the path is part of the move).
 - **Client**: the dash is built with taps (`board/dash.ts`, `DashBar`: numbered spectrum steps,
   pink strike outlines, Undo step, Cancel, Go, a far tap fills in a route) and sent as one action,
   so the opponent never sees it being built. Both players watch it replayed in **Overdrive**
@@ -270,7 +270,7 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   through every step leaving neon afterimages in spectrum order, strikes hit-stop with a blade cut,
   colour snaps back. Burnout plays a red glitch ("Haywire!") and the piece glitches while the
   opponent runs it. New: piece art, pixel sprites (runner card art, heat gauge), a heat badge
-  (1-2, red hot at 2), summon scene, five sounds, a Codex demo that strikes twice in one dash.
+  (1-3, red hot at 3), summon scene, five sounds, a Codex demo that strikes twice in one dash.
 - **Bot**: searches dashes like any move and never makes the dash that would burn its No Limits
   out unless nothing else is legal.
 - **Bot speed with several No Limits** (found by the slow suite after the first M10 commit: the
@@ -283,20 +283,23 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   Master and Grandmaster watched before) falls back to the last finished depth. The
   crowded test board now takes about 1 s at Club and 0.6 s at Expert; `bot.slow.test.ts` went
   from 885 s (one timeout) to 47 s. Details: DECISIONS M10.
-- **Burnout retune** (M10f, Ulo's follow-up): the 3rd dash in a row now burns No Limits out (it
-  was the 4th) and the opponent controls it for their next 2 turns (it was 1). `DASH_STREAK_MAX`
-  and the new `BURNOUT_TURNS` (`engine/mythic.ts`) hold the numbers; the card text, dash bar, heat
-  badge, log and Haywire banner follow them. Balance rerun: No Limits +21.3 (was +19.7, inside its
-  ±8.4 interval), the same ten flagged cards, all documented.
-- **Tests**: 8 No Limits rule tests (`shared/test/cards/mythic.test.ts`: reach, no diagonal or
+- **Heat retune** (M10f-g, Ulo's follow-ups). M10f: a burnout hands No Limits to the opponent for
+  their next 2 turns (it was 1), and for a while the 3rd dash in a row burnt it out. M10g: back to
+  3 heat, but a turn without a dash only takes 1 heat off instead of resetting it (3, 2, 1, 0), so
+  resting one turn buys exactly one more dash. `HEAT_MAX` and `BURNOUT_TURNS` (`engine/mythic.ts`)
+  hold the numbers; the card text, dash bar (it now also says a turn without a dash cools it),
+  heat badge, log and Haywire banner follow them. Balance rerun: No Limits +22.6 (+21.3 after
+  M10f, +19.7 before; all inside its ±8.4 interval), the same ten flagged cards, all documented.
+- **Tests**: 9 No Limits rule tests (`shared/test/cards/mythic.test.ts`: reach, no diagonal or
   repeated steps, strikes on steps 1/7 only, double strike, check geometry, Slowed, Parry Terry,
-  burnout and cooling) plus the generated smoke test; the Codex demo (`tools/preview.test.ts`);
-  `e2e/nolimits.spec.ts` (tap-built dash and replay frames, far-tap route and reduced motion,
-  burnout, Codex demo, phone layout) and `e2e/m10.spec.ts` (back arrow, dropped connection, paused
+  burnout with 2 turns of haywire, cooling 3, 2, 1, 0, and one rest buying one dash) plus the
+  generated smoke test; the Codex demo (`tools/preview.test.ts`); `e2e/nolimits.spec.ts`
+  (tap-built dash and replay frames, far-tap route and reduced motion, heat cooling and burnout,
+  Codex demo, phone layout) and `e2e/m10.spec.ts` (back arrow, dropped connection, paused
   bot game). Review frames: `e2e/screenshots/nolimits/`. Bot (`shared/test/bot.test.ts`): the
   strikes-only move lists equal the full list filtered, Club and Expert stay under 250 000 nodes
   on the crowded board, the node cap keeps the last finished depth's scores, a level with a clock
-  stops in time, and a red-hot No Limits is never dashed a 3rd time while anything else can
+  stops in time, and a red-hot No Limits (3 heat) is never dashed again while anything else can
   move.
 - Checks: at the first M10 commit `npm test` 899/899 and `e2e/nolimits.spec.ts` 5/5; after the
   bot fix `npm test` 904/904, `npm run test:slow` 109 passed (5 skipped, as before),
@@ -304,4 +307,6 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   included), lint, typecheck and `npm run build` clean. After the retune (M10f): `npm test`
   904/904, `npm run test:slow` 109 passed (5 skipped, as before), `npm run e2e` 67/67
   (red-hot, burnout, haywire and home-again frames reviewed), lint, typecheck and
-  `npm run build` clean.
+  `npm run build` clean. After the heat retune (M10g): `npm test` 905/905,
+  `e2e/nolimits.spec.ts` 5/5 (cooled, red-hot, burnout, haywire and home-again frames reviewed),
+  lint, typecheck and `npm run build` clean.

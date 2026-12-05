@@ -11,8 +11,9 @@
  *    capture them and no enemy card affects them.
  *
  *  - No Limits ('L', status `overdrive`, M10): its moves are dashes (movegen `genDash`). The
- *    status counts the run of consecutive own turns its owner dashed with it; the third in a row
- *    burns it out: the opponent controls it for their next two turns (`noteDash`).
+ *    status holds its heat: +1 for each own turn its owner dashes with it, -1 for each own turn
+ *    they don't (never below 0). A dash at 3 heat burns it out: the opponent controls it for their
+ *    next two turns (`noteDash`, `coolDashers`).
  *
  * Phases flip at the end of every enemy turn (`flipMythicPhases`), so extra turns and changes of
  * controller keep the rhythm. Wards are recomputed whenever the engine settles (`refreshMythics`).
@@ -156,27 +157,27 @@ export function flipMythicPhases(ctx: Ctx, side: Side): void {
 // No Limits (M10): heat and burnout
 // ---------------------------------------------------------------------------------------------
 
-/** Consecutive own turns a No Limits may dash; one more burns it out (Ulo, M10: 2, was 3). */
-export const DASH_STREAK_MAX = 2;
+/** The most heat a No Limits carries ("red hot"); a dash at this heat burns it out (Ulo, M10). */
+export const HEAT_MAX = 3;
 /** How many of the opponent's turns a burnt-out No Limits works for them (Ulo, M10: 2, was 1). */
 export const BURNOUT_TURNS = 2;
 /** The card that summons No Limits (source of its burnout). */
 export const NO_LIMITS_ID = 'EFF-M03';
 
-/** Heat: `streak` own turns in a row ending with turn `turn` (its owner's own-turn count). */
+/** Heat (0 to `HEAT_MAX`) and `turn`, its owner's own-turn count when it last dashed. */
 export interface Heat {
-  streak: number;
+  heat: number;
   turn: number;
 }
 
 /** The fresh heat a new No Limits starts with. */
-export const COLD: Heat = { streak: 0, turn: -1 };
+export const COLD: Heat = { heat: 0, turn: -1 };
 
 export function heatOf(p: Piece): Heat {
   const v = statusOf(p, 'overdrive')?.v;
   if (v && typeof v === 'object' && !Array.isArray(v))
     return {
-      streak: typeof v.streak === 'number' ? v.streak : 0,
+      heat: typeof v.heat === 'number' ? v.heat : 0,
       turn: typeof v.turn === 'number' ? v.turn : -1,
     };
   return { ...COLD };
@@ -184,15 +185,15 @@ export function heatOf(p: Piece): Heat {
 
 function setHeat(p: Piece, h: Heat): void {
   const st = statusOf(p, 'overdrive');
-  if (st) st.v = { streak: h.streak, turn: h.turn };
+  if (st) st.v = { heat: h.heat, turn: h.turn };
 }
 
 /**
- * Its owner dashed with No Limits (any move of it counts). A dash on the turn after the last one
- * extends the run, a later one starts a new run; one more than `DASH_STREAK_MAX` in a row burns
- * it out: its heat resets and the opponent controls it for their next `BURNOUT_TURNS` turns.
- * Installed by the card layer
- * (`setController` lives in ops), so the engine core stays free of ops imports.
+ * Its owner dashed with No Limits (any move of it counts): the first dash of an own turn adds 1
+ * heat (more dashes that turn, from extra moves, add nothing). A dash at `HEAT_MAX` burns it out
+ * instead: its heat resets and the opponent controls it for their next `BURNOUT_TURNS` turns.
+ * The burnout is installed by the card layer (`setController` lives in ops), so the engine core
+ * stays free of ops imports.
  */
 let burnout: ((ctx: Ctx, p: Piece, to: Side) => void) | null = null;
 export function installBurnout(f: (ctx: Ctx, p: Piece, to: Side) => void): void {
@@ -203,23 +204,26 @@ export function noteDash(ctx: Ctx, p: Piece): void {
   if (p.type !== 'L' || p.ctrl !== p.color || !statusOf(p, 'overdrive')) return;
   const own = ctx.s.turn.ownTurn[p.color];
   const h = heatOf(p);
-  const streak = h.turn === own ? h.streak : h.turn === own - 1 ? h.streak + 1 : 1;
-  if (streak <= DASH_STREAK_MAX) {
-    setHeat(p, { streak, turn: own });
+  if (h.turn === own) return;
+  if (h.heat < HEAT_MAX) {
+    setHeat(p, { heat: h.heat + 1, turn: own });
     return;
   }
-  setHeat(p, { streak: 0, turn: own });
+  setHeat(p, { heat: 0, turn: own });
   fx(ctx, p, 'burnout');
   burnout?.(ctx, p, otherSide(p.color));
 }
 
-/** End of `side`'s turn: a No Limits of theirs that did not dash this turn cools down. */
+/**
+ * End of `side`'s turn: a No Limits of theirs that did not dash this turn cools by 1 (Ulo, M10:
+ * it used to drop straight to 0), so a red-hot one goes 3, 2, 1, 0 over turns without a dash.
+ */
 export function coolDashers(ctx: Ctx, side: Side): void {
   const own = ctx.s.turn.ownTurn[side];
   for (const p of ctx.s.pieces) {
     if (p.type !== 'L' || p.color !== side) continue;
     const h = heatOf(p);
-    if (h.streak > 0 && h.turn !== own) setHeat(p, { streak: 0, turn: h.turn });
+    if (h.heat > 0 && h.turn !== own) setHeat(p, { heat: h.heat - 1, turn: h.turn });
   }
 }
 

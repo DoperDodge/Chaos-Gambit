@@ -10,7 +10,7 @@
  * runs a valid one to the same outcome if it is not.
  */
 import { create } from 'zustand';
-import { DASH_STREAK_MAX, type LegalMove, type Status } from '@cg/shared';
+import { HEAT_MAX, type LegalMove, type Status } from '@cg/shared';
 
 /** A dash is up to this many steps (shared `DASH_STEPS`). */
 export const STEPS = 7;
@@ -28,20 +28,20 @@ export interface DashTrail {
 }
 
 /**
- * No Limits' heat from its `overdrive` status: how many of its owner's turns in a row it has
- * dashed. The engine cools it to 0 at the end of an owner turn without a dash, so the stored
- * streak is always the live one.
+ * No Limits' heat from its `overdrive` status (0 to `HEAT_MAX`): +1 for each owner turn with a
+ * dash, -1 for each without one. The engine cools it at the end of every owner turn, so the
+ * stored heat is always the live one.
  */
 export function heatOf(st: Status): number {
-  const v = st.v as { streak?: unknown } | null | undefined;
-  return typeof v?.streak === 'number' ? v.streak : 0;
+  const v = st.v as { heat?: unknown } | null | undefined;
+  return typeof v?.heat === 'number' ? v.heat : 0;
 }
 
 /** A status as the board reads it out: No Limits' heat is part of it. */
 export function statusText(st: Status, name: string): string {
   if (st.k !== 'overdrive') return name;
   const h = heatOf(st);
-  return h >= DASH_STREAK_MAX ? `${name} red hot` : h ? `${name} heat ${h} of ${DASH_STREAK_MAX}` : name;
+  return h >= HEAT_MAX ? `${name} red hot` : h ? `${name} heat ${h} of ${HEAT_MAX}` : name;
 }
 
 export const useDash = create<DashTrail>(() => ({ from: null, trail: [], sent: 0 }));

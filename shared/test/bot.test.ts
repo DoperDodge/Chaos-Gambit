@@ -306,15 +306,16 @@ describe('bot and No Limits (M10)', () => {
       if (!r.ok) throw new Error(r.error);
       s = r.state;
     };
-    // two turns of dashing in a row (a step up, a step down), Black shuffling its king
+    // three turns of dashing (up, down, up), Black shuffling its king: 3 heat
     for (const [from, to, k] of [
       ['d4', 'd5', 'h8g8'],
       ['d5', 'd4', 'g8h8'],
+      ['d4', 'd5', 'h8g8'],
     ] as const) {
       run({ t: 'DASH', from: parseSq(from), path: [parseSq(to)] });
       run({ t: 'MOVE', from: parseSq(k.slice(0, 2)), to: parseSq(k.slice(2)) });
     }
-    // red hot: a 3rd dash in a row would hand it to Black, so every level moves something else
+    // red hot: one more dash would hand it to Black, so every level moves something else
     for (const level of ['casual', 'club', 'expert'] as const) {
       const d = decide(botView(s, 0, 5), 0, { level, seed: 5 });
       expect(d?.action.t, level).toBe('MOVE');

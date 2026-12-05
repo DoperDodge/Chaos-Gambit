@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import {
   CLASS_META,
-  DASH_STREAK_MAX,
   EFFECT_KINDS,
+  HEAT_MAX,
   PLAYER_STATUS_KINDS,
   STATUS_KINDS,
   cardDef,
@@ -108,8 +108,8 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
       const name = STATUS_KINDS[st.k]!.name;
       if (st.k === 'overdrive') {
         const h = heatOf(st);
-        if (h >= DASH_STREAK_MAX) return `${name}: red hot, one more dash in a row burns it out`;
-        return h ? `${name}: heat ${h}/${DASH_STREAK_MAX}` : `${name}: cool`;
+        if (h >= HEAT_MAX) return `${name}: red hot, one more dash burns it out`;
+        return h ? `${name}: heat ${h}/${HEAT_MAX}` : `${name}: cool`;
       }
       if (st.k === 'warded') return name;
       if (!MYTHIC.has(st.k)) return name;
@@ -127,7 +127,7 @@ export function boardDecor(view: PlayerView, board = 0, highlight: Set<number> |
               STATUS_KINDS[st.k]!.negative ? styles.neg : styles.pos,
               MYTHIC.has(st.k) ? styles.mythic : '',
               st.k === 'overdrive'
-                ? heatOf(st) >= DASH_STREAK_MAX
+                ? heatOf(st) >= HEAT_MAX
                   ? styles.hot
                   : heatOf(st)
                     ? ''
@@ -221,10 +221,10 @@ export function effectChips(view: PlayerView): Chip[] {
         left:
           st.k !== 'overdrive'
             ? unit(st.tick, st.n)
-            : heat >= DASH_STREAK_MAX
+            : heat >= HEAT_MAX
               ? 'red hot'
               : heat
-                ? `heat ${heat}/${DASH_STREAK_MAX}`
+                ? `heat ${heat}/${HEAT_MAX}`
                 : 'cool',
         sqs: [p.sq],
       });
