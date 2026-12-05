@@ -307,6 +307,6 @@ Signed off by: \_\_\_\_ (date, devices and iOS / browser versions)
   included), lint, typecheck and `npm run build` clean. After the retune (M10f): `npm test`
   904/904, `npm run test:slow` 109 passed (5 skipped, as before), `npm run e2e` 67/67
   (red-hot, burnout, haywire and home-again frames reviewed), lint, typecheck and
-  `npm run build` clean. After the heat retune (M10g): `npm test` 905/905,
-  `e2e/nolimits.spec.ts` 5/5 (cooled, red-hot, burnout, haywire and home-again frames reviewed),
-  lint, typecheck and `npm run build` clean.
+  `npm run build` clean. After the heat retune (M10g): `npm test` 905/905, `npm run test:slow`
+  109 passed (5 skipped, as before), `npm run e2e` 67/67 (cooled, red-hot, burnout, haywire and
+  home-again frames reviewed), lint, typecheck and `npm run build` clean.
